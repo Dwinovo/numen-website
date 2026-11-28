@@ -9,7 +9,14 @@ const schema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.url(),
     REDIS_URL: z.url(),
+    /** 站点对外地址，用在邮件链接和 Cookie 校验里，如 https://numenai.cn */
+    SITE_URL: z.url().default("http://localhost:3000"),
+    /** 读取客户端真实 IP 的请求头，必须由我们自己的代理设置（会覆盖客户端传来的值） */
+    CLIENT_IP_HEADER: z.string().default("x-forwarded-for"),
     VERIFICATION_CODE_SECRET: z.string().min(32, "至少 32 个字符，用 openssl rand -base64 48 生成"),
+    AUTH_SECRET: z.string().min(32, "至少 32 个字符，用 openssl rand -base64 48 生成"),
+
+    EMAIL_PROVIDER: z.enum(["console"]).default("console"),
 
     SMS_PROVIDER: z.enum(["console", "tencent"]).default("console"),
     TENCENT_SECRET_ID: z.string().optional(),

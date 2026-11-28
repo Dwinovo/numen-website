@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
+import pkg from "./package.json" with { type: "json" };
 
 const config: NextConfig = {
   output: "standalone",
   // 内部包直接以 TypeScript 源码引用，由 Next 编译
-  transpilePackages: ["@numen/kernel", "@numen/infra", "@numen/identity", "@numen/notification"],
+  transpilePackages: Object.keys(pkg.dependencies).filter((name) => name.startsWith("@numen/")),
   serverExternalPackages: ["pg", "ioredis", "tencentcloud-sdk-nodejs-sms"],
   poweredByHeader: false,
 };

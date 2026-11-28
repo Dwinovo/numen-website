@@ -2,7 +2,16 @@
  * 端口的内存实现：给单元测试和本地开发用。纯 TypeScript，不依赖任何外部服务。
  */
 import type { Clock } from "../clock";
-import type { RateLimiter, RateLimitResult, RateLimitRule, SmsMessage, SmsSender, TtlStore } from "../ports";
+import type {
+  EmailMessage,
+  EmailSender,
+  RateLimiter,
+  RateLimitResult,
+  RateLimitRule,
+  SmsMessage,
+  SmsSender,
+  TtlStore,
+} from "../ports";
 
 /** 可以手动拨动的时钟。 */
 export class ManualClock implements Clock {
@@ -31,8 +40,15 @@ export class MemoryTtlStore implements TtlStore {
   async get(key: string) {
     return this.live(key)?.value ?? null;
   }
-  async set(key: string, value: string, ttlSeconds: number) {
-    this.data.set(key, { value, expiresAt: this.clock.now().getTime() + ttlSeconds * 1000 });
+  async getAndDelete(key: string) {
+    const value = this.live(key)?.value ?? null;
+    this.data.delete(key);
+    return value;
+  }
+  async set(key: string, value: string, ttlSeconds?: number) {
+    const expiresAt =
+      ttlSeconds === undefined ? Number.POSITIVE_INFINITY : this.clock.now().getTime() + ttlSeconds * 1000;
+    this.data.set(key, { value, expiresAt });
   }
   async delete(key: string) {
     this.data.delete(key);
@@ -69,6 +85,14 @@ export class MemoryRateLimiter implements RateLimiter {
 export class RecordingSmsSender implements SmsSender {
   readonly sent: SmsMessage[] = [];
   async send(message: SmsMessage) {
+    this.sent.push(message);
+    return { providerMessageId: `test-${this.sent.length}` };
+  }
+}
+
+export class RecordingEmailSender implements EmailSender {
+  readonly sent: EmailMessage[] = [];
+  async send(message: EmailMessage) {
     this.sent.push(message);
     return { providerMessageId: `test-${this.sent.length}` };
   }

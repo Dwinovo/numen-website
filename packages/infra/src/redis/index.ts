@@ -10,8 +10,12 @@ export class RedisTtlStore implements TtlStore {
   get(key: string) {
     return this.redis.get(key);
   }
-  async set(key: string, value: string, ttlSeconds: number) {
-    await this.redis.set(key, value, "EX", ttlSeconds);
+  getAndDelete(key: string) {
+    return this.redis.getdel(key);
+  }
+  async set(key: string, value: string, ttlSeconds?: number) {
+    if (ttlSeconds === undefined) await this.redis.set(key, value);
+    else await this.redis.set(key, value, "EX", Math.max(1, Math.ceil(ttlSeconds)));
   }
   async delete(key: string) {
     await this.redis.del(key);

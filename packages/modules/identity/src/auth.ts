@@ -1,0 +1,111 @@
+import { newId, type TtlStore } from "@numen/kernel";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
+import type { Db } from "./db/client";
+import { authTables, profile } from "./db/schema";
+
+export interface AuthDeps {
+  db: Db;
+  /** 会话和限流计数放这里（Redis） */
+  store: TtlStore;
+  /** 签名 Cookie 和令牌的密钥，至少 32 字符 */
+  secret: string;
+  /** 站点地址，如 https://numenai.cn */
+  siteUrl: string;
+  /** 读取客户端 IP 的请求头，必须是我们自己的代理设置、会覆盖客户端传入值的那个 */
+  clientIpHeader: string;
+  secureCookies: boolean;
+  sendPasswordResetLink: (email: string, url: string, ttlMinutes: number) => Promise<void>;
+  sendEmailVerificationLink: (email: string, url: string) => Promise<void>;
+}
+
+export const RESET_PASSWORD_TTL_MINUTES = 30;
+const DAY = 86400;
+
+/**
+ * Better Auth 负责密码、会话、Cookie、CSRF 防护和找回密码。
+ * 公开的注册接口关掉了：注册必须验证手机号，统一走 identity 的 register 用例。
+ */
+export function createAuth(deps: AuthDeps) {
+  return betterAuth({
+    appName: "言出法随 Numen",
+    baseURL: deps.siteUrl,
+    basePath: "/api/auth",
+    secret: deps.secret,
+    trustedOrigins: [deps.siteUrl],
+    telemetry: { enabled: false },
+    database: drizzleAdapter(deps.db, { provider: "pg", schema: authTables, transaction: true }),
+    secondaryStorage: {
+      get: (key) => deps.store.get(`auth:${key}`),
+      getAndDelete: (key) => deps.store.getAndDelete(`auth:${key}`),
+      increment: (key, ttl) => deps.store.increment(`auth:${key}`, ttl),
+      set: (key, value, ttl) => deps.store.set(`auth:${key}`, value, ttl),
+      delete: (key) => deps.store.delete(`auth:${key}`),
+    },
+    // 不对外开放的接口：注册走手机号验证；用户名和昵称由 identity 自己管
+    disabledPaths: ["/sign-up/email", "/update-user", "/delete-user", "/change-email"],
+    emailAndPassword: {
+      enabled: true,
+      // 注册后由 register 用例写好资料再登录，避免出现「有会话没资料」的账号
+      autoSignIn: false,
+      minPasswordLength: 8,
+      maxPasswordLength: 72,
+      resetPasswordTokenExpiresIn: RESET_PASSWORD_TTL_MINUTES * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, token }) => {
+        const url = `${deps.siteUrl}/reset-password?token=${encodeURIComponent(token)}`;
+        await deps.sendPasswordResetLink(user.email, url, RESET_PASSWORD_TTL_MINUTES);
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: false,
+      sendVerificationEmail: async ({ user, url }) => {
+        await deps.sendEmailVerificationLink(user.email, url);
+      },
+    },
+    session: {
+      expiresIn: 30 * DAY,
+      updateAge: DAY,
+      // 会话在 Redis 里查，数据库里也留一份，后台能看「在哪些设备登录过」、能逐个撤销
+      storeSessionInDatabase: true,
+    },
+    rateLimit: {
+      enabled: true,
+      storage: "secondary-storage",
+      window: 60,
+      max: 60,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/request-password-reset": { window: 3600, max: 5 },
+        "/reset-password": { window: 600, max: 10 },
+        "/send-verification-email": { window: 3600, max: 5 },
+      },
+    },
+    advanced: {
+      cookiePrefix: "numen",
+      useSecureCookies: deps.secureCookies,
+      ipAddress: { ipAddressHeaders: [deps.clientIpHeader] },
+      database: { generateId: () => newId() },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // 被封禁、或注册没走完（没有资料）的账号不能登录
+          before: async (session) => {
+            const [p] = await deps.db
+              .select({ bannedAt: profile.bannedAt })
+              .from(profile)
+              .where(eq(profile.userId, session.userId));
+            if (!p) throw new APIError("FORBIDDEN", { code: "ACCOUNT_INCOMPLETE", message: "账号注册未完成" });
+            if (p.bannedAt) throw new APIError("FORBIDDEN", { code: "ACCOUNT_BANNED", message: "账号已被封禁" });
+          },
+        },
+      },
+    },
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;

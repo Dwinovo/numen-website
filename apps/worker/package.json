@@ -5,13 +5,14 @@
   "type": "module",
   "description": "后台任务进程：审核流水线、发件箱分发、统计汇总。最先拆成独立服务的部分。",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=.env.local src/main.ts",
     "start": "tsx src/main.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "setup-db": "tsx --env-file-if-exists=.env.local src/cli/setup-db.ts",
+    "grant-role": "tsx --env-file-if-exists=.env.local src/cli/grant-role.ts"
   },
   "dependencies": {
-    "@numen/infra": "workspace:*",
-    "@numen/kernel": "workspace:*",
+    "@numen/composition": "workspace:*",
     "tsx": "^4.23.15"
   },
   "devDependencies": {

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 
 /**
@@ -20,3 +21,22 @@ export function createDatabase(url: string) {
 }
 
 export type Database = ReturnType<typeof createDatabase>;
+
+export interface ModuleMigrations {
+  module: string;
+  folder: string;
+}
+
+/**
+ * 按顺序执行各模块的迁移。每个模块有自己的迁移记录表（drizzle.__migrations_<模块>），
+ * 以后把模块拆成独立服务、换独立数据库时，迁移历史可以原样带走。
+ */
+export async function runMigrations(database: Database, modules: readonly ModuleMigrations[]) {
+  for (const m of modules) {
+    await migrate(database.db, {
+      migrationsFolder: m.folder,
+      migrationsSchema: "drizzle",
+      migrationsTable: `__migrations_${m.module}`,
+    });
+  }
+}

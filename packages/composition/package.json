@@ -1,0 +1,28 @@
+{
+  "name": "@numen/composition",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "组装入口：把模块和基础设施实现接起来。网站和后台进程共用同一套接线。",
+  "exports": {
+    ".": "./src/index.ts",
+    "./setup": "./src/setup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/analytics": "workspace:*",
+    "@numen/audit": "workspace:*",
+    "@numen/engagement": "workspace:*",
+    "@numen/identity": "workspace:*",
+    "@numen/infra": "workspace:*",
+    "@numen/kernel": "workspace:*",
+    "@numen/moderation": "workspace:*",
+    "@numen/notification": "workspace:*",
+    "@numen/publishing": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

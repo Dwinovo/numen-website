@@ -6,7 +6,10 @@
 /** 带过期时间的键值存储（Redis 实现）。键由调用方加模块前缀，如 `identity:...`。 */
 export interface TtlStore {
   get(key: string): Promise<string | null>;
-  set(key: string, value: string, ttlSeconds: number): Promise<void>;
+  /** 原子地读出并删除，一次性令牌用。 */
+  getAndDelete(key: string): Promise<string | null>;
+  /** 不给 ttlSeconds 就不过期。 */
+  set(key: string, value: string, ttlSeconds?: number): Promise<void>;
   delete(key: string): Promise<void>;
   /** 原子加一并返回新值；键不存在时从 0 开始，并设置过期时间。 */
   increment(key: string, ttlSeconds: number): Promise<number>;
@@ -44,4 +47,16 @@ export type SmsTemplate = "verification_code";
 
 export interface SmsSender {
   send(message: SmsMessage): Promise<{ providerMessageId?: string }>;
+}
+
+/** 邮件发送。内容由 notification 模块拼好，适配器只管投递。 */
+export interface EmailMessage {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+}
+
+export interface EmailSender {
+  send(message: EmailMessage): Promise<{ providerMessageId?: string }>;
 }

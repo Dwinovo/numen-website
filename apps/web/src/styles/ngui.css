@@ -1,0 +1,944 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 规则按模块分段书写，这条规则报的都是不同元素上的选择器，并不会互相覆盖 */
+/*
+ * 首页「游戏内界面」演示的样式，结构由 components/home/game/engine.ts 生成。
+ * 类名都挂在 .game/.ngui 下面；容易和全站或 Tailwind 撞名的（side、card、ring 等）加了 n 前缀。
+ * 面板按游戏内 GUI 的像素尺寸排版，再整体 scale，所以这里的数值都是游戏像素。
+ */
+.game {
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --t1: 160ms;
+  --t2: 320ms;
+  --t3: 480ms;
+  position: relative;
+  width: 100%;
+  /* 脚本挂载前先按最终比例占位，避免水合后页面往下跳；挂载后由 engine 写死高度 */
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #5d8fe4;
+  box-shadow:
+    0 30px 80px -30px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+/* 容器窄于 640px 时面板收起左栏并改为竖长比例（engine 里的 narrow 布局） */
+@media (max-width: 679px) {
+  .game {
+    aspect-ratio: 244 / 292;
+    max-height: 555px;
+  }
+}
+.game > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.ngui {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  font-family: "NumenPixel", var(--f-cjk), monospace;
+  font-size: 8px;
+  line-height: 11px;
+  color: var(--tx);
+  -webkit-font-smoothing: antialiased;
+  --hp: calc(1px / var(--s));
+  --op: 0.94;
+  --ac: #0a84ff;
+  user-select: none;
+  text-align: left;
+}
+.ngui[data-theme="dark"] {
+  --pn: rgba(28, 28, 31, var(--op));
+  --pnS: #1c1c1f;
+  --s1: rgba(255, 255, 255, 0.06);
+  --s2: rgba(255, 255, 255, 0.1);
+  --s3: rgba(255, 255, 255, 0.17);
+  --hl: rgba(255, 255, 255, 0.09);
+  --tx: #f3f3f5;
+  --tx2: #a2a2aa;
+  --tx3: #6c6c74;
+  --ok: #32d74b;
+  --wait: #ff9f0a;
+  --err: #ff453a;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 var(--hp) rgba(255, 255, 255, 0.08);
+}
+.ngui .ic {
+  width: 10px;
+  height: 10px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  display: block;
+}
+.ngui .spin {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.4px solid currentColor;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  animation: ng-rot 0.8s linear infinite;
+  flex: none;
+}
+@keyframes ng-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ng-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes ng-shim {
+  to {
+    background-position: -200% 0;
+  }
+}
+.ngui .shimmer {
+  background: linear-gradient(90deg, var(--tx2) 0%, var(--tx2) 35%, var(--tx) 50%, var(--tx2) 65%, var(--tx2) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  /* biome-ignore lint/complexity/noImportantStyles: 流光字要盖过各状态下设置的文字颜色 */
+  color: transparent !important;
+  animation: ng-shim 2.4s linear infinite;
+}
+.ngui .coll {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--t3) var(--ease);
+}
+.ngui .coll > div {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--t2) var(--ease);
+}
+.ngui .coll.open {
+  grid-template-rows: 1fr;
+}
+.ngui .coll.open > div {
+  opacity: 1;
+}
+
+/* world bits */
+.ngui .fig {
+  position: absolute;
+  width: 22px;
+  height: 44px;
+  image-rendering: pixelated;
+  animation: ng-bob 3.2s ease-in-out infinite;
+}
+@keyframes ng-bob {
+  50% {
+    transform: translateY(-0.6px);
+  }
+}
+.ngui .nt {
+  position: absolute;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  padding: 0 2px;
+  line-height: 10px;
+  white-space: nowrap;
+}
+.ngui .hud {
+  position: absolute;
+  width: 182px;
+  height: 46px;
+}
+.ngui .hotbar {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 182px;
+  height: 22px;
+  background: rgba(40, 40, 40, 0.55);
+  box-shadow: inset 0 0 0 1px #161616;
+}
+.ngui .slot {
+  position: absolute;
+  top: 1px;
+  width: 20px;
+  height: 20px;
+  box-shadow: inset 0 0 0 1px rgba(140, 140, 140, 0.7);
+}
+.ngui .slot img {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+.ngui .slot .c9 {
+  position: absolute;
+  right: 1px;
+  bottom: -1px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #3f3f3f;
+}
+.ngui .hsel {
+  position: absolute;
+  top: -1px;
+  width: 24px;
+  height: 24px;
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    inset 0 0 0 3px #000;
+}
+.ngui .hearts,
+.ngui .food {
+  position: absolute;
+  top: 2px;
+  display: flex;
+}
+.ngui .hearts {
+  left: 0;
+}
+.ngui .food {
+  right: 0;
+  flex-direction: row-reverse;
+}
+.ngui .hearts img,
+.ngui .food img {
+  width: 9px;
+  height: 9px;
+  margin-right: -1px;
+  image-rendering: pixelated;
+}
+.ngui .xp {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 182px;
+  height: 5px;
+  background: #0d0d0d;
+  box-shadow: inset 0 0 0 1px #000;
+}
+.ngui .xp i {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  bottom: 1px;
+  background: #80ff20;
+}
+.ngui .lvl {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 182px;
+  text-align: center;
+  color: #80ff20;
+  text-shadow:
+    1px 0 0 #000,
+    -1px 0 0 #000,
+    0 1px 0 #000,
+    0 -1px 0 #000;
+}
+
+/* avatars: each head is a real cube */
+.ngui .av {
+  position: relative;
+  display: inline-block;
+  width: var(--z);
+  height: var(--z);
+  flex: none;
+}
+.ngui .av .persp {
+  position: absolute;
+  inset: 0;
+  perspective: calc(var(--z) * 6);
+  display: grid;
+  place-items: center;
+}
+.ngui .av .cube {
+  position: relative;
+  width: var(--z);
+  height: var(--z);
+  transform-style: preserve-3d;
+  transform: rotateX(-8deg) rotateY(-18deg);
+}
+.ngui .av .cube i {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  backface-visibility: hidden;
+}
+.ngui .av .cube .f {
+  transform: translateZ(calc(var(--z) / 2));
+}
+.ngui .av .cube .b {
+  transform: rotateY(180deg) translateZ(calc(var(--z) / 2));
+}
+.ngui .av .cube .r {
+  transform: rotateY(90deg) translateZ(calc(var(--z) / 2));
+}
+.ngui .av .cube .l {
+  transform: rotateY(-90deg) translateZ(calc(var(--z) / 2));
+}
+.ngui .av .cube .t {
+  transform: rotateX(90deg) translateZ(calc(var(--z) / 2));
+}
+.ngui .av .cube .u {
+  transform: rotateX(-90deg) translateZ(calc(var(--z) / 2));
+}
+.ngui .st-work .cube {
+  animation: ng-item 2.4s linear infinite;
+}
+@keyframes ng-item {
+  0% {
+    transform: translateY(0) rotateX(-14deg) rotateY(0) scale3d(0.5, 0.5, 0.5);
+  }
+  25% {
+    transform: translateY(-1.5px) rotateX(-14deg) rotateY(90deg) scale3d(0.5, 0.5, 0.5);
+  }
+  50% {
+    transform: translateY(0) rotateX(-14deg) rotateY(180deg) scale3d(0.5, 0.5, 0.5);
+  }
+  75% {
+    transform: translateY(1.5px) rotateX(-14deg) rotateY(270deg) scale3d(0.5, 0.5, 0.5);
+  }
+  100% {
+    transform: translateY(0) rotateX(-14deg) rotateY(360deg) scale3d(0.5, 0.5, 0.5);
+  }
+}
+.ngui .st-off .cube i {
+  filter: grayscale(1);
+  opacity: 0.42;
+}
+.ngui .av .nring {
+  position: absolute;
+  inset: calc(var(--z) * -0.2);
+  width: calc(var(--z) * 1.4);
+  height: calc(var(--z) * 1.4);
+  overflow: visible;
+  pointer-events: none;
+}
+.ngui .av .nring rect {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 6;
+  opacity: 0;
+}
+.ngui .st-wait .nring rect {
+  stroke: var(--wait);
+  opacity: 1;
+  animation: ng-breathe 1.8s ease-in-out infinite;
+}
+.ngui .av .ndot {
+  position: absolute;
+  right: calc(var(--z) * -0.14);
+  top: calc(var(--z) * -0.14);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ac);
+  box-shadow: 0 0 0 1.3px var(--pnS);
+  transform: scale(0);
+}
+.ngui .st-new .ndot {
+  transform: scale(1);
+}
+.ngui .av.grp img {
+  position: absolute;
+  width: 72%;
+  height: 72%;
+  border-radius: 18%;
+  image-rendering: pixelated;
+}
+.ngui .av.grp .g1 {
+  left: 0;
+  top: 0;
+}
+.ngui .av.grp .g2 {
+  right: 0;
+  bottom: 0;
+  box-shadow: 0 0 0 1.2px var(--pnS);
+}
+
+/* panel */
+.ngui .npanel {
+  position: absolute;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.ngui .page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--pn);
+}
+.ngui .nside {
+  width: 120px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--s1);
+}
+.ngui .nside::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: var(--hp);
+  background: var(--hl);
+}
+.ngui .shead {
+  position: relative;
+  height: 30px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 0 4px;
+}
+.ngui .shead::after,
+.ngui .sfoot::before,
+.ngui .comp::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--hp);
+  background: var(--hl);
+}
+.ngui .shead::after {
+  bottom: 0;
+}
+.ngui .sfoot::before,
+.ngui .comp::before {
+  top: 0;
+}
+.ngui .sbtn {
+  width: 18px;
+  height: 18px;
+  margin: 0 1px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  color: var(--tx2);
+  flex: none;
+}
+.ngui .srch {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: var(--tx3);
+  box-shadow: inset 0 0 0 var(--hp) var(--s3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ngui .srch .ic {
+  width: 8px;
+  height: 8px;
+}
+.ngui .roster {
+  flex: 1;
+  min-height: 0;
+  padding: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ngui .rrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 3px;
+  flex: none;
+}
+.ngui .rrow.sel {
+  background: var(--s2);
+}
+.ngui .rt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 11px;
+}
+.ngui .rt b {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ngui .rs {
+  color: var(--tx2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ngui .rs.s-wait {
+  color: var(--wait);
+}
+.ngui .rs.s-work {
+  color: var(--tx);
+}
+.ngui .rm {
+  color: var(--tx3);
+  flex: none;
+  align-self: flex-start;
+  margin-top: 5px;
+}
+.ngui .cnt {
+  display: inline-grid;
+  place-items: center;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--ac);
+  color: #fff;
+}
+.ngui .cnt.w {
+  background: var(--wait);
+}
+.ngui .sfoot {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+}
+.ngui .fbtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 3px;
+  color: var(--tx2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ngui .fbtn .fi {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.ngui .fbtn .fl {
+  position: relative;
+  top: 1px;
+}
+.game.narrow .ngui .nside {
+  width: 36px;
+}
+.game.narrow .ngui .srch,
+.game.narrow .ngui .rt,
+.game.narrow .ngui .rm,
+.game.narrow .ngui .fl {
+  display: none;
+}
+.game.narrow .ngui .stog .ic {
+  transform: rotate(180deg);
+}
+.game.narrow .ngui .fig,
+.game.narrow .ngui .nt {
+  display: none;
+}
+
+.ngui .cmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.ngui .chead {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px 0 3px;
+  border-radius: 5px;
+  background: var(--pnS);
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.16),
+    0 0 0 var(--hp) var(--s2);
+  white-space: nowrap;
+}
+.ngui .chead b {
+  font-weight: 600;
+  position: relative;
+  top: 1px;
+}
+.ngui .msgwrap {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+.ngui .msgwrap::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 16px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(var(--pnS), transparent);
+}
+.ngui .msgs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 32px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  transition: opacity var(--t2) var(--ease);
+}
+.ngui .msgs.out {
+  opacity: 0;
+}
+.ngui .m {
+  transition:
+    opacity var(--t3) var(--ease),
+    transform var(--t3) var(--ease);
+}
+.ngui .m.enter {
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+}
+.ngui .nrow {
+  display: flex;
+}
+.ngui .nrow.me {
+  justify-content: flex-end;
+}
+.ngui .bub {
+  max-width: 82%;
+  padding: 4px 7px 5px;
+  border-radius: 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ngui .bub.me {
+  background: var(--ac);
+  color: #fff;
+  border-bottom-right-radius: 2px;
+}
+.ngui .bub.her {
+  background: var(--s2);
+  border-bottom-left-radius: 2px;
+}
+.ngui .trace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: var(--tx2);
+  max-width: 100%;
+}
+.ngui .tr-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  padding: 0 5px 0 3px;
+  border-radius: 3px;
+}
+.ngui .trace.waiting .tr-head {
+  color: var(--wait);
+}
+.ngui .tr-ic,
+.ngui .si {
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+.ngui .tr-ic > *,
+.ngui .si > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--t2),
+    transform var(--t3) var(--spring);
+}
+.ngui .trace.done .i-done,
+.ngui .trace.running > .tr-head .spin,
+.ngui .trace.waiting .i-wait {
+  opacity: 1;
+  transform: none;
+}
+.ngui .tr-sum {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+.ngui .tr-sum > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--t2),
+    transform var(--t3) var(--ease);
+}
+.ngui .trace.done .sum-done,
+.ngui .trace.running .sum-live,
+.ngui .trace.waiting .sum-wait {
+  position: relative;
+  opacity: 1;
+  transform: none;
+}
+.ngui .tr-t {
+  color: var(--tx3);
+  font-variant-numeric: tabular-nums;
+}
+.ngui .chev {
+  color: var(--tx3);
+  transition: transform var(--t3) var(--ease);
+}
+.ngui .trace.open > .tr-head .chev {
+  transform: rotate(90deg);
+}
+.ngui .tr-body {
+  position: relative;
+  margin: 2px 0 3px 7px;
+  padding-left: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ngui .tr-body::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: var(--hp);
+  background: var(--s3);
+}
+.ngui .nsteps {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ngui .step {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 15px;
+  color: var(--tx);
+  animation: ng-in var(--t3) var(--ease);
+}
+@keyframes ng-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.ngui .st-t {
+  color: var(--tx3);
+  padding-left: 6px;
+}
+.ngui .s-ok .i-ok,
+.ngui .s-run .si .spin,
+.ngui .s-wait .i-wait {
+  opacity: 1;
+  transform: none;
+}
+.ngui .i-ok {
+  color: var(--ok);
+}
+.ngui .i-wait {
+  color: var(--wait);
+}
+.ngui .si .spin {
+  color: var(--ac);
+}
+.ngui .s-wait .st-d {
+  color: var(--wait);
+}
+.ngui .ncard {
+  border-radius: 5px;
+  background: var(--s1);
+  box-shadow: inset 0 0 0 var(--hp) var(--hl);
+  margin: 2px 0;
+  transition:
+    background-color var(--t3),
+    box-shadow var(--t3);
+}
+.ngui .ncard.pending {
+  background: color-mix(in srgb, var(--wait) 9%, transparent);
+  box-shadow: inset 0 0 0 calc(var(--hp) * 2) color-mix(in srgb, var(--wait) 65%, transparent);
+}
+.ngui .ncard.done {
+  background: transparent;
+  box-shadow: none;
+}
+.ngui .cb {
+  padding: 7px 8px 8px;
+}
+.ngui .c-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--wait);
+  margin-bottom: 3px;
+}
+.ngui .c-title {
+  font-weight: 600;
+  color: var(--tx);
+}
+.ngui .c-sub {
+  color: var(--tx2);
+  margin-top: 1px;
+}
+.ngui .c-acts {
+  display: flex;
+  gap: 4px;
+  margin-top: 7px;
+}
+.ngui .nbtn {
+  height: 18px;
+  padding: 0 9px;
+  border-radius: 3px;
+  background: var(--s2);
+  color: var(--tx);
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition:
+    background var(--t1),
+    transform var(--t1);
+}
+.ngui .nbtn.pri {
+  background: var(--ac);
+  color: #fff;
+}
+.ngui .nbtn.press {
+  transform: scale(0.94);
+  background: color-mix(in srgb, var(--ac) 80%, #fff);
+}
+.ngui .cd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  color: var(--tx2);
+}
+.ngui .cd .nq {
+  color: var(--tx3);
+}
+.ngui .pos {
+  color: var(--ok);
+}
+.ngui .comp {
+  position: relative;
+  flex: none;
+  padding: 5px 6px 6px;
+}
+.ngui .cfield {
+  height: 20px;
+  border-radius: 4px;
+  background: var(--s1);
+  display: flex;
+  align-items: center;
+  padding: 0 2px 0 9px;
+  box-shadow: inset 0 0 0 var(--hp) var(--hl);
+  transition: box-shadow var(--t2);
+}
+.ngui .cfield.focus {
+  box-shadow: inset 0 0 0 calc(var(--hp) * 2) color-mix(in srgb, var(--ac) 70%, transparent);
+}
+.ngui .cin {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ngui .cin .ph {
+  color: var(--tx3);
+}
+.ngui .cfield.focus .cin::after {
+  content: "";
+  display: inline-block;
+  width: var(--hp);
+  height: 9px;
+  margin-left: 1px;
+  vertical-align: -1px;
+  background: var(--tx);
+  animation: ng-breathe 1s steps(1) infinite;
+}
+.ngui .cbtn {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--tx2);
+}
+.ngui .cbtn > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--t2),
+    transform var(--t3) var(--spring);
+}
+.ngui .i-send {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--ac);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.4);
+}
+.ngui .has .i-send {
+  opacity: 1;
+  transform: none;
+}
+.ngui .has .i-mic {
+  opacity: 0;
+  transform: scale(0.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ngui *,
+  .ngui *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: 用户要求减少动态效果时，必须压过各处单独写的动画 */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: 同上 */
+    transition: none !important;
+  }
+}

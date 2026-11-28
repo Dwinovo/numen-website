@@ -1,0 +1,52 @@
+.page {
+  padding-top: 48px;
+  padding-bottom: 96px;
+}
+
+.head {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.name {
+  font-size: 28px;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.bio {
+  margin-top: 8px;
+  max-width: 40em;
+}
+
+.section {
+  margin-top: 48px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+
+.section h2 {
+  font-size: 18px;
+}
+
+.empty {
+  margin-top: 12px;
+  color: var(--muted);
+}

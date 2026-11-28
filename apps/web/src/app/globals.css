@@ -1,22 +1,26 @@
 @import "tailwindcss";
 
+/*
+ * 页面外观由 src/styles/site.css 决定（不分层，优先级高于这里的一切）。
+ * 这里只把同一套变量暴露给 Tailwind 工具类，比如 text-muted、border-line、bg-raised。
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --font-sans: var(--f-sans);
+  --font-mono: var(--f-mono);
+}
+
 @theme {
   --color-grass: #5dbb48;
   --color-grass-dark: #46a034;
   --color-dirt: #94603a;
   --color-ink: #0e0e10;
   --color-paper: #fbf8f3;
-  --font-sans: "Inter", "Noto Sans SC", system-ui, sans-serif;
-}
-
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  body {
-    background: var(--color-ink);
-    color: var(--color-paper);
-  }
 }

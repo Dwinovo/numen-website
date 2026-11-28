@@ -1,0 +1,80 @@
+/* 登录、注册、找回密码共用的版式：居中一张卡片 */
+.shell {
+  display: grid;
+  place-items: start center;
+  min-height: calc(100dvh - 64px);
+  padding: 56px 20px 80px;
+}
+
+.panel {
+  width: 100%;
+  max-width: 400px;
+  display: grid;
+  gap: 24px;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.lead {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.submit {
+  width: 100%;
+  height: 44px;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.check input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.check a,
+.alt a {
+  color: var(--fg);
+}
+
+.alt {
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.notice {
+  border: 1px solid var(--line);
+  background: var(--raised);
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-size: 14px;
+}
+
+.formError {
+  color: var(--danger);
+  font-size: 14px;
+}

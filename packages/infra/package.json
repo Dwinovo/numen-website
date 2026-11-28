@@ -14,6 +14,7 @@
     "@numen/kernel": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^5.10.0",
+    "kysely": "0.29.9",
     "pg": "^8.23.1",
     "tencentcloud-sdk-nodejs-sms": "^4.1.353",
     "zod": "^4.6.7"

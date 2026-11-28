@@ -1,7 +1,8 @@
 import "server-only";
-import { type ErrorKind, isAppError } from "@numen/kernel";
+import { AppError, type ErrorKind, isAppError } from "@numen/kernel";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { container } from "./container";
 
 const STATUS: Record<ErrorKind, number> = {
   invalid: 400,
@@ -40,7 +41,18 @@ export function errorResponse(error: unknown): NextResponse {
  * 读哪个请求头由 CLIENT_IP_HEADER 配置，默认取 X-Forwarded-For 的第一个地址。
  */
 export function clientIp(request: Request): string {
-  const header = process.env.CLIENT_IP_HEADER ?? "x-forwarded-for";
-  const value = request.headers.get(header);
+  const value = request.headers.get(container().env.CLIENT_IP_HEADER);
   return value?.split(",")[0]?.trim() || "unknown";
+}
+
+/**
+ * 自己写的修改类接口（注册、发验证码）只接受本站页面发来的请求。
+ * 浏览器发 POST 一定带 Origin；挡住别的网站用表单偷偷提交（比如借访客的 IP 刷短信）。
+ * Better Auth 的接口它自己会检查。
+ */
+export function assertSameOrigin(request: Request): void {
+  const origin = request.headers.get("origin");
+  if (origin !== new URL(container().env.SITE_URL).origin) {
+    throw new AppError("forbidden", "request.cross_origin", "请求来源不正确");
+  }
 }

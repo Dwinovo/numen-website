@@ -17,8 +17,16 @@
 ```bash
 corepack pnpm install
 cp .env.example apps/web/.env.local     # 填上数据库、Redis 地址和密钥
+cp apps/web/.env.local apps/worker/.env.local
+corepack pnpm --filter @numen/worker setup-db   # 建表 + 同步权限和内置角色，可重复执行
 corepack pnpm --filter @numen/web dev
 ```
+
+短信和邮件默认是 console：验证码、找回密码链接打印在 web 的终端里。
+
+给自己设超级管理员：`corepack pnpm --filter @numen/worker grant-role <用户名> super_admin`。
+
+改了某个模块的表（`src/db/schema.ts`）之后，在该模块目录下跑 `pnpm db:generate` 生成迁移文件，一起提交。
 
 开发用的 PostgreSQL 18 和 Redis 8 见 [deploy/dev/compose.yaml](deploy/dev/compose.yaml)，可以本机用 Docker 跑，也可以跑在服务器上再用 SSH 隧道连。
 
@@ -29,7 +37,10 @@ corepack pnpm --filter @numen/web dev
 ```
 apps/web          Next.js：页面 + 接口层（只做参数解析、鉴权、调用模块）
 apps/worker       后台任务进程
-packages/kernel   共享基础：错误、ID、领域事件、基础设施端口（接口）
-packages/infra    端口的实现：PostgreSQL、Redis、腾讯云短信……
-packages/modules  业务模块，每个只经由 src/index.ts 对外
+packages/composition  组装入口：把模块和基础设施接起来，web 和 worker 共用
+packages/kernel   共享基础：错误、ID、领域事件、权限声明、基础设施端口（接口）
+packages/infra    端口的实现：PostgreSQL、Redis、腾讯云短信、迁移执行……
+packages/modules  业务模块，每个只经由 src/index.ts 对外；表和迁移文件也在模块里
 ```
+
+`packages/infra` 依赖了 `kysely` 但没直接用：Better Auth 带进了 kysely，drizzle-orm 会因此被装成两份、类型对不上；让 infra 也能解析到 kysely，两边就是同一份 drizzle-orm。

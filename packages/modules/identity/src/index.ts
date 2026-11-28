@@ -2,8 +2,16 @@
  * identity：账号、登录、会话、手机号验证、角色权限。
  * 这是模块唯一的公开入口，别的模块和应用只能从这里引用。
  */
-import { createPhoneVerification, type PhoneVerificationDeps } from "./phone-verification";
+import type { RateLimiter, TtlStore } from "@numen/kernel";
+import { createAccounts } from "./accounts";
+import { createAuth } from "./auth";
+import type { Db } from "./db/client";
+import { createPhoneVerification, type VerificationCodeSender } from "./phone-verification";
+import { createAuthorization } from "./rbac/authorization";
 
+export type { PublicProfile, RegisterInput, Viewer } from "./accounts";
+export type { Auth } from "./auth";
+export type { Db as IdentityDb } from "./db/client";
 export { maskPhone, normalizePhone } from "./phone";
 export type {
   PhoneVerification,
@@ -11,12 +19,59 @@ export type {
   VerificationCodeSender,
   VerificationPurpose,
 } from "./phone-verification";
+export type { Authorization, RoleDefinition } from "./rbac/authorization";
+export { identityPermissions } from "./rbac/permissions";
+export { normalizeUsername } from "./username";
 
-export type IdentityDeps = PhoneVerificationDeps;
+export interface IdentityDeps {
+  db: Db;
+  store: TtlStore;
+  rateLimiter: RateLimiter;
+  /** 验证码摘要密钥 */
+  verificationSecret: string;
+  sendCode: VerificationCodeSender;
+  auth: {
+    secret: string;
+    siteUrl: string;
+    clientIpHeader: string;
+    secureCookies: boolean;
+  };
+  sendPasswordResetLink: (email: string, url: string, ttlMinutes: number) => Promise<void>;
+  sendEmailVerificationLink: (email: string, url: string) => Promise<void>;
+  /** 新注册用户自动获得的角色 key */
+  defaultRoleKey: string;
+}
 
 export function createIdentityModule(deps: IdentityDeps) {
+  const phoneVerification = createPhoneVerification({
+    store: deps.store,
+    rateLimiter: deps.rateLimiter,
+    sendCode: deps.sendCode,
+    secret: deps.verificationSecret,
+  });
+  const auth = createAuth({
+    db: deps.db,
+    store: deps.store,
+    ...deps.auth,
+    sendPasswordResetLink: deps.sendPasswordResetLink,
+    sendEmailVerificationLink: deps.sendEmailVerificationLink,
+  });
+  const authorization = createAuthorization({ db: deps.db, store: deps.store });
+  const accounts = createAccounts({
+    db: deps.db,
+    auth,
+    phoneVerification,
+    authorization,
+    rateLimiter: deps.rateLimiter,
+    defaultRoleKey: deps.defaultRoleKey,
+  });
+
   return {
-    phoneVerification: createPhoneVerification(deps),
+    phoneVerification,
+    /** Better Auth 实例：接口层把 /api/auth/* 交给 auth.handler */
+    auth,
+    authorization,
+    accounts,
   };
 }
 
