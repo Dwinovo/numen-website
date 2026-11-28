@@ -1,0 +1,19 @@
+{
+  "name": "@numen/analytics",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "访问与下载统计、看板数据",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

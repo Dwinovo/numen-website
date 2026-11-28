@@ -1,0 +1,20 @@
+{
+  "name": "@numen/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "后台任务进程：审核流水线、发件箱分发、统计汇总。最先拆成独立服务的部分。",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/infra": "workspace:*",
+    "@numen/kernel": "workspace:*",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

@@ -9,3 +9,27 @@
 ## 许可证
 
 代码采用 [AGPL-3.0](LICENSE)，文档采用 CC BY 4.0。用户上传的资源由作者自选许可证。
+
+## 本地开发
+
+需要 Node.js 24 以上（生产用 26）和 pnpm 10（`corepack pnpm`）。
+
+```bash
+corepack pnpm install
+cp .env.example apps/web/.env.local     # 填上数据库、Redis 地址和密钥
+corepack pnpm --filter @numen/web dev
+```
+
+开发用的 PostgreSQL 18 和 Redis 8 见 [deploy/dev/compose.yaml](deploy/dev/compose.yaml)，可以本机用 Docker 跑，也可以跑在服务器上再用 SSH 隧道连。
+
+提交前跑一遍 `corepack pnpm check`：格式与 lint、模块边界、类型检查、单元测试。
+
+## 目录
+
+```
+apps/web          Next.js：页面 + 接口层（只做参数解析、鉴权、调用模块）
+apps/worker       后台任务进程
+packages/kernel   共享基础：错误、ID、领域事件、基础设施端口（接口）
+packages/infra    端口的实现：PostgreSQL、Redis、腾讯云短信……
+packages/modules  业务模块，每个只经由 src/index.ts 对外
+```

@@ -1,0 +1,38 @@
+# 开发用的 PostgreSQL 和 Redis。只监听 127.0.0.1，从本机通过 SSH 隧道访问：
+#   ssh -N -L 5432:127.0.0.1:5432 -L 6379:127.0.0.1:6379 numen-web
+# 密码放在同目录的 .env 里（不进仓库）：POSTGRES_PASSWORD=...、REDIS_PASSWORD=...
+name: numen-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: numen
+      POSTGRES_DB: numen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U numen -d numen"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?missing}", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?missing}
+
+volumes:
+  pgdata:
+  redisdata:

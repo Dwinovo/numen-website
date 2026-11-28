@@ -1,0 +1,19 @@
+{
+  "name": "@numen/engagement",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "点赞、收藏、评论、下载计数",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

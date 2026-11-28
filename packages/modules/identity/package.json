@@ -1,0 +1,19 @@
+{
+  "name": "@numen/identity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "账号、登录、会话、手机号验证、角色权限",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

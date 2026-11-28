@@ -1,0 +1,19 @@
+{
+  "name": "@numen/catalog",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "资源类型注册（技能、人设、插件链接）、资源与版本的查询、标签",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

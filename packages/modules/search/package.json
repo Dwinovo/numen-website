@@ -1,0 +1,19 @@
+{
+  "name": "@numen/search",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "搜索（先用 PostgreSQL，以后可整体替换）",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

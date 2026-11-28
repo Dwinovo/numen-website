@@ -1,0 +1,19 @@
+{
+  "name": "@numen/audit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "操作日志",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

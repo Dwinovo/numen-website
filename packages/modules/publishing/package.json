@@ -1,0 +1,19 @@
+{
+  "name": "@numen/publishing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "上传、格式校验、版本创建",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

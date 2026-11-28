@@ -24,3 +24,7 @@ coverage/
 !.vscode/extensions.json
 .idea/
 .claude/settings.local.json
+
+# generated
+*.tsbuildinfo
+next-env.d.ts

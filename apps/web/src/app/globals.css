@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-grass: #5dbb48;
+  --color-grass-dark: #46a034;
+  --color-dirt: #94603a;
+  --color-ink: #0e0e10;
+  --color-paper: #fbf8f3;
+  --font-sans: "Inter", "Noto Sans SC", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}

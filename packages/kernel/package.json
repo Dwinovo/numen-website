@@ -1,0 +1,20 @@
+{
+  "name": "@numen/kernel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "跨模块共享的最小基础：错误、ID、时钟、领域事件，以及基础设施端口（接口）。不依赖任何框架和其他内部包。",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

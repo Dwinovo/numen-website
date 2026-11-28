@@ -1,0 +1,25 @@
+{
+  "name": "@numen/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "端口的具体实现：PostgreSQL、Redis、腾讯云短信等。只被应用的组装入口引用，模块不能引用。",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^5.10.0",
+    "pg": "^8.23.1",
+    "tencentcloud-sdk-nodejs-sms": "^4.1.353",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}

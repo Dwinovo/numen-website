@@ -1,0 +1,19 @@
+{
+  "name": "@numen/moderation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "审核流水线、举报、下架、封禁",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@numen/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}
