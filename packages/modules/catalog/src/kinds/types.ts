@@ -1,0 +1,98 @@
+/**
+ * 资源类型（技能、人设、插件……）的定义。浏览、版本、审核、下载这些通用流程只认这里的接口，
+ * 不按具体类型写分支；加一种新资源，只要再写一个实现并在组装入口注册。
+ *
+ * 按「交付方式」分两大类，通用代码只在这一层区分：
+ * - package：一组文本文件，打成压缩包下载（技能、人设）
+ * - link：只有外链，不托管文件（插件，指向 Modrinth / CurseForge 等）
+ */
+
+interface KindBase {
+  /** 稳定的英文标识，存进数据库，如 `skill` */
+  key: string;
+  /** 显示名，如「技能」 */
+  label: string;
+  /** 网址里的段，如 `skills` → /skills/作者/名称 */
+  pathSegment: string;
+  /** 列表页上的一句话介绍 */
+  description: string;
+}
+
+/** 上传的一个文件。路径用 `/` 分隔，相对于资源根目录。 */
+export interface PackageFile {
+  path: string;
+  bytes: Uint8Array;
+}
+
+/** 解码成文本后的文件，交给类型做内容检查 */
+export interface TextFile {
+  path: string;
+  text: string;
+}
+
+/** 发布者在表单里填的信息；哪些必填由类型决定 */
+export interface PublishInput {
+  name?: string | undefined;
+  title?: string | undefined;
+  summary?: string | undefined;
+}
+
+/** 类型从文件和表单里得出的元信息 */
+export interface ResourceMeta {
+  /** 网址里的短名 */
+  name: string;
+  title: string;
+  summary: string;
+}
+
+export interface PackageInspection extends ResourceMeta {
+  /** 详情页当说明文档渲染的文件 */
+  readmePath: string;
+}
+
+export interface PackageLimits {
+  maxFiles: number;
+  maxFileBytes: number;
+  maxTotalBytes: number;
+  /** 允许的扩展名（小写，带点），只允许文本 */
+  extensions: readonly string[];
+}
+
+export interface PackageKind extends KindBase {
+  delivery: "package";
+  limits: PackageLimits;
+  /**
+   * 检查内容并得出元信息。通用的路径、大小、扩展名、编码检查已经做过了，这里只管本类型的规矩。
+   * 不合格时把所有问题一起返回，免得作者改一个报一个。
+   */
+  inspect(
+    files: readonly TextFile[],
+    input: PublishInput,
+  ): { ok: true; meta: PackageInspection } | { ok: false; problems: string[] };
+  install: {
+    /** 压缩包里文件放在哪个目录下（空字符串表示根目录），如技能是 `短名/` */
+    archiveRoot(name: string): string;
+    /** 把压缩包解压到游戏目录下的哪个文件夹（展示安装说明用） */
+    extractTo(author: string): string;
+  };
+}
+
+export interface LinkPlatform {
+  key: string;
+  label: string;
+  /** 链接的域名必须是这几个之一 */
+  hosts: readonly string[];
+}
+
+export interface ResourceLink {
+  platform: string;
+  url: string;
+}
+
+export interface LinkKind extends KindBase {
+  delivery: "link";
+  platforms: readonly LinkPlatform[];
+  maxLinks: number;
+}
+
+export type ResourceKind = PackageKind | LinkKind;

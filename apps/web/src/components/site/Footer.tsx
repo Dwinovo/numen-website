@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { allKinds } from "@/server/kinds";
 import { Brand } from "./Brand";
-import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, QQ_GROUP } from "./links";
+import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, kindNav, QQ_GROUP } from "./links";
 
 function External({ href, children }: { href: string; children: string }) {
   return (
@@ -22,12 +23,11 @@ export function Footer() {
           <div>
             <h4>社区</h4>
             <ul>
-              <li>
-                <Link href="/skills">技能库</Link>
-              </li>
-              <li>
-                <Link href="/plugins">插件目录</Link>
-              </li>
+              {kindNav(allKinds()).map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>{item.label}</Link>
+                </li>
+              ))}
               <li>
                 <Link href="/publish">发布资源</Link>
               </li>

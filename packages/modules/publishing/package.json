@@ -11,7 +11,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@numen/kernel": "workspace:*"
+    "@numen/catalog": "workspace:*",
+    "@numen/kernel": "workspace:*",
+    "fflate": "0.8.3"
   },
   "devDependencies": {
     "@numen/tsconfig": "workspace:*"

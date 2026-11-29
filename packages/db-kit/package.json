@@ -1,0 +1,19 @@
+{
+  "name": "@numen/db-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "模块共用的 PostgreSQL 小工具：数据库类型、常用列、错误识别。只依赖 drizzle 核心，不碰具体驱动。",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@numen/tsconfig": "workspace:*"
+  }
+}

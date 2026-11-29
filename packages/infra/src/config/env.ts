@@ -1,9 +1,12 @@
+import { isAbsolute } from "node:path";
 import { z } from "zod";
 
 /**
  * 所有配置都从环境变量读，启动时一次性校验，缺了或格式不对直接启动失败，
  * 不会等到半夜第一条短信发不出去才发现。
  */
+const optional = z.string().optional();
+
 const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -16,26 +19,52 @@ const schema = z
     VERIFICATION_CODE_SECRET: z.string().min(32, "至少 32 个字符，用 openssl rand -base64 48 生成"),
     AUTH_SECRET: z.string().min(32, "至少 32 个字符，用 openssl rand -base64 48 生成"),
 
-    EMAIL_PROVIDER: z.enum(["console"]).default("console"),
+    /** 腾讯云 API 密钥，短信、邮件、对象存储共用 */
+    TENCENT_SECRET_ID: optional,
+    TENCENT_SECRET_KEY: optional,
 
     SMS_PROVIDER: z.enum(["console", "tencent"]).default("console"),
-    TENCENT_SECRET_ID: z.string().optional(),
-    TENCENT_SECRET_KEY: z.string().optional(),
     TENCENT_SMS_REGION: z.string().default("ap-guangzhou"),
-    TENCENT_SMS_APP_ID: z.string().optional(),
-    TENCENT_SMS_SIGN_NAME: z.string().optional(),
-    TENCENT_SMS_TEMPLATE_VERIFICATION_CODE: z.string().optional(),
+    TENCENT_SMS_APP_ID: optional,
+    TENCENT_SMS_SIGN_NAME: optional,
+    TENCENT_SMS_TEMPLATE_VERIFICATION_CODE: optional,
+
+    EMAIL_PROVIDER: z.enum(["console", "tencent"]).default("console"),
+    TENCENT_SES_REGION: z.string().default("ap-guangzhou"),
+    /** 发件人，如 `言出法随 <noreply@mail.numenai.cn>` */
+    EMAIL_FROM: optional,
+    TENCENT_SES_TEMPLATE_PASSWORD_RESET: z.coerce.number().int().optional(),
+    TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION: z.coerce.number().int().optional(),
+
+    /** 资源包等文件放哪：local 是本机目录（开发用），以后加 cos */
+    STORAGE_PROVIDER: z.enum(["local"]).default("local"),
+    /** 绝对路径：web 和 worker 的工作目录不同，相对路径会指到两个地方 */
+    STORAGE_LOCAL_DIR: optional,
   })
   .superRefine((env, ctx) => {
-    if (env.SMS_PROVIDER !== "tencent") return;
-    for (const key of [
-      "TENCENT_SECRET_ID",
-      "TENCENT_SECRET_KEY",
-      "TENCENT_SMS_APP_ID",
-      "TENCENT_SMS_SIGN_NAME",
-      "TENCENT_SMS_TEMPLATE_VERIFICATION_CODE",
-    ] as const) {
-      if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "SMS_PROVIDER=tencent 时必填" });
+    // 选了某个服务商，就必须填它需要的配置
+    const required: [boolean, readonly (keyof typeof env)[]][] = [
+      [env.SMS_PROVIDER === "tencent" || env.EMAIL_PROVIDER === "tencent", ["TENCENT_SECRET_ID", "TENCENT_SECRET_KEY"]],
+      [
+        env.SMS_PROVIDER === "tencent",
+        ["TENCENT_SMS_APP_ID", "TENCENT_SMS_SIGN_NAME", "TENCENT_SMS_TEMPLATE_VERIFICATION_CODE"],
+      ],
+      [
+        env.EMAIL_PROVIDER === "tencent",
+        ["EMAIL_FROM", "TENCENT_SES_TEMPLATE_PASSWORD_RESET", "TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION"],
+      ],
+      [env.STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
+    ];
+    if (env.STORAGE_PROVIDER === "local" && env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
+      ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "必须是绝对路径" });
+    }
+    for (const [active, keys] of required) {
+      if (!active) continue;
+      for (const key of keys) {
+        if (env[key] === undefined || env[key] === "") {
+          ctx.addIssue({ code: "custom", path: [key], message: "当前选择的服务商需要这项配置" });
+        }
+      }
     }
   });
 

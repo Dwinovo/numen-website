@@ -1,15 +1,18 @@
-import type { EmailSender, SmsSender } from "@numen/kernel";
+import type { EmailSender, ObjectStorage, SmsSender } from "@numen/kernel";
 import type { Env } from "./config/env";
-import { ConsoleEmailSender } from "./email";
+import { ConsoleEmailSender, TencentEmailSender } from "./email";
 import { ConsoleSmsSender, TencentSmsSender } from "./sms";
+import { LocalObjectStorage } from "./storage";
 
 export { type Env, loadEnv } from "./config/env";
 export { createDatabase, type Database, type ModuleMigrations, runMigrations } from "./db";
-export { ConsoleEmailSender } from "./email";
+export { ConsoleEmailSender, TencentEmailSender } from "./email";
 export { createRedis, RedisRateLimiter, RedisTtlStore } from "./redis";
 export { ConsoleSmsSender, TencentSmsSender } from "./sms";
+export { LocalObjectStorage } from "./storage";
 
-/** 按配置选短信实现：签名审核下来前用 console，之后把 SMS_PROVIDER 改成 tencent 即可。 */
+// 下面按配置选实现。必填项在 loadEnv 里已经按服务商校验过，这里可以放心取。
+
 export function createSmsSender(env: Env): SmsSender {
   if (env.SMS_PROVIDER === "console") return new ConsoleSmsSender();
   return new TencentSmsSender({
@@ -22,7 +25,20 @@ export function createSmsSender(env: Env): SmsSender {
   });
 }
 
-/** 邮件实现。腾讯云邮件推送配好前只有 console（内容打印在日志里）。 */
-export function createEmailSender(_env: Env): EmailSender {
-  return new ConsoleEmailSender();
+export function createEmailSender(env: Env): EmailSender {
+  if (env.EMAIL_PROVIDER === "console") return new ConsoleEmailSender();
+  return new TencentEmailSender({
+    secretId: env.TENCENT_SECRET_ID!,
+    secretKey: env.TENCENT_SECRET_KEY!,
+    region: env.TENCENT_SES_REGION,
+    from: env.EMAIL_FROM!,
+    templates: {
+      password_reset: env.TENCENT_SES_TEMPLATE_PASSWORD_RESET!,
+      email_verification: env.TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION!,
+    },
+  });
+}
+
+export function createObjectStorage(env: Env): ObjectStorage {
+  return new LocalObjectStorage(env.STORAGE_LOCAL_DIR!);
 }

@@ -13,9 +13,12 @@ export interface NavItem {
   external?: boolean;
 }
 
+/** 资源类型（技能、人设、插件……）的入口由页头按已注册的类型生成，排在这几项前面 */
 export const NAV: readonly NavItem[] = [
-  { href: "/skills", label: "技能库" },
-  { href: "/plugins", label: "插件", mobileLabel: "插件目录" },
   { href: DOCS_URL, label: "文档", mobileLabel: "文档 ↗", external: true },
   { href: "/publish", label: "发布" },
 ];
+
+/** 资源类型的导航项。只要显示名和网址段，不必把整个类型定义（含校验逻辑）带进浏览器 */
+export const kindNav = (kinds: readonly { label: string; pathSegment: string }[]): NavItem[] =>
+  kinds.map((k) => ({ href: `/${k.pathSegment}`, label: k.label }));

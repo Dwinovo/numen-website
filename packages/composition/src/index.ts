@@ -1,7 +1,9 @@
+import { createCatalogModule } from "@numen/catalog";
 import { createIdentityModule } from "@numen/identity";
 import {
   createDatabase,
   createEmailSender,
+  createObjectStorage,
   createRedis,
   createSmsSender,
   type Env,
@@ -10,6 +12,8 @@ import {
   RedisTtlStore,
 } from "@numen/infra";
 import { createNotificationModule } from "@numen/notification";
+import { createPublishing } from "@numen/publishing";
+import { LICENSES, RESOURCE_KINDS } from "./content";
 import { DEFAULT_ROLE_KEY } from "./roles";
 
 export const SITE_NAME = "言出法随";
@@ -43,9 +47,25 @@ export function createContainer(env: Env = loadEnv()) {
       clientIpHeader: env.CLIENT_IP_HEADER,
       secureCookies: env.SITE_URL.startsWith("https://"),
     },
-    sendPasswordResetLink: (email, url, ttl) => notification.sendPasswordResetLink(email, url, ttl),
-    sendEmailVerificationLink: (email, url) => notification.sendEmailVerificationLink(email, url),
+    sendPasswordResetLink: (email, link, ttl) => notification.sendPasswordResetLink(email, link, ttl),
+    sendEmailVerificationLink: (email, link) => notification.sendEmailVerificationLink(email, link),
     defaultRoleKey: DEFAULT_ROLE_KEY,
+  });
+
+  const storage = createObjectStorage(env);
+  const catalog = createCatalogModule({
+    db: database.db,
+    kinds: RESOURCE_KINDS,
+    store,
+    storage,
+    licenses: LICENSES,
+  });
+  const publishing = createPublishing({
+    catalog,
+    storage,
+    // 现在：官方系统账号发布的直接公开，其余进审核队列。审核模块做好后由它提供策略
+    reviewPolicy: async ({ authorId }) =>
+      (await identity.accounts.authorsByIds([authorId])).get(authorId)?.official ? "publish" : "review",
   });
 
   return {
@@ -54,6 +74,8 @@ export function createContainer(env: Env = loadEnv()) {
     redis,
     notification,
     identity,
+    catalog,
+    publishing,
     async close() {
       await Promise.allSettled([database.close(), redis.quit()]);
     },

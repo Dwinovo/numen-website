@@ -5,11 +5,13 @@ import type { Clock } from "../clock";
 import type {
   EmailMessage,
   EmailSender,
+  ObjectStorage,
   RateLimiter,
   RateLimitResult,
   RateLimitRule,
   SmsMessage,
   SmsSender,
+  StoredObject,
   TtlStore,
 } from "../ports";
 
@@ -95,5 +97,18 @@ export class RecordingEmailSender implements EmailSender {
   async send(message: EmailMessage) {
     this.sent.push(message);
     return { providerMessageId: `test-${this.sent.length}` };
+  }
+}
+
+export class MemoryObjectStorage implements ObjectStorage {
+  readonly objects = new Map<string, StoredObject>();
+  async put(key: string, body: Uint8Array, options: { contentType: string }) {
+    this.objects.set(key, { body, contentType: options.contentType });
+  }
+  async get(key: string) {
+    return this.objects.get(key) ?? null;
+  }
+  publicUrl() {
+    return null;
   }
 }

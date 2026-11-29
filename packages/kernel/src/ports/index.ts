@@ -49,14 +49,38 @@ export interface SmsSender {
   send(message: SmsMessage): Promise<{ providerMessageId?: string }>;
 }
 
-/** 邮件发送。内容由 notification 模块拼好，适配器只管投递。 */
+/**
+ * 邮件发送。服务商有模板（腾讯云要求正文模板先审核）就按 template + params 发，
+ * 适配器按配置映射成服务商的模板 ID；没有模板的渠道（开发时打印、以后的 SMTP）用 text。
+ */
 export interface EmailMessage {
   to: string;
   subject: string;
+  template: EmailTemplate;
+  params: Readonly<Record<string, string>>;
+  /** 同一封邮件的纯文本全文 */
   text: string;
-  html?: string;
 }
+
+export type EmailTemplate = "password_reset" | "email_verification";
 
 export interface EmailSender {
   send(message: EmailMessage): Promise<{ providerMessageId?: string }>;
+}
+
+/**
+ * 对象存储：资源包、头像等文件。key 由调用方加模块前缀，如 `catalog/packages/...`。
+ * 现在是本机目录，上线换腾讯云 COS + CDN，业务代码不动。
+ */
+export interface StoredObject {
+  body: Uint8Array;
+  contentType: string;
+}
+
+export interface ObjectStorage {
+  /** immutable：内容永不改变（如带哈希的资源包），CDN 可以永久缓存 */
+  put(key: string, body: Uint8Array, options: { contentType: string; immutable?: boolean }): Promise<void>;
+  get(key: string): Promise<StoredObject | null>;
+  /** 浏览器能直接访问的地址（CDN）；返回 null 表示没有公开地址，由应用自己读出来转发 */
+  publicUrl(key: string): string | null;
 }

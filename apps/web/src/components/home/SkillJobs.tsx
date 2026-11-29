@@ -83,9 +83,15 @@ export function SkillJobs() {
               复制
             </button>
           </div>
-          <Link className="btn btn-sm" style={{ justifySelf: "start" }} href={`/skills/${job.slug}`}>
-            查看这个技能 →
-          </Link>
+          {job.onSite ? (
+            <Link className="btn btn-sm" style={{ justifySelf: "start" }} href={`/skills/${job.slug}`}>
+              查看这个技能 →
+            </Link>
+          ) : (
+            <Link className="btn btn-sm" style={{ justifySelf: "start" }} href="/skills">
+              浏览技能库 →
+            </Link>
+          )}
         </div>
       </div>
       {toast ? (

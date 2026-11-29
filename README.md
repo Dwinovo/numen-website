@@ -22,7 +22,9 @@ corepack pnpm --filter @numen/worker setup-db   # 建表 + 同步权限和内置
 corepack pnpm --filter @numen/web dev
 ```
 
-短信和邮件默认是 console：验证码、找回密码链接打印在 web 的终端里。
+短信和邮件默认是 console：验证码、找回密码链接打印在 web 的终端里。资源包默认存在 `STORAGE_LOCAL_DIR`（绝对路径，web 和 worker 要一致）。
+
+上架官方技能和人设（需要本地有模组仓库）：`bash apps/worker/scripts/publish-official.sh <模组仓库>/plugins/minecraft/common/src/main/resources/numen`。
 
 给自己设超级管理员：`corepack pnpm --filter @numen/worker grant-role <用户名> super_admin`。
 
@@ -38,9 +40,10 @@ corepack pnpm --filter @numen/web dev
 apps/web          Next.js：页面 + 接口层（只做参数解析、鉴权、调用模块）
 apps/worker       后台任务进程
 packages/composition  组装入口：把模块和基础设施接起来，web 和 worker 共用
+packages/db-kit   模块共用的数据库小工具（只依赖 drizzle 核心）
 packages/kernel   共享基础：错误、ID、领域事件、权限声明、基础设施端口（接口）
 packages/infra    端口的实现：PostgreSQL、Redis、腾讯云短信、迁移执行……
 packages/modules  业务模块，每个只经由 src/index.ts 对外；表和迁移文件也在模块里
 ```
 
-`packages/infra` 依赖了 `kysely` 但没直接用：Better Auth 带进了 kysely，drizzle-orm 会因此被装成两份、类型对不上；让 infra 也能解析到 kysely，两边就是同一份 drizzle-orm。
+根目录的开发依赖里有 `kysely` 和 `@electric-sql/pglite`，代码不直接用：它们是 drizzle-orm 的可选对等依赖，Better Auth 和测试各自会带进来。放在根目录让所有包都解析到同一组，drizzle-orm 就只装一份，否则各包的数据库类型互相对不上。加了依赖后如果 `pnpm why drizzle-orm` 出现多个变体，跑一次 `pnpm dedupe`。

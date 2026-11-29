@@ -11,7 +11,15 @@ export type ErrorKind =
   | "rate_limited"
   | "unavailable"; // 依赖的外部服务不可用
 
+/**
+ * 用全局注册的 Symbol 打标记，而不是只靠 instanceof：Next.js 会把同一个包打进不同的产物层
+ * （页面、接口），同一个错误在另一层里不是「同一个类」的实例，instanceof 会判断失败。
+ */
+const BRAND = Symbol.for("numen.AppError");
+
 export class AppError extends Error {
+  readonly [BRAND] = true;
+
   constructor(
     readonly kind: ErrorKind,
     /** 稳定的机器可读代码，如 `identity.code_expired`，前端用它查文案 */
@@ -24,4 +32,5 @@ export class AppError extends Error {
   }
 }
 
-export const isAppError = (e: unknown): e is AppError => e instanceof AppError;
+export const isAppError = (e: unknown): e is AppError =>
+  typeof e === "object" && e !== null && (e as Record<symbol, unknown>)[BRAND] === true;

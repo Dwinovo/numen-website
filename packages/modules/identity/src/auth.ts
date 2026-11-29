@@ -1,10 +1,16 @@
+import type { Db } from "@numen/db-kit";
 import { newId, type TtlStore } from "@numen/kernel";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
-import type { Db } from "./db/client";
 import { authTables, profile } from "./db/schema";
+
+/** 邮件里的一次性链接：完整网址，以及其中的令牌（服务商模板只填令牌） */
+export interface EmailLink {
+  url: string;
+  token: string;
+}
 
 export interface AuthDeps {
   db: Db;
@@ -17,8 +23,8 @@ export interface AuthDeps {
   /** 读取客户端 IP 的请求头，必须是我们自己的代理设置、会覆盖客户端传入值的那个 */
   clientIpHeader: string;
   secureCookies: boolean;
-  sendPasswordResetLink: (email: string, url: string, ttlMinutes: number) => Promise<void>;
-  sendEmailVerificationLink: (email: string, url: string) => Promise<void>;
+  sendPasswordResetLink: (email: string, link: EmailLink, ttlMinutes: number) => Promise<void>;
+  sendEmailVerificationLink: (email: string, link: EmailLink) => Promise<void>;
 }
 
 export const RESET_PASSWORD_TTL_MINUTES = 30;
@@ -56,14 +62,14 @@ export function createAuth(deps: AuthDeps) {
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, token }) => {
         const url = `${deps.siteUrl}/reset-password?token=${encodeURIComponent(token)}`;
-        await deps.sendPasswordResetLink(user.email, url, RESET_PASSWORD_TTL_MINUTES);
+        await deps.sendPasswordResetLink(user.email, { url, token }, RESET_PASSWORD_TTL_MINUTES);
       },
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: false,
-      sendVerificationEmail: async ({ user, url }) => {
-        await deps.sendEmailVerificationLink(user.email, url);
+      sendVerificationEmail: async ({ user, url, token }) => {
+        await deps.sendEmailVerificationLink(user.email, { url, token });
       },
     },
     session: {
@@ -93,13 +99,15 @@ export function createAuth(deps: AuthDeps) {
     databaseHooks: {
       session: {
         create: {
-          // 被封禁、或注册没走完（没有资料）的账号不能登录
+          // 被封禁、注册没走完（没有资料）、系统账号都不能登录
           before: async (session) => {
             const [p] = await deps.db
-              .select({ bannedAt: profile.bannedAt })
+              .select({ bannedAt: profile.bannedAt, kind: profile.kind })
               .from(profile)
               .where(eq(profile.userId, session.userId));
             if (!p) throw new APIError("FORBIDDEN", { code: "ACCOUNT_INCOMPLETE", message: "账号注册未完成" });
+            if (p.kind === "system")
+              throw new APIError("FORBIDDEN", { code: "SYSTEM_ACCOUNT", message: "系统账号不能登录" });
             if (p.bannedAt) throw new APIError("FORBIDDEN", { code: "ACCOUNT_BANNED", message: "账号已被封禁" });
           },
         },

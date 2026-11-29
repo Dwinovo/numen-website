@@ -1,6 +1,6 @@
+import type { Db } from "@numen/db-kit";
 import { AppError, newId, type PermissionDefinition, type TtlStore } from "@numen/kernel";
 import { and, eq, isNull, notInArray } from "drizzle-orm";
-import type { Db } from "../db/client";
 import { permission, profile, role, rolePermission, userRole } from "../db/schema";
 import { identityPermissions } from "./permissions";
 

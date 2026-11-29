@@ -37,6 +37,8 @@ export interface Job {
   title: string;
   /** 作者/名称，也是安装命令里的参数 */
   slug: string;
+  /** 站上已经有这个技能（官方技能），可以链到详情页；其余是示意，链到技能列表 */
+  onSite?: boolean;
   when: string;
   does: string;
   chat: readonly (readonly ["q" | "a", string])[];
@@ -46,6 +48,7 @@ export const JOBS: readonly Job[] = [
   {
     title: "建筑设计",
     slug: "numen/building_design",
+    onSite: true,
     when: "你让它盖房子、改造建筑时",
     does: "看地形和群系选材，定层高和门洞，做屋顶的檐口和屋脊",
     chat: [
@@ -58,6 +61,7 @@ export const JOBS: readonly Job[] = [
   {
     title: "游戏进程",
     slug: "numen/game_progression",
+    onSite: true,
     when: "你给它一个长期目标时",
     does: "拆出从木镐到屠龙的每个阶段，算清每一步要的材料",
     chat: [
@@ -68,6 +72,7 @@ export const JOBS: readonly Job[] = [
   {
     title: "下界",
     slug: "numen/the_nether",
+    onSite: true,
     when: "要去下界、找要塞、换金锭时",
     does: "搭门、按 8:1 换算坐标，躲开岩浆海，找到烈焰人刷怪笼",
     chat: [

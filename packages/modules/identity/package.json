@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@numen/db-kit": "workspace:*",
     "@numen/kernel": "workspace:*",
     "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4"

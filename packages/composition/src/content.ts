@@ -1,0 +1,55 @@
+import {
+  createKindRegistry,
+  type License,
+  personaKind,
+  pluginKind,
+  skillKind,
+  type TagDefinition,
+} from "@numen/catalog";
+
+/**
+ * 站上启用的资源类型。加新类型：在 catalog 里写一个实现，再加到这里。
+ * 这个文件不碰数据库，页面在构建时也能直接用（比如生成 /skills、/personas 这些路由）。
+ */
+export const RESOURCE_KINDS = createKindRegistry([skillKind, personaKind, pluginKind]);
+
+/** 发布时可选的许可证 */
+export const LICENSES: readonly License[] = [
+  { key: "CC-BY-4.0", label: "署名（CC BY 4.0）" },
+  { key: "CC-BY-SA-4.0", label: "署名-相同方式共享（CC BY-SA 4.0）" },
+  { key: "CC-BY-NC-4.0", label: "署名-非商业性使用（CC BY-NC 4.0）" },
+  { key: "CC0-1.0", label: "放弃版权（CC0）" },
+  { key: "MIT", label: "MIT" },
+  { key: "LGPL-3.0-or-later", label: "LGPL 3.0（和模组相同）" },
+  { key: "ARR", label: "保留所有权利" },
+];
+
+// 玩法类标签用在技能和插件上，性格类标签用在人设上
+const GAMEPLAY = [skillKind.key, pluginKind.key];
+const CHARACTER = [personaKind.key];
+
+/** 标签。部署时同步进数据库，顺序就是页面上的顺序。 */
+export const TAGS: readonly TagDefinition[] = [
+  { key: "survival", label: "生存", kinds: GAMEPLAY },
+  { key: "building", label: "建筑", kinds: GAMEPLAY },
+  { key: "mining", label: "挖矿", kinds: GAMEPLAY },
+  { key: "farming", label: "农牧", kinds: GAMEPLAY },
+  { key: "crafting", label: "合成冶炼", kinds: GAMEPLAY },
+  { key: "combat", label: "战斗", kinds: GAMEPLAY },
+  { key: "exploration", label: "探索", kinds: GAMEPLAY },
+  { key: "trading", label: "交易", kinds: GAMEPLAY },
+  { key: "magic", label: "附魔酿造", kinds: GAMEPLAY },
+  { key: "redstone", label: "红石", kinds: GAMEPLAY },
+  { key: "progression", label: "游戏进程", kinds: GAMEPLAY },
+  { key: "mod-integration", label: "模组联动", kinds: GAMEPLAY },
+  { key: "utility", label: "工具", kinds: GAMEPLAY },
+  { key: "roleplay", label: "角色扮演", kinds: CHARACTER },
+  { key: "companion", label: "陪伴", kinds: CHARACTER },
+];
+
+/** 发布官方技能和人设的系统账号 */
+export const OFFICIAL_ACCOUNT = {
+  username: "numen",
+  displayName: "Numen 官方",
+  bio: "言出法随官方维护的技能和人设，和模组内置的保持一致。",
+};

@@ -45,7 +45,8 @@ const RESERVED = new Set([
   "undefined",
 ]);
 
-export function normalizeUsername(input: string): string {
+/** allowReserved：站点自己的系统账号（如 numen）可以用保留名 */
+export function normalizeUsername(input: string, options: { allowReserved?: boolean } = {}): string {
   const name = input.trim().toLowerCase();
   if (!PATTERN.test(name) || /[-_]{2}/.test(name)) {
     throw new AppError(
@@ -54,6 +55,7 @@ export function normalizeUsername(input: string): string {
       "用户名需要 3–20 位，只能包含小写字母、数字、- 和 _，首尾必须是字母或数字",
     );
   }
-  if (RESERVED.has(name)) throw new AppError("conflict", "identity.username_reserved", "这个用户名不能使用");
+  if (!options.allowReserved && RESERVED.has(name))
+    throw new AppError("conflict", "identity.username_reserved", "这个用户名不能使用");
   return name;
 }

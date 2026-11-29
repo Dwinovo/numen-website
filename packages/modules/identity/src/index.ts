@@ -2,16 +2,16 @@
  * identity：账号、登录、会话、手机号验证、角色权限。
  * 这是模块唯一的公开入口，别的模块和应用只能从这里引用。
  */
+
+import type { Db } from "@numen/db-kit";
 import type { RateLimiter, TtlStore } from "@numen/kernel";
 import { createAccounts } from "./accounts";
-import { createAuth } from "./auth";
-import type { Db } from "./db/client";
+import { createAuth, type EmailLink } from "./auth";
 import { createPhoneVerification, type VerificationCodeSender } from "./phone-verification";
 import { createAuthorization } from "./rbac/authorization";
 
-export type { PublicProfile, RegisterInput, Viewer } from "./accounts";
-export type { Auth } from "./auth";
-export type { Db as IdentityDb } from "./db/client";
+export type { AuthorSummary, PublicProfile, RegisterInput, Viewer } from "./accounts";
+export type { Auth, EmailLink } from "./auth";
 export { maskPhone, normalizePhone } from "./phone";
 export type {
   PhoneVerification,
@@ -36,8 +36,8 @@ export interface IdentityDeps {
     clientIpHeader: string;
     secureCookies: boolean;
   };
-  sendPasswordResetLink: (email: string, url: string, ttlMinutes: number) => Promise<void>;
-  sendEmailVerificationLink: (email: string, url: string) => Promise<void>;
+  sendPasswordResetLink: (email: string, link: EmailLink, ttlMinutes: number) => Promise<void>;
+  sendEmailVerificationLink: (email: string, link: EmailLink) => Promise<void>;
   /** 新注册用户自动获得的角色 key */
   defaultRoleKey: string;
 }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
-import { NAV, type NavItem } from "./links";
+import type { NavItem } from "./links";
 
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -32,11 +32,11 @@ function NavLink({
 }
 
 /** 宽屏主导航。页头在 layout 里不随路由重渲染，所以当前页的高亮要在浏览器里按路径算 */
-export function MainNav() {
+export function MainNav({ items }: { items: readonly NavItem[] }) {
   const pathname = usePathname();
   return (
     <nav className="nav" aria-label="主导航">
-      {NAV.map((item) => (
+      {items.map((item) => (
         <NavLink key={item.href} item={item} label={item.label} current={isCurrent(pathname, item.href)} />
       ))}
     </nav>
@@ -47,7 +47,7 @@ export function MainNav() {
  * 页头的一行内容 + 窄屏菜单。按钮在 .wrap 里、展开的列表在 .wrap 外，所以由这个组件把两者一起渲染。
  * 菜单记下是在哪个路径打开的，跳到别的页面后自然就收起了，不用 effect。
  */
-export function HeaderBar({ children }: { children: ReactNode }) {
+export function HeaderBar({ items, children }: { items: readonly NavItem[]; children: ReactNode }) {
   const pathname = usePathname();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
@@ -80,7 +80,7 @@ export function HeaderBar({ children }: { children: ReactNode }) {
         </button>
       </div>
       <ul className="mobile-nav" id="mobile-nav" hidden={!open}>
-        {NAV.map((item) => (
+        {items.map((item) => (
           <li key={item.href}>
             <NavLink
               item={item}

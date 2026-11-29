@@ -5,15 +5,20 @@
   "type": "module",
   "description": "资源类型注册（技能、人设、插件链接）、资源与版本的查询、标签",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./migrations": "./src/migrations.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@numen/kernel": "workspace:*"
+    "@numen/db-kit": "workspace:*",
+    "@numen/kernel": "workspace:*",
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@numen/tsconfig": "workspace:*"
   }
 }

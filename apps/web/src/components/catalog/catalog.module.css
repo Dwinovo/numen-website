@@ -1,0 +1,904 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 和 site.css 一样按模块分段书写，报的都是不同元素上的选择器 */
+/* 资源列表、详情页的样式。通用的卡片、标签、面板沿用 site.css，这里只放资源页自己的部分 */
+
+/* ---------- 列表页 ---------- */
+/* 宽屏：左边分类筛选，右边搜索、排序和结果；窄屏筛选变成结果上方横向滑动的一行 */
+.discover {
+  padding-block: 28px 96px;
+}
+.discoverHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.kindDesc {
+  color: var(--muted);
+  font-size: 14px;
+}
+.discoverBody {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "filters search"
+    "filters results";
+  gap: 12px 24px;
+  align-items: start;
+  margin-top: 24px;
+}
+.searchArea {
+  grid-area: search;
+}
+
+/* 资源类型切换：胶囊样式的链接 */
+.kinds {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kinds a {
+  padding: 6px 16px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 14px;
+  transition: color 0.15s;
+}
+.kinds a:hover {
+  color: var(--fg);
+}
+.kinds a[aria-current="page"] {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* 分类筛选 */
+.filters {
+  grid-area: filters;
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 88px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 12px 12px;
+}
+.filterHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8px 8px;
+}
+.filterHead h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.filterHead a {
+  font-size: 13px;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.filterHead a:hover {
+  text-decoration: underline;
+}
+.filterList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.filterList a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.filterList a:hover {
+  background: var(--raised);
+}
+.check {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  color: #fff;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.check svg {
+  width: 12px;
+  height: 12px;
+}
+.filterList a[aria-current="true"] .check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 搜索、排序、页码 */
+.results {
+  grid-area: results;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.searchForm {
+  display: flex;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.sort {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sort a {
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.sort a:hover {
+  color: var(--fg);
+}
+.sort a[aria-current="true"] {
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.count {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.count a {
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.count a:hover {
+  text-decoration: underline;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.pager a,
+.pagerGap {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.pager a:hover {
+  background: var(--raised);
+  color: var(--fg);
+}
+.pager a[aria-current="page"] {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.pagerTop {
+  margin-left: auto;
+}
+.pagerBottom {
+  justify-content: center;
+  margin-top: 12px;
+}
+.empty {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+/* 一行一个资源：图标 | 标题、简介、标签 | 下载数和更新时间 */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon head meta"
+    "icon summary meta"
+    "icon tags meta";
+  grid-template-rows: auto auto 1fr;
+  gap: 4px 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.row:has(.rowTitle a):hover {
+  background: var(--raised);
+}
+.row:has(.rowTitle a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.rowIcon {
+  grid-area: icon;
+  width: 80px;
+  height: 80px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 32px;
+  font-weight: 700;
+}
+.rowHead {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.rowTitle {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rowTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.rowTitle a:focus-visible {
+  outline: none;
+}
+/* 标题链接铺满整行 */
+.rowTitle a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.rowBy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+/* 作者链接浮在整行链接上面，能单独点 */
+.rowBy a {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  text-decoration: none;
+}
+.rowBy a:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+.rowSummary {
+  grid-area: summary;
+  color: var(--muted);
+  font-size: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rowTags {
+  grid-area: tags;
+  align-self: end;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rowTags li {
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+.rowMeta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rowMeta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rowMeta svg {
+  width: 16px;
+  height: 16px;
+}
+.rowMeta b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  /* 窄屏按阅读顺序排：搜索、筛选、结果 */
+  .discoverBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "search"
+      "filters"
+      "results";
+    gap: 12px;
+  }
+  /* 筛选变成一行可横向滑动的标签 */
+  .filters {
+    position: static;
+    border: 0;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline: -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  /* 「清除」和已选的分类排在最前面，不用滑动就能看到 */
+  .filterHead {
+    padding: 0;
+    flex-shrink: 0;
+    order: -1;
+  }
+  .filterHead h2 {
+    display: none;
+  }
+  .filterList {
+    display: flex;
+    gap: 8px;
+  }
+  .filterList a {
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .filterList li:has(a[aria-current="true"]) {
+    order: -1;
+  }
+  .filterList a[aria-current="true"] {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+  .check {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .pagerTop {
+    display: none;
+  }
+  .row {
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-areas:
+      "icon head"
+      "summary summary"
+      "tags tags"
+      "meta meta";
+    grid-template-rows: auto;
+    gap: 8px 12px;
+    padding: 14px;
+  }
+  .rowIcon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 22px;
+  }
+  .rowHead {
+    align-self: center;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .rowTitle {
+    font-size: 16px;
+  }
+  .rowBy {
+    font-size: 13px;
+  }
+  .rowTags {
+    margin: 0;
+  }
+  .rowMeta {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- 详情页 ---------- */
+/* 宽屏：左边标题和内容，右边下载和信息；窄屏把下载提到内容前面，不用翻过整篇说明 */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "head side"
+    "body side";
+  grid-template-rows: auto 1fr;
+  gap: 0 32px;
+  padding-block: 20px 80px;
+}
+.layoutHead {
+  grid-area: head;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.layoutBody {
+  grid-area: body;
+  min-width: 0;
+}
+.layoutSide {
+  grid-area: side;
+  align-self: start;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "side" "body";
+    grid-template-rows: none;
+    gap: 24px;
+  }
+  .layoutHead {
+    margin-bottom: 0;
+  }
+}
+
+.titleBlock {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.titleBlock h1 {
+  overflow-wrap: anywhere;
+}
+.summary {
+  color: var(--muted);
+  font-size: 17px;
+  max-width: 44rem;
+}
+.tagLinks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tagLinks a {
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.tagLinks a:hover {
+  color: var(--fg);
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tabCount {
+  font-size: 12px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.sectionTitle {
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  font-weight: 600;
+}
+.download {
+  width: 100%;
+}
+.downloadMeta {
+  margin-top: -4px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* 安装位置可能很长，侧栏里折行显示全，不横向滚动 */
+.path {
+  border-radius: 14px;
+  align-items: flex-start;
+  padding: 10px 6px 6px 14px;
+}
+.path code {
+  white-space: normal;
+  word-break: break-all;
+  line-height: 1.5;
+  padding-bottom: 4px;
+}
+.howto {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.howto code {
+  font-size: 12px;
+  color: var(--fg);
+}
+.authorLink {
+  text-decoration: none;
+}
+.authorLink:hover {
+  text-decoration: underline;
+}
+.outLinks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.outLinks a {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.versionList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.latestMark {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--accent-ink);
+}
+.notes {
+  font-size: 14px;
+  white-space: pre-line;
+}
+.versionMeta {
+  font-size: 13px;
+}
+.versionMeta span {
+  overflow-wrap: anywhere;
+}
+.versionMeta a {
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.versionMeta a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 说明文档 ---------- */
+.readme {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px 28px;
+}
+@media (max-width: 560px) {
+  .readme {
+    padding: 18px;
+  }
+}
+.prose {
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose > :last-child {
+  margin-bottom: 0;
+}
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin: 1.6em 0 0.5em;
+  line-height: 1.3;
+}
+.prose h1 {
+  font-size: 24px;
+}
+.prose h2 {
+  font-size: 20px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.prose h3 {
+  font-size: 17px;
+}
+.prose h4 {
+  font-size: 15px;
+}
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose pre {
+  margin: 0 0 1em;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose li > ul {
+  list-style: circle;
+  margin: 0.25em 0 0;
+}
+.prose li::marker {
+  color: var(--muted);
+}
+.prose li + li {
+  margin-top: 0.25em;
+}
+.prose a {
+  color: var(--accent-ink);
+}
+.prose code {
+  font-size: 0.88em;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.05em 0.35em;
+}
+.prose pre {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.prose pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.prose blockquote {
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1.6em 0;
+}
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 0 0 1em;
+}
+.tableWrap table {
+  min-width: 0;
+  font-size: 14px;
+}
+.tableWrap th,
+.tableWrap td {
+  padding: 8px 12px;
+}
+.tableWrap th {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.deadLink {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* ---------- 文件树和预览 ---------- */
+/* 左栏底色画在外框上，预览很长时左栏也一直到底；文件列表本身贴着页头停住 */
+.browser {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: clip;
+  min-height: 420px;
+  background: linear-gradient(to right, var(--raised) 259px, var(--line) 259px 260px, transparent 260px);
+}
+.tree {
+  padding: 8px;
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  align-self: start;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+}
+.treeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.treeDir,
+.treeFile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: var(--f-mono);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.treeDir:hover,
+.treeFile:hover {
+  background: color-mix(in oklab, var(--fg) 5%, transparent);
+}
+.treeFile[aria-current="true"] {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--accent-ink);
+}
+.treeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.treeMeta {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.caret {
+  width: 0;
+  height: 0;
+  border-left: 4px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  opacity: 0.6;
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+.treeDir[aria-expanded="true"] .caret {
+  transform: rotate(90deg);
+}
+.viewer {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 80px);
+}
+.viewerHead {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.viewerBody {
+  padding: 20px 24px;
+  min-width: 0;
+}
+.viewerNote {
+  padding: 20px 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.viewerBody .viewerNote {
+  padding: 0;
+}
+.retry {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent-ink);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.code {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .browser {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    background: none;
+  }
+  .tree {
+    position: static;
+    background: var(--raised);
+    border-bottom: 1px solid var(--line);
+    max-height: 320px;
+  }
+}
+@media (max-width: 560px) {
+  .viewerBody {
+    padding: 16px;
+  }
+  .viewerHead {
+    padding: 10px 16px;
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "catalog"."tag" ADD COLUMN "kinds" text[] DEFAULT '{}'::text[] NOT NULL;

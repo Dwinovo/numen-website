@@ -9,7 +9,8 @@
     "start": "tsx src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
     "setup-db": "tsx --env-file-if-exists=.env.local src/cli/setup-db.ts",
-    "grant-role": "tsx --env-file-if-exists=.env.local src/cli/grant-role.ts"
+    "grant-role": "tsx --env-file-if-exists=.env.local src/cli/grant-role.ts",
+    "publish-resource": "tsx --env-file-if-exists=.env.local src/cli/publish.ts"
   },
   "dependencies": {
     "@numen/composition": "workspace:*",

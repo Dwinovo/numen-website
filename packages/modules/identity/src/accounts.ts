@@ -1,7 +1,7 @@
-import { AppError, type Clock, type RateLimiter, systemClock } from "@numen/kernel";
-import { eq } from "drizzle-orm";
+import { type Db, uniqueViolation } from "@numen/db-kit";
+import { AppError, type Clock, newId, type RateLimiter, systemClock } from "@numen/kernel";
+import { eq, inArray } from "drizzle-orm";
 import type { Auth } from "./auth";
-import { type Db, uniqueViolation } from "./db/client";
 import { profile, user } from "./db/schema";
 import { normalizePhone } from "./phone";
 import type { PhoneVerification } from "./phone-verification";
@@ -37,8 +37,18 @@ export interface Viewer {
   emailVerified: boolean;
 }
 
+/** 列表、详情里显示作者用的最少信息 */
+export interface AuthorSummary {
+  userId: string;
+  username: string;
+  displayName: string;
+  /** 站点官方账号 */
+  official: boolean;
+}
+
 export interface PublicProfile {
   userId: string;
+  official: boolean;
   username: string;
   displayName: string;
   bio: string;
@@ -162,6 +172,7 @@ export function createAccounts(deps: AccountsDeps) {
       const [row] = await db
         .select({
           userId: profile.userId,
+          kind: profile.kind,
           username: profile.username,
           displayName: profile.displayName,
           bio: profile.bio,
@@ -173,8 +184,60 @@ export function createAccounts(deps: AccountsDeps) {
         .innerJoin(user, eq(user.id, profile.userId))
         .where(eq(profile.username, username));
       if (!row || row.bannedAt) return null;
-      const { bannedAt: _hidden, ...rest } = row;
-      return rest;
+      const { bannedAt: _hidden, kind, ...rest } = row;
+      return { ...rest, official: kind === "system" };
+    },
+
+    /** 按 ID 批量取作者信息（列表页显示作者用）。被封禁的不返回，调用方按「已注销用户」显示。 */
+    async authorsByIds(ids: readonly string[]): Promise<Map<string, AuthorSummary>> {
+      const unique = [...new Set(ids)];
+      if (unique.length === 0) return new Map();
+      const rows = await db
+        .select({
+          userId: profile.userId,
+          username: profile.username,
+          displayName: profile.displayName,
+          kind: profile.kind,
+          bannedAt: profile.bannedAt,
+        })
+        .from(profile)
+        .where(inArray(profile.userId, unique));
+      return new Map(
+        rows
+          .filter((r) => !r.bannedAt)
+          .map((r) => [
+            r.userId,
+            { userId: r.userId, username: r.username, displayName: r.displayName, official: r.kind === "system" },
+          ]),
+      );
+    },
+
+    /**
+     * 建站点自己的系统账号（如发布官方技能的 numen），已存在就直接返回。
+     * 系统账号没有密码、不能登录，邮箱用保留域名 .invalid 占位。
+     */
+    async ensureSystemAccount(input: { username: string; displayName: string; bio?: string }): Promise<string> {
+      const username = normalizeUsername(input.username, { allowReserved: true });
+      const [existing] = await db
+        .select({ userId: profile.userId, kind: profile.kind })
+        .from(profile)
+        .where(eq(profile.username, username));
+      if (existing) {
+        if (existing.kind !== "system") throw new Error(`用户名 ${username} 已被普通账号占用`);
+        return existing.userId;
+      }
+      const userId = newId();
+      await db.transaction(async (tx) => {
+        await tx.insert(user).values({ id: userId, name: username, email: `${username}@system.invalid` });
+        await tx.insert(profile).values({
+          userId,
+          kind: "system",
+          username,
+          displayName: input.displayName,
+          bio: input.bio ?? "",
+        });
+      });
+      return userId;
     },
 
     /** 封禁：立即让该用户所有会话失效。 */

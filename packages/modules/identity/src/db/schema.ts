@@ -4,17 +4,11 @@
  *
  * user / session / account / verification 是 Better Auth 的表，属性名必须和它的字段名一致。
  */
+import { createdAt, updatedAt } from "@numen/db-kit";
 import { sql } from "drizzle-orm";
-import { boolean, index, pgSchema, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, pgSchema, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const identity = pgSchema("identity");
-
-const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
-const updatedAt = () =>
-  timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date());
 
 // ---- Better Auth ----
 
@@ -82,7 +76,10 @@ export const verification = identity.table(
 
 // ---- 站点自己的资料 ----
 
-/** 公开资料和账号状态。username 用在个人主页和资源地址里（/u/xxx、/skills/xxx/...）。 */
+/**
+ * 公开资料和账号状态。username 用在个人主页和资源地址里（/u/xxx、/skills/xxx/...）。
+ * kind = system 是站点自己的账号（如发布官方技能的 numen），没有密码、不能登录、不需要手机号。
+ */
 export const profile = identity.table(
   "profile",
   {
@@ -90,18 +87,29 @@ export const profile = identity.table(
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
     /** 小写存储 */
+    kind: text("kind", { enum: ["person", "system"] })
+      .notNull()
+      .default("person"),
     username: text("username").notNull(),
     displayName: text("display_name").notNull(),
     bio: text("bio").notNull().default(""),
     /** E.164，如 +8613800138000。一个手机号只能绑一个账号 */
-    phone: text("phone").notNull(),
-    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }).notNull(),
+    phone: text("phone"),
+    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
     bannedAt: timestamp("banned_at", { withTimezone: true }),
     banReason: text("ban_reason"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex("profile_username_key").on(t.username), uniqueIndex("profile_phone_key").on(t.phone)],
+  (t) => [
+    uniqueIndex("profile_username_key").on(t.username),
+    uniqueIndex("profile_phone_key").on(t.phone),
+    // 真人账号必须验证过手机号
+    check(
+      "profile_person_phone",
+      sql`${t.kind} = 'system' or (${t.phone} is not null and ${t.phoneVerifiedAt} is not null)`,
+    ),
+  ],
 );
 
 // ---- 角色权限（RBAC）----
