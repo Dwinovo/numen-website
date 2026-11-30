@@ -5,19 +5,28 @@
 import { type CatalogDeps, createCatalog } from "./catalog";
 
 export type {
+  AdminListQuery,
   Catalog,
   DownloadTarget,
   License,
   ListQuery,
   ListSort,
+  OwnResource,
+  Page,
+  ResourceAdminRow,
   ResourceCard,
   ResourceDetail,
+  ResourceStatus,
   SubmitVersionInput,
   TagDefinition,
   VersionFileRecord,
+  VersionForReview,
+  VersionStatus,
   VersionSummary,
 } from "./catalog";
-export type { VersionPayload } from "./db/schema";
+export { MAX_TAGS } from "./catalog";
+export { outbox as catalogOutbox, type VersionPayload } from "./db/schema";
+export { type CatalogEvents, catalogEventLabels } from "./events";
 export { checkLinks } from "./kinds/links";
 export { metaFromInput } from "./kinds/meta";
 export { personaKind } from "./kinds/persona";
@@ -25,6 +34,7 @@ export { pluginKind } from "./kinds/plugin";
 export { createKindRegistry, type KindRegistry } from "./kinds/registry";
 export { skillKind } from "./kinds/skill";
 export type {
+  FieldRule,
   LinkKind,
   LinkPlatform,
   PackageInspection,

@@ -211,6 +211,69 @@ select {
   width: 136px;
   height: 36px;
 }
+/* 登录后的账号下拉菜单（覆盖 FAQ 用的 details / summary 全局样式） */
+.account-menu {
+  position: relative;
+  border: 0;
+  padding: 0;
+}
+.account-menu summary {
+  display: inline-flex;
+  font-weight: inherit;
+}
+.account-menu summary::after {
+  content: none;
+}
+.account-menu summary::-webkit-details-marker {
+  display: none;
+}
+.account-name {
+  display: inline-block;
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.account-menu ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 148px;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.3);
+}
+.account-menu li a,
+.account-menu li button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.account-menu li a:hover,
+.account-menu li button:hover {
+  background: var(--raised);
+}
+@media (max-width: 640px) {
+  .account-name {
+    max-width: 6em;
+  }
+}
 .menu-btn {
   display: none;
   width: 36px;

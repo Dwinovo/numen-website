@@ -3,15 +3,19 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "审核流水线、举报、下架、封禁",
+  "description": "审核流水线、举报、下架",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./migrations": "./src/migrations.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@numen/kernel": "workspace:*"
+    "@numen/db-kit": "workspace:*",
+    "@numen/kernel": "workspace:*",
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
     "@numen/tsconfig": "workspace:*"

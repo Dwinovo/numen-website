@@ -1,10 +1,11 @@
 import type { Db } from "@numen/db-kit";
-import { newId, type TtlStore } from "@numen/kernel";
+import { newId, systemClock, type TtlStore } from "@numen/kernel";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { authTables, profile } from "./db/schema";
+import { emitIdentity } from "./emit";
 
 /** 邮件里的一次性链接：完整网址，以及其中的令牌（服务商模板只填令牌） */
 export interface EmailLink {
@@ -109,6 +110,16 @@ export function createAuth(deps: AuthDeps) {
             if (p.kind === "system")
               throw new APIError("FORBIDDEN", { code: "SYSTEM_ACCOUNT", message: "系统账号不能登录" });
             if (p.bannedAt) throw new APIError("FORBIDDEN", { code: "ACCOUNT_BANNED", message: "账号已被封禁" });
+          },
+          // 登录写进操作日志（合规要求记录登录 IP）。会话里存的 IPv6 只到 /64 网段，日志要完整地址，从请求头取
+          after: async (session, context) => {
+            const header = (context?.headers ?? context?.request?.headers)?.get(deps.clientIpHeader);
+            await emitIdentity(
+              deps.db,
+              systemClock,
+              { userId: session.userId, ip: header?.split(",")[0]?.trim() || (session.ipAddress ?? null) },
+              { type: "identity.signed_in", payload: { userId: session.userId } },
+            );
           },
         },
       },

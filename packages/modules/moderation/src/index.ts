@@ -1,12 +1,21 @@
 /**
- * moderation：审核流水线、举报、下架、封禁。
- * 这是模块唯一的公开入口。业务还没有实现，按里程碑逐步填充；先声明本模块用到的权限。
+ * moderation：审核流水线（自动检查 → 人工审核）、下架和恢复；以后加举报。
+ * 这是模块唯一的公开入口。
  */
-import { definePermissions } from "@numen/kernel";
-
-export const moderationPermissions = definePermissions({
-  reviewView: { key: "review.view", description: "查看审核队列" },
-  reviewDecide: { key: "review.decide", description: "审核通过或拒绝" },
-  reportHandle: { key: "report.handle", description: "处理举报" },
-  resourceTakedown: { key: "resource.takedown", description: "下架已公开的资源" },
-});
+export { outbox as moderationOutbox } from "./db/schema";
+export { type ModerationEvents, moderationEventLabels } from "./events";
+export {
+  type CaseStatus,
+  type CaseSummary,
+  createModeration,
+  type Moderation,
+  type ModerationDeps,
+  type QueueFilter,
+  type ReviewMaterial,
+  type ReviewRecord,
+  type ReviewSource,
+  type SanctionRecord,
+  type Submission,
+  type Verdict,
+} from "./moderation";
+export { moderationPermissions } from "./permissions";

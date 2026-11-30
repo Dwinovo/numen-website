@@ -15,6 +15,11 @@ export const skillKind: PackageKind = {
   pathSegment: "skills",
   description: "教智能体把已有能力组合起来，做好一类事",
   delivery: "package",
+  fields: {
+    name: { use: "derived", hint: "取自 SKILL.md 的 name" },
+    title: { use: "optional", hint: "不填就用短名" },
+    summary: { use: "optional", hint: "不填就用 SKILL.md 的 description" },
+  },
   limits: {
     maxFiles: 64,
     maxFileBytes: 256 * 1024,

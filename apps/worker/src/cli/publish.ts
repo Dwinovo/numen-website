@@ -2,10 +2,12 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { createContainer } from "@numen/composition";
+import { SYSTEM_ACTOR } from "@numen/kernel";
 
 /**
  * 在服务器上直接发布资源（pnpm --filter @numen/worker run publish-resource ...），主要用来上架官方技能和人设（作者是系统账号，直接公开）。
- * 普通用户以后走网页发布，进审核队列。
+ * 普通用户走网页发布（/publish），进审核队列。
+ * 不是官方账号的资源会进审核队列，worker 在运行时才会开始审核。
  *
  *   publish-resource skill <文件夹> --author numen --title 建筑设计 --tags building,survival
  *   publish-resource persona <文件.md> --author numen --name tuanzi --summary "好奇的猫娘"
@@ -57,7 +59,6 @@ try {
   const common = {
     kind: kind.key,
     authorId: author.userId,
-    submittedBy: null,
     input: { name: values.name, title: values.title, summary: values.summary },
     license: values.license,
     tags: values.tags.split(",").filter(Boolean),
@@ -69,15 +70,18 @@ try {
     kind.delivery === "package"
       ? await (async () => {
           if (!source) throw new Error("文件包类资源要给出文件夹或文件路径");
-          return container.publishing.publishPackage({ ...common, files: await readSource(source) });
+          return container.publishing.publishPackage({ ...common, files: await readSource(source) }, SYSTEM_ACTOR);
         })()
-      : await container.publishing.publishLinks({
-          ...common,
-          links: values.link.map((pair) => {
-            const at = pair.indexOf("=");
-            return { platform: pair.slice(0, at), url: pair.slice(at + 1) };
-          }),
-        });
+      : await container.publishing.publishLinks(
+          {
+            ...common,
+            links: values.link.map((pair) => {
+              const at = pair.indexOf("=");
+              return { platform: pair.slice(0, at), url: pair.slice(at + 1) };
+            }),
+          },
+          SYSTEM_ACTOR,
+        );
   console.info(
     `${kind.label} ${author.username}/${result.name} ${values.version}：${result.status === "published" ? "已公开" : "等待审核"}`,
   );

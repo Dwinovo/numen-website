@@ -1,5 +1,6 @@
 import "server-only";
-import { AppError, type ErrorKind, isAppError } from "@numen/kernel";
+import type { Viewer } from "@numen/identity";
+import { type Actor, AppError, type ErrorKind, isAppError } from "@numen/kernel";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { container } from "./container";
@@ -55,4 +56,25 @@ export function assertSameOrigin(request: Request): void {
   if (origin !== new URL(container().env.SITE_URL).origin) {
     throw new AppError("forbidden", "request.cross_origin", "请求来源不正确");
   }
+}
+
+/**
+ * 登录用户发起的修改类接口共用的外壳：检查来源、取当前用户、把错误转成统一的 JSON。
+ * handler 只做参数解析和调用模块；权限由模块自己检查。返回值原样作为 JSON 响应（没有就是 { ok: true }）。
+ */
+export function mutation<P = Record<string, never>>(
+  handler: (ctx: { request: Request; params: P; viewer: Viewer; actor: Actor }) => Promise<unknown>,
+) {
+  return async (request: Request, { params }: { params: Promise<P> }): Promise<NextResponse> => {
+    try {
+      assertSameOrigin(request);
+      const viewer = await container().identity.accounts.viewer(request.headers);
+      if (!viewer) throw new AppError("unauthorized", "request.unauthorized", "请先登录");
+      const actor: Actor = { userId: viewer.userId, ip: clientIp(request) };
+      const result = await handler({ request, params: await params, viewer, actor });
+      return NextResponse.json(result ?? { ok: true }, { headers: { "Cache-Control": "private, no-store" } });
+    } catch (error) {
+      return errorResponse(error);
+    }
+  };
 }

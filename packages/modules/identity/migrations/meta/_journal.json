@@ -15,6 +15,13 @@
       "when": 1795943328725,
       "tag": "0001_system_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795972681915,
+      "tag": "0002_outbox",
+      "breakpoints": true
     }
   ]
 }

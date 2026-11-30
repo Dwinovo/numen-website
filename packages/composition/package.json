@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./setup": "./src/setup.ts",
-    "./content": "./src/content.ts"
+    "./content": "./src/content.ts",
+    "./events": "./src/events.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
@@ -16,6 +17,7 @@
     "@numen/analytics": "workspace:*",
     "@numen/audit": "workspace:*",
     "@numen/catalog": "workspace:*",
+    "@numen/db-kit": "workspace:*",
     "@numen/engagement": "workspace:*",
     "@numen/identity": "workspace:*",
     "@numen/infra": "workspace:*",

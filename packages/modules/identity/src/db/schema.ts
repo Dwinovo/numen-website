@@ -4,7 +4,7 @@
  *
  * user / session / account / verification 是 Better Auth 的表，属性名必须和它的字段名一致。
  */
-import { createdAt, updatedAt } from "@numen/db-kit";
+import { createdAt, outboxTable, updatedAt } from "@numen/db-kit";
 import { sql } from "drizzle-orm";
 import { boolean, check, index, pgSchema, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
@@ -165,3 +165,5 @@ export const userRole = identity.table(
 );
 
 export const authTables = { user, session, account, verification };
+
+export const outbox = outboxTable(identity);

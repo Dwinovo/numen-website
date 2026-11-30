@@ -3,18 +3,25 @@ export interface ApiError {
   code: string;
   message: string;
   retryAfterSeconds?: number;
+  /** 内容检查不通过时的全部问题（发布） */
+  problems?: string[];
 }
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
-export async function postJson<T>(url: string, body: unknown): Promise<ApiResult<T>> {
+export function postJson<T>(url: string, body: unknown): Promise<ApiResult<T>> {
+  return post<T>(url, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+/** 带文件的表单（multipart），浏览器自己设置 Content-Type */
+export function postForm<T>(url: string, form: FormData): Promise<ApiResult<T>> {
+  return post<T>(url, { body: form });
+}
+
+async function post<T>(url: string, init: RequestInit): Promise<ApiResult<T>> {
   let res: Response;
   try {
-    res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    res = await fetch(url, { method: "POST", ...init });
   } catch {
     return { ok: false, error: { code: "network", message: "网络连接失败，请稍后再试" } };
   }
@@ -24,8 +31,13 @@ export async function postJson<T>(url: string, body: unknown): Promise<ApiResult
 }
 
 export function toApiError(res: Response, json: Record<string, unknown> | null): ApiError {
-  const inner = (json?.error ?? json) as { code?: string; message?: string; details?: { retryAfterSeconds?: number } };
+  const inner = (json?.error ?? json) as {
+    code?: string;
+    message?: string;
+    details?: { retryAfterSeconds?: number; problems?: unknown };
+  };
   const retry = Number(res.headers.get("Retry-After")) || inner?.details?.retryAfterSeconds;
+  const problems = inner?.details?.problems;
   return {
     code: inner?.code ?? `http_${res.status}`,
     message:
@@ -33,6 +45,7 @@ export function toApiError(res: Response, json: Record<string, unknown> | null):
       inner?.message ??
       (res.status === 429 ? "操作太频繁，请稍后再试" : "出错了，请稍后再试"),
     ...(retry ? { retryAfterSeconds: retry } : {}),
+    ...(Array.isArray(problems) ? { problems: problems.map(String) } : {}),
   };
 }
 

@@ -1,12 +1,19 @@
+import { auditMigrations } from "@numen/audit/migrations";
 import { catalogMigrations } from "@numen/catalog/migrations";
 import { identityMigrations } from "@numen/identity/migrations";
 import { type ModuleMigrations, runMigrations } from "@numen/infra";
+import { moderationMigrations } from "@numen/moderation/migrations";
 import { OFFICIAL_ACCOUNT, TAGS } from "./content";
 import type { Container } from "./index";
 import { BUILTIN_ROLES, PERMISSIONS } from "./roles";
 
 /** 各模块的迁移，按依赖顺序排。 */
-const MIGRATIONS: readonly ModuleMigrations[] = [identityMigrations, catalogMigrations];
+const MIGRATIONS: readonly ModuleMigrations[] = [
+  identityMigrations,
+  catalogMigrations,
+  moderationMigrations,
+  auditMigrations,
+];
 
 /**
  * 部署时执行，可以重复执行：数据库迁移；同步权限、内置角色、标签；确保官方系统账号存在。

@@ -10,8 +10,10 @@ import { createAuth, type EmailLink } from "./auth";
 import { createPhoneVerification, type VerificationCodeSender } from "./phone-verification";
 import { createAuthorization } from "./rbac/authorization";
 
-export type { AuthorSummary, PublicProfile, RegisterInput, Viewer } from "./accounts";
+export type { AuthorSummary, PublicProfile, RegisterInput, UserAdminRow, Viewer } from "./accounts";
 export type { Auth, EmailLink } from "./auth";
+export { outbox as identityOutbox } from "./db/schema";
+export { type IdentityEvents, identityEventLabels } from "./events";
 export { maskPhone, normalizePhone } from "./phone";
 export type {
   PhoneVerification,

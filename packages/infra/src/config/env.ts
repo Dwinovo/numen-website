@@ -36,6 +36,9 @@ const schema = z
     TENCENT_SES_TEMPLATE_PASSWORD_RESET: z.coerce.number().int().optional(),
     TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION: z.coerce.number().int().optional(),
 
+    /** 敏感词表的绝对路径（不进仓库，放在服务器上）；不填就不做敏感词检查 */
+    MODERATION_KEYWORDS_FILE: optional,
+
     /** 资源包等文件放哪：local 是本机目录（开发用），以后加 cos */
     STORAGE_PROVIDER: z.enum(["local"]).default("local"),
     /** 绝对路径：web 和 worker 的工作目录不同，相对路径会指到两个地方 */

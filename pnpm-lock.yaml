@@ -38,6 +38,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@numen/audit':
+        specifier: workspace:*
+        version: link:../../packages/modules/audit
       '@numen/catalog':
         specifier: workspace:*
         version: link:../../packages/modules/catalog
@@ -50,6 +53,12 @@ importers:
       '@numen/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@numen/moderation':
+        specifier: workspace:*
+        version: link:../../packages/modules/moderation
+      '@numen/publishing':
+        specifier: workspace:*
+        version: link:../../packages/modules/publishing
       better-auth:
         specifier: 1.7.29
         version: 1.7.29(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(next@16.4.6(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
@@ -96,6 +105,9 @@ importers:
       '@numen/composition':
         specifier: workspace:*
         version: link:../../packages/composition
+      '@numen/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -115,6 +127,9 @@ importers:
       '@numen/catalog':
         specifier: workspace:*
         version: link:../modules/catalog
+      '@numen/db-kit':
+        specifier: workspace:*
+        version: link:../db-kit
       '@numen/engagement':
         specifier: workspace:*
         version: link:../modules/engagement
@@ -143,6 +158,9 @@ importers:
 
   packages/db-kit:
     dependencies:
+      '@numen/kernel':
+        specifier: workspace:*
+        version: link:../kernel
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
@@ -204,9 +222,15 @@ importers:
 
   packages/modules/audit:
     dependencies:
+      '@numen/db-kit':
+        specifier: workspace:*
+        version: link:../../db-kit
       '@numen/kernel':
         specifier: workspace:*
         version: link:../../kernel
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
     devDependencies:
       '@numen/tsconfig':
         specifier: workspace:*
@@ -262,9 +286,15 @@ importers:
 
   packages/modules/moderation:
     dependencies:
+      '@numen/db-kit':
+        specifier: workspace:*
+        version: link:../../db-kit
       '@numen/kernel':
         specifier: workspace:*
         version: link:../../kernel
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
     devDependencies:
       '@numen/tsconfig':
         specifier: workspace:*

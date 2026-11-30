@@ -10,10 +10,13 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@numen/audit": "workspace:*",
     "@numen/catalog": "workspace:*",
     "@numen/composition": "workspace:*",
     "@numen/identity": "workspace:*",
     "@numen/kernel": "workspace:*",
+    "@numen/moderation": "workspace:*",
+    "@numen/publishing": "workspace:*",
     "better-auth": "1.7.29",
     "next": "16.4.6",
     "react": "19.3.1",

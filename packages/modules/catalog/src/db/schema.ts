@@ -2,10 +2,11 @@
  * catalog 模块的表，全部在 PostgreSQL 的 `catalog` schema 里。
  * 作者只存 identity 的用户 ID，不建外键；作者名由调用方向 identity 批量查。
  */
-import { createdAt, updatedAt } from "@numen/db-kit";
+import { createdAt, outboxTable, updatedAt } from "@numen/db-kit";
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -46,6 +47,8 @@ export const resource = catalog.table(
      * draft：还没有公开过的版本；listed：有公开版本，出现在列表里；taken_down：被管理员下架
      */
     status: text("status", { enum: resourceStatus }).notNull().default("draft"),
+    /** 作者被封禁时为 true：资源整体不可见，解封后恢复。和 status 分开存，解封不会丢掉原来的状态 */
+    authorHidden: boolean("author_hidden").notNull().default(false),
     latestVersionId: uuid("latest_version_id"),
     /** 第一次公开的时间 */
     publishedAt: timestamp("published_at", { withTimezone: true }),
@@ -140,3 +143,5 @@ export const resourceTag = catalog.table(
   },
   (t) => [primaryKey({ columns: [t.resourceId, t.tagKey] }), index("resource_tag_tag_idx").on(t.tagKey)],
 );
+
+export const outbox = outboxTable(catalog);

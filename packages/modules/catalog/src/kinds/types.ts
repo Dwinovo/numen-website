@@ -7,6 +7,15 @@
  * - link：只有外链，不托管文件（插件，指向 Modrinth / CurseForge 等）
  */
 
+/**
+ * 发布表单上的一个字段怎么填：required 必填；optional 选填，hint 说明不填时用什么；
+ * derived 不用填，从文件里取（hint 说明取自哪里）。和 inspect / 元信息检查的规则一致。
+ */
+export interface FieldRule {
+  use: "required" | "optional" | "derived";
+  hint?: string;
+}
+
 interface KindBase {
   /** 稳定的英文标识，存进数据库，如 `skill` */
   key: string;
@@ -16,6 +25,8 @@ interface KindBase {
   pathSegment: string;
   /** 列表页上的一句话介绍 */
   description: string;
+  /** 发布表单上短名、显示名、简介三项各自怎么填 */
+  fields: { name: FieldRule; title: FieldRule; summary: FieldRule };
 }
 
 /** 上传的一个文件。路径用 `/` 分隔，相对于资源根目录。 */

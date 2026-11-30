@@ -50,17 +50,23 @@ export function FileBrowser({
   files,
   initialPath,
   initialContent,
+  preloaded,
 }: {
   versionId: string;
   files: readonly FileEntry[];
   initialPath: string | null;
   initialContent: string | null;
+  /** 已经拿到的全部内容（审核页：版本还没公开，取文件的公开接口给不了），有了就不再去取 */
+  preloaded?: Readonly<Record<string, string>>;
 }) {
   const [tree] = useState(() => buildTree(files));
   const [selected, setSelected] = useState<string | null>(initialPath);
-  const [cache, setCache] = useState<Record<string, View>>(() =>
-    initialPath && initialContent !== null ? { [initialPath]: { status: "ready", content: initialContent } } : {},
-  );
+  const [cache, setCache] = useState<Record<string, View>>(() => {
+    const init: Record<string, View> = {};
+    for (const [path, content] of Object.entries(preloaded ?? {})) init[path] = { status: "ready", content };
+    if (initialPath && initialContent !== null) init[initialPath] = { status: "ready", content: initialContent };
+    return init;
+  });
   // 文件少的文件夹默认展开，多的（比如几十篇参考资料）先收起
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};

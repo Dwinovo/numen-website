@@ -9,3 +9,12 @@ export interface PermissionDefinition {
 }
 
 export const definePermissions = <const T extends Record<string, PermissionDefinition>>(defs: T): T => defs;
+
+/**
+ * 权限检查。由 identity 实现、组装入口注入，别的模块用它在用例里把关，
+ * 不管调用方是网页、后台任务还是命令行，规矩都一样。
+ */
+export interface Authorizer {
+  /** 没有这个权限就抛 forbidden */
+  require(userId: string, permissionKey: string): Promise<void>;
+}

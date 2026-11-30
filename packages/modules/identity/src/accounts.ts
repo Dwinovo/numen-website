@@ -1,9 +1,10 @@
-import { type Db, uniqueViolation } from "@numen/db-kit";
-import { AppError, type Clock, newId, type RateLimiter, systemClock } from "@numen/kernel";
-import { eq, inArray } from "drizzle-orm";
+import { type Db, escapeLike, uniqueViolation } from "@numen/db-kit";
+import { type Actor, AppError, type Clock, isId, newId, type RateLimiter, systemClock } from "@numen/kernel";
+import { asc, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import type { Auth } from "./auth";
-import { profile, user } from "./db/schema";
-import { normalizePhone } from "./phone";
+import { profile, role, user, userRole } from "./db/schema";
+import { emitIdentity } from "./emit";
+import { maskPhone, normalizePhone } from "./phone";
 import type { PhoneVerification } from "./phone-verification";
 import type { Authorization } from "./rbac/authorization";
 import { identityPermissions } from "./rbac/permissions";
@@ -55,6 +56,25 @@ export interface PublicProfile {
   image: string | null;
   joinedAt: Date;
 }
+
+/** 管理后台的用户列表 */
+export interface UserAdminRow {
+  userId: string;
+  username: string;
+  displayName: string;
+  email: string;
+  /** 脱敏后的手机号 */
+  phone: string | null;
+  official: boolean;
+  joinedAt: Date;
+  bannedAt: Date | null;
+  banReason: string | null;
+  roles: { key: string; name: string }[];
+}
+
+const MAX_PAGE_SIZE = 50;
+const userNotFound = () => new AppError("not_found", "identity.user_not_found", "用户不存在");
+const BAN_REASON_MAX = 500;
 
 const CONFLICTS: Record<string, AppError> = {
   profile_username_key: new AppError("conflict", "identity.username_taken", "用户名已被使用"),
@@ -131,7 +151,18 @@ export function createAccounts(deps: AccountsDeps) {
             phone,
             phoneVerifiedAt: clock.now(),
           });
-          await deps.authorization.grantRole({ actorId: null, userId, roleKey: deps.defaultRoleKey }, tx);
+          // 默认角色是系统授予的（不检查授权人的权限），注册事件记在本人名下
+          await deps.authorization.grantRole(
+            { userId, roleKey: deps.defaultRoleKey },
+            { userId: null, ip: context.ip },
+            tx,
+          );
+          await emitIdentity(
+            tx,
+            clock,
+            { userId, ip: context.ip },
+            { type: "identity.user_registered", payload: { userId, username } },
+          );
         });
       } catch (error) {
         // 并发注册撞上唯一约束：把刚建的账号删掉，按冲突返回
@@ -188,8 +219,14 @@ export function createAccounts(deps: AccountsDeps) {
       return { ...rest, official: kind === "system" };
     },
 
-    /** 按 ID 批量取作者信息（列表页显示作者用）。被封禁的不返回，调用方按「已注销用户」显示。 */
-    async authorsByIds(ids: readonly string[]): Promise<Map<string, AuthorSummary>> {
+    /**
+     * 按 ID 批量取作者信息（列表页显示作者用）。被封禁的默认不返回，调用方按「已注销用户」显示；
+     * 管理后台要看到所有人，传 includeBanned。
+     */
+    async authorsByIds(
+      ids: readonly string[],
+      options: { includeBanned?: boolean } = {},
+    ): Promise<Map<string, AuthorSummary>> {
       const unique = [...new Set(ids)];
       if (unique.length === 0) return new Map();
       const rows = await db
@@ -204,7 +241,7 @@ export function createAccounts(deps: AccountsDeps) {
         .where(inArray(profile.userId, unique));
       return new Map(
         rows
-          .filter((r) => !r.bannedAt)
+          .filter((r) => options.includeBanned || !r.bannedAt)
           .map((r) => [
             r.userId,
             { userId: r.userId, username: r.username, displayName: r.displayName, official: r.kind === "system" },
@@ -240,25 +277,113 @@ export function createAccounts(deps: AccountsDeps) {
       return userId;
     },
 
-    /** 封禁：立即让该用户所有会话失效。 */
-    async ban(input: { actorId: string; userId: string; reason: string }) {
-      await deps.authorization.require(input.actorId, identityPermissions.userBan.key);
-      if (input.actorId === input.userId) throw new AppError("invalid", "identity.cannot_ban_self", "不能封禁自己");
-      const updated = await db
-        .update(profile)
-        .set({ bannedAt: clock.now(), banReason: input.reason })
-        .where(eq(profile.userId, input.userId))
-        .returning({ userId: profile.userId });
-      if (updated.length === 0) throw new AppError("not_found", "identity.user_not_found", "用户不存在");
+    /** 封禁：立即让该用户所有会话失效；他发布的内容由 catalog 收到事件后隐藏。 */
+    async ban(input: { userId: string; reason: string }, actor: Actor) {
+      if (!isId(input.userId)) throw userNotFound();
+      const reason = input.reason.trim();
+      if (actor.userId !== null) {
+        await deps.authorization.require(actor.userId, identityPermissions.userBan.key);
+        if (actor.userId === input.userId) throw new AppError("invalid", "identity.cannot_ban_self", "不能封禁自己");
+        await deps.authorization.assertOutranks(actor.userId, input.userId);
+      }
+      if (reason.length < 2) throw new AppError("invalid", "identity.reason_required", "请写明封禁原因");
+      if (reason.length > BAN_REASON_MAX) {
+        throw new AppError("invalid", "identity.reason_too_long", `原因不能超过 ${BAN_REASON_MAX} 个字`);
+      }
+      await db.transaction(async (tx) => {
+        const updated = await tx
+          .update(profile)
+          .set({ bannedAt: clock.now(), banReason: reason })
+          .where(eq(profile.userId, input.userId))
+          .returning({ userId: profile.userId, kind: profile.kind });
+        if (updated.length === 0) throw userNotFound();
+        if (updated[0]?.kind === "system") throw new AppError("invalid", "identity.system_account", "不能封禁系统账号");
+        await emitIdentity(tx, clock, actor, {
+          type: "identity.user_banned",
+          payload: { userId: input.userId, reason },
+        });
+      });
       const ctx = await auth.$context;
       await ctx.internalAdapter.deleteUserSessions(input.userId);
       await deps.authorization.invalidateAll();
     },
 
-    async unban(input: { actorId: string; userId: string }) {
-      await deps.authorization.require(input.actorId, identityPermissions.userBan.key);
-      await db.update(profile).set({ bannedAt: null, banReason: null }).where(eq(profile.userId, input.userId));
+    async unban(input: { userId: string }, actor: Actor) {
+      if (actor.userId !== null) await deps.authorization.require(actor.userId, identityPermissions.userBan.key);
+      if (!isId(input.userId)) throw userNotFound();
+      await db.transaction(async (tx) => {
+        const updated = await tx
+          .update(profile)
+          .set({ bannedAt: null, banReason: null })
+          .where(eq(profile.userId, input.userId))
+          .returning({ userId: profile.userId });
+        if (updated.length === 0) throw userNotFound();
+        await emitIdentity(tx, clock, actor, { type: "identity.user_unbanned", payload: { userId: input.userId } });
+      });
       await deps.authorization.invalidateAll();
+    },
+
+    /** 管理后台的用户列表：按用户名、显示名、邮箱搜索，或者直接给用户 ID。手机号脱敏。 */
+    async search(
+      query: { q?: string | undefined; page?: number | undefined; pageSize?: number | undefined },
+      actor: Actor,
+    ): Promise<{ items: UserAdminRow[]; total: number; page: number; pageSize: number }> {
+      if (actor.userId !== null) await deps.authorization.require(actor.userId, identityPermissions.userView.key);
+      const pageSize = Math.min(Math.max(1, query.pageSize ?? 30), MAX_PAGE_SIZE);
+      const page = Math.max(1, Math.floor(query.page ?? 1));
+      const q = query.q?.trim();
+      const pattern = q ? `%${escapeLike(q.toLowerCase())}%` : "";
+      const where = q
+        ? isId(q)
+          ? eq(profile.userId, q)
+          : or(ilike(profile.username, pattern), ilike(profile.displayName, pattern), ilike(user.email, pattern))
+        : undefined;
+      const [rows, [totalRow]] = await Promise.all([
+        db
+          .select({
+            userId: profile.userId,
+            username: profile.username,
+            displayName: profile.displayName,
+            email: user.email,
+            phone: profile.phone,
+            kind: profile.kind,
+            joinedAt: profile.createdAt,
+            bannedAt: profile.bannedAt,
+            banReason: profile.banReason,
+          })
+          .from(profile)
+          .innerJoin(user, eq(user.id, profile.userId))
+          .where(where)
+          .orderBy(desc(profile.createdAt), asc(profile.userId))
+          .limit(pageSize)
+          .offset((page - 1) * pageSize),
+        db.select({ total: count() }).from(profile).innerJoin(user, eq(user.id, profile.userId)).where(where),
+      ]);
+      const roleRows =
+        rows.length === 0
+          ? []
+          : await db
+              .select({ userId: userRole.userId, key: role.key, name: role.name })
+              .from(userRole)
+              .innerJoin(role, eq(role.id, userRole.roleId))
+              .where(
+                inArray(
+                  userRole.userId,
+                  rows.map((r) => r.userId),
+                ),
+              )
+              .orderBy(asc(role.createdAt));
+      return {
+        items: rows.map(({ kind, phone, ...r }) => ({
+          ...r,
+          phone: phone ? maskPhone(phone) : null,
+          official: kind === "system",
+          roles: roleRows.filter((x) => x.userId === r.userId).map(({ key, name }) => ({ key, name })),
+        })),
+        total: totalRow?.total ?? 0,
+        page,
+        pageSize,
+      };
     },
   };
 }

@@ -1,7 +1,28 @@
-import { type Db, escapeLike, type Tx, uniqueViolation } from "@numen/db-kit";
-import { AppError, type Clock, isId, newId, type ObjectStorage, systemClock, type TtlStore } from "@numen/kernel";
+import { appendEvents, type Db, escapeLike, type Tx, uniqueViolation } from "@numen/db-kit";
+import {
+  type Actor,
+  AppError,
+  type Clock,
+  createEvent,
+  isId,
+  newId,
+  type ObjectStorage,
+  systemClock,
+  type TtlStore,
+} from "@numen/kernel";
 import { and, asc, count, desc, eq, inArray, notInArray, type SQL, sql } from "drizzle-orm";
-import { resource, resourceTag, resourceVersion, tag, type VersionPayload, versionFile } from "./db/schema";
+import {
+  outbox,
+  resource,
+  type resourceStatus,
+  resourceTag,
+  resourceVersion,
+  tag,
+  type VersionPayload,
+  versionFile,
+  type versionStatus,
+} from "./db/schema";
+import type { CatalogEvents } from "./events";
 import type { KindRegistry } from "./kinds/registry";
 import type { ResourceMeta } from "./kinds/types";
 import { compareVersions, isValidVersion } from "./semver";
@@ -35,11 +56,10 @@ export interface VersionFileRecord {
   content: string;
 }
 
+/** 提交人就是调用时传入的 actor（系统导入时为空），这里不重复传 */
 export interface SubmitVersionInput {
   kind: string;
   authorId: string;
-  /** 谁提交的（管理员代传时和作者不同）；系统导入为空 */
-  submittedBy: string | null;
   meta: ResourceMeta;
   license: string;
   tags: readonly string[];
@@ -97,13 +117,89 @@ export interface ResourceDetail extends ResourceCard {
   readme: string | null;
 }
 
+export type ResourceStatus = (typeof resourceStatus)[number];
+export type VersionStatus = (typeof versionStatus)[number];
+
+/** 给审核员看的一个版本：全部元信息和文件内容，不论状态 */
+export interface VersionForReview {
+  versionId: string;
+  resourceId: string;
+  kind: string;
+  authorId: string;
+  name: string;
+  version: string;
+  notes: string;
+  title: string;
+  summary: string;
+  license: string;
+  tags: string[];
+  status: VersionStatus;
+  statusReason: string | null;
+  submittedAt: Date;
+  resourceStatus: ResourceStatus;
+  payload: VersionPayload;
+  files: { path: string; size: number; content: string }[];
+}
+
+/** 作者自己看的资源：所有状态，带上每个版本的审核结果 */
+export interface OwnResource {
+  id: string;
+  kind: string;
+  name: string;
+  title: string;
+  status: ResourceStatus;
+  createdAt: Date;
+  versions: {
+    id: string;
+    version: string;
+    status: VersionStatus;
+    statusReason: string | null;
+    createdAt: Date;
+    publishedAt: Date | null;
+  }[];
+}
+
+/** 管理后台的资源列表：所有状态 */
+export interface ResourceAdminRow {
+  id: string;
+  kind: string;
+  authorId: string;
+  name: string;
+  title: string;
+  status: ResourceStatus;
+  authorHidden: boolean;
+  version: string | null;
+  downloadCount: number;
+  createdAt: Date;
+  lastReleasedAt: Date | null;
+}
+
+export interface AdminListQuery {
+  q?: string | undefined;
+  status?: ResourceStatus | undefined;
+  page?: number | undefined;
+  pageSize?: number | undefined;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export type DownloadTarget =
   | { type: "redirect"; url: string }
   | { type: "inline"; body: Uint8Array; contentType: string; fileName: string };
 
-const MAX_TAGS = 5;
+type Event = { [K in keyof CatalogEvents]: { type: K; payload: CatalogEvents[K] } }[keyof CatalogEvents];
+
+/** 一个资源最多几个标签 */
+export const MAX_TAGS = 5;
 const MAX_PAGE_SIZE = 48;
 const DOWNLOAD_DEDUPE_SECONDS = 86400;
+
+const versionNotFound = () => new AppError("not_found", "catalog.version_not_found", "版本不存在");
 
 export function createCatalog(deps: CatalogDeps) {
   const { db, kinds } = deps;
@@ -111,6 +207,38 @@ export function createCatalog(deps: CatalogDeps) {
 
   const invalid = (message: string, details?: Record<string, unknown>) =>
     new AppError("invalid", "catalog.submission_invalid", message, details);
+
+  /** 事件和数据同一个事务写进发件箱 */
+  const emit = (tx: Tx, actor: Actor, ...events: Event[]) =>
+    appendEvents(
+      tx,
+      outbox,
+      events.map((e) => createEvent(e.type, e.payload, actor, clock.now())),
+    );
+
+  const pageOf = (query: { page?: number | undefined; pageSize?: number | undefined }, fallbackSize: number) => {
+    const pageSize = Math.min(Math.max(1, query.pageSize ?? fallbackSize), MAX_PAGE_SIZE);
+    const page = Math.max(1, Math.floor(query.page ?? 1));
+    return { page, pageSize, offset: (page - 1) * pageSize };
+  };
+
+  /** 短名、标题、简介里包含关键词（和列表的三元组索引用同一个表达式） */
+  const matches = (q: string) =>
+    sql`(${resource.name} || ' ' || ${resource.title} || ' ' || ${resource.summary}) ilike ${`%${escapeLike(q)}%`}`;
+
+  /**
+   * 锁住一个待审核的版本，准备把它改成 target 状态。
+   * 已经是 target 返回 null（重复处理同一件事不报错，事件重投时用得上）；其他状态抛 conflict。
+   */
+  async function lockPending(tx: Tx, versionId: string, target: VersionStatus) {
+    const [v] = await tx.select().from(resourceVersion).where(eq(resourceVersion.id, versionId)).for("update");
+    if (!v) throw versionNotFound();
+    if (v.status === target) return null;
+    if (v.status !== "pending_review") {
+      throw new AppError("conflict", "catalog.version_not_pending", "这个版本不在待审核状态");
+    }
+    return v;
+  }
 
   async function assertSubmittable(input: SubmitVersionInput) {
     const kind = kinds.get(input.kind);
@@ -127,17 +255,17 @@ export function createCatalog(deps: CatalogDeps) {
     return tags;
   }
 
-  /** 把一个版本设为公开，并把它的元信息复制到资源上。 */
-  async function publishInTx(tx: Tx, versionId: string) {
+  /** 把一个版本设为公开，并把它的元信息复制到资源上。已经公开过的不重复处理。 */
+  async function publishInTx(tx: Tx, versionId: string, actor: Actor) {
+    const pending = await lockPending(tx, versionId, "published");
+    if (!pending) return;
     const now = clock.now();
-    const [v] = await tx
+    await tx
       .update(resourceVersion)
       .set({ status: "published", publishedAt: now, statusReason: null })
-      .where(and(eq(resourceVersion.id, versionId), eq(resourceVersion.status, "pending_review")))
-      .returning();
-    if (!v) throw new AppError("conflict", "catalog.version_not_pending", "这个版本不在待审核状态");
+      .where(eq(resourceVersion.id, versionId));
 
-    const [r] = await tx.select().from(resource).where(eq(resource.id, v.resourceId)).for("update");
+    const [r] = await tx.select().from(resource).where(eq(resource.id, pending.resourceId)).for("update");
     if (!r) throw new Error("版本对应的资源不存在");
     // 审核顺序可能和提交顺序不同：只有比当前最新的更新，才替换线上显示的元信息
     const [current] = r.latestVersionId
@@ -146,27 +274,33 @@ export function createCatalog(deps: CatalogDeps) {
           .from(resourceVersion)
           .where(eq(resourceVersion.id, r.latestVersionId))
       : [];
-    if (!current || v.seq > current.seq) {
+    if (!current || pending.seq > current.seq) {
       await tx
         .update(resource)
         .set({
-          title: v.title,
-          summary: v.summary,
-          license: v.license,
-          latestVersionId: v.id,
+          title: pending.title,
+          summary: pending.summary,
+          license: pending.license,
+          latestVersionId: pending.id,
           status: r.status === "taken_down" ? "taken_down" : "listed",
           publishedAt: r.publishedAt ?? now,
           lastReleasedAt: now,
         })
         .where(eq(resource.id, r.id));
       await tx.delete(resourceTag).where(eq(resourceTag.resourceId, r.id));
-      if (v.tags.length > 0) {
-        await tx.insert(resourceTag).values(v.tags.map((tagKey) => ({ resourceId: r.id, tagKey })));
+      if (pending.tags.length > 0) {
+        await tx.insert(resourceTag).values(pending.tags.map((tagKey) => ({ resourceId: r.id, tagKey })));
       }
     }
+    await emit(tx, actor, {
+      type: "catalog.version_published",
+      payload: { versionId, resourceId: r.id, kind: r.kind, authorId: r.authorId, version: pending.version },
+    });
   }
 
-  const listed = (...conditions: (SQL | undefined)[]) => and(eq(resource.status, "listed"), ...conditions);
+  /** 对外可见：已公开、没被下架、作者没被封禁 */
+  const visible = and(eq(resource.status, "listed"), eq(resource.authorHidden, false));
+  const listed = (...conditions: (SQL | undefined)[]) => and(visible, ...conditions);
 
   async function tagsOf(resourceIds: readonly string[]) {
     const map = new Map<string, string[]>();
@@ -232,7 +366,7 @@ export function createCatalog(deps: CatalogDeps) {
      * 提交一个新版本（资源不存在就先建）。校验过的文件和压缩包由发布流程准备好，这里只管记录。
      * 版本号必须比这个资源已有的所有版本都大。
      */
-    async submitVersion(input: SubmitVersionInput): Promise<{ resourceId: string; versionId: string }> {
+    async submitVersion(input: SubmitVersionInput, actor: Actor): Promise<{ resourceId: string; versionId: string }> {
       const tags = await assertSubmittable(input);
       try {
         return await db.transaction(async (tx) => {
@@ -267,9 +401,16 @@ export function createCatalog(deps: CatalogDeps) {
           const resourceId = r!.id;
 
           const existing = await tx
-            .select({ version: resourceVersion.version, seq: resourceVersion.seq })
+            .select({ version: resourceVersion.version, seq: resourceVersion.seq, status: resourceVersion.status })
             .from(resourceVersion)
             .where(eq(resourceVersion.resourceId, resourceId));
+          if (existing.some((e) => e.status === "pending_review")) {
+            throw new AppError(
+              "conflict",
+              "catalog.version_pending",
+              "这个资源还有一个版本在审核，等它处理完或撤回后再提交",
+            );
+          }
           const newest = existing
             .map((e) => e.version)
             .sort(compareVersions)
@@ -291,12 +432,25 @@ export function createCatalog(deps: CatalogDeps) {
             license: input.license,
             tags,
             payload: input.payload,
-            submittedBy: input.submittedBy,
+            submittedBy: actor.userId,
           });
           if (input.files.length > 0) {
             await tx.insert(versionFile).values(input.files.map((f) => ({ versionId, ...f })));
           }
-          if (input.publish) await publishInTx(tx, versionId);
+          await emit(tx, actor, {
+            type: "catalog.version_submitted",
+            payload: {
+              versionId,
+              resourceId,
+              kind: input.kind,
+              authorId: input.authorId,
+              name: input.meta.name,
+              version: input.version,
+              title: input.meta.title,
+              status: input.publish ? "published" : "pending_review",
+            },
+          });
+          if (input.publish) await publishInTx(tx, versionId, actor);
           return { resourceId, versionId };
         });
       } catch (error) {
@@ -307,14 +461,74 @@ export function createCatalog(deps: CatalogDeps) {
       }
     },
 
-    /** 审核通过。 */
-    async publishVersion(versionId: string): Promise<void> {
-      await db.transaction((tx) => publishInTx(tx, versionId));
+    /** 审核通过。重复调用不报错。 */
+    async publishVersion(versionId: string, actor: Actor): Promise<void> {
+      await db.transaction((tx) => publishInTx(tx, versionId, actor));
     },
 
-    async list(query: ListQuery): Promise<{ items: ResourceCard[]; total: number; page: number; pageSize: number }> {
-      const pageSize = Math.min(Math.max(1, query.pageSize ?? 24), MAX_PAGE_SIZE);
-      const page = Math.max(1, Math.floor(query.page ?? 1));
+    /** 审核不通过，原因作者能看到。重复调用不报错。 */
+    async rejectVersion(versionId: string, reason: string, actor: Actor): Promise<void> {
+      await db.transaction(async (tx) => {
+        const v = await lockPending(tx, versionId, "rejected");
+        if (!v) return;
+        await tx
+          .update(resourceVersion)
+          .set({ status: "rejected", statusReason: reason })
+          .where(eq(resourceVersion.id, versionId));
+        await emit(tx, actor, {
+          type: "catalog.version_rejected",
+          payload: { versionId, resourceId: v.resourceId, reason },
+        });
+      });
+    },
+
+    /** 作者撤回自己还在审核的版本。不是自己的版本当作不存在。 */
+    async withdrawVersion(input: { versionId: string; authorId: string }, actor: Actor): Promise<void> {
+      if (!isId(input.versionId)) throw versionNotFound();
+      await db.transaction(async (tx) => {
+        const [owner] = await tx
+          .select({ authorId: resource.authorId })
+          .from(resourceVersion)
+          .innerJoin(resource, eq(resource.id, resourceVersion.resourceId))
+          .where(eq(resourceVersion.id, input.versionId));
+        if (owner?.authorId !== input.authorId) throw versionNotFound();
+        const v = await lockPending(tx, input.versionId, "withdrawn");
+        if (!v) return;
+        await tx.update(resourceVersion).set({ status: "withdrawn" }).where(eq(resourceVersion.id, input.versionId));
+        await emit(tx, actor, {
+          type: "catalog.version_withdrawn",
+          payload: { versionId: input.versionId, resourceId: v.resourceId },
+        });
+      });
+    },
+
+    /**
+     * 下架或恢复（由审核模块的处理结果触发）。恢复时有公开过的版本就回到列表里，否则回到草稿。
+     * 重复调用不报错。
+     */
+    async setTakenDown(resourceId: string, takenDown: boolean): Promise<void> {
+      await db
+        .update(resource)
+        .set({
+          status: takenDown
+            ? "taken_down"
+            : sql`case when ${resource.latestVersionId} is null then 'draft' else 'listed' end`,
+        })
+        .where(
+          and(
+            eq(resource.id, resourceId),
+            takenDown ? sql`${resource.status} <> 'taken_down'` : eq(resource.status, "taken_down"),
+          ),
+        );
+    },
+
+    /** 作者被封禁时隐藏他的全部资源，解封后恢复。重复调用不报错。 */
+    async setAuthorHidden(authorId: string, hidden: boolean): Promise<void> {
+      await db.update(resource).set({ authorHidden: hidden }).where(eq(resource.authorId, authorId));
+    },
+
+    async list(query: ListQuery): Promise<Page<ResourceCard>> {
+      const { page, pageSize, offset } = pageOf(query, 24);
       const q = query.q?.trim();
       const tags = [...new Set(query.tags ?? [])];
       const where = listed(
@@ -331,9 +545,7 @@ export function createCatalog(deps: CatalogDeps) {
                 .having(sql`count(distinct ${resourceTag.tagKey}) = ${tags.length}`),
             )
           : undefined,
-        q
-          ? sql`(${resource.name} || ' ' || ${resource.title} || ' ' || ${resource.summary}) ilike ${`%${escapeLike(q)}%`}`
-          : undefined,
+        q ? matches(q) : undefined,
       );
       const order = {
         recent: [desc(resource.lastReleasedAt)],
@@ -349,13 +561,13 @@ export function createCatalog(deps: CatalogDeps) {
           .where(where)
           .orderBy(...order, asc(resource.id))
           .limit(pageSize)
-          .offset((page - 1) * pageSize),
+          .offset(offset),
         db.select({ total: count() }).from(resource).where(where),
       ]);
       return { items: await toCards(rows), total: totalRow?.total ?? 0, page, pageSize };
     },
 
-    /** 公开资源的详情；不存在、未公开、被下架都返回 null。 */
+    /** 公开资源的详情；不存在、未公开、被下架、作者被封禁都返回 null。 */
     async find(kindKey: string, authorId: string, name: string): Promise<ResourceDetail | null> {
       const [row] = await db
         .select({ ...cardColumns, license: resource.license, publishedAt: resource.publishedAt })
@@ -420,7 +632,7 @@ export function createCatalog(deps: CatalogDeps) {
             eq(versionFile.versionId, versionId),
             eq(versionFile.path, path),
             eq(resourceVersion.status, "published"),
-            eq(resource.status, "listed"),
+            visible,
           ),
         );
       return row ?? null;
@@ -441,13 +653,7 @@ export function createCatalog(deps: CatalogDeps) {
         })
         .from(resourceVersion)
         .innerJoin(resource, eq(resource.id, resourceVersion.resourceId))
-        .where(
-          and(
-            eq(resourceVersion.id, versionId),
-            eq(resourceVersion.status, "published"),
-            eq(resource.status, "listed"),
-          ),
-        );
+        .where(and(eq(resourceVersion.id, versionId), eq(resourceVersion.status, "published"), visible));
       if (row?.payload.delivery !== "package") return null;
 
       const first =
@@ -470,6 +676,110 @@ export function createCatalog(deps: CatalogDeps) {
         contentType: object.contentType,
         fileName: `${row.name}-${row.version}.zip`,
       };
+    },
+
+    /** 审核用：一个版本的全部内容，不论状态。不存在返回 null。 */
+    async versionForReview(versionId: string): Promise<VersionForReview | null> {
+      if (!isId(versionId)) return null;
+      const [row] = await db
+        .select({
+          versionId: resourceVersion.id,
+          resourceId: resource.id,
+          kind: resource.kind,
+          authorId: resource.authorId,
+          name: resource.name,
+          version: resourceVersion.version,
+          notes: resourceVersion.notes,
+          title: resourceVersion.title,
+          summary: resourceVersion.summary,
+          license: resourceVersion.license,
+          tags: resourceVersion.tags,
+          status: resourceVersion.status,
+          statusReason: resourceVersion.statusReason,
+          submittedAt: resourceVersion.createdAt,
+          resourceStatus: resource.status,
+          payload: resourceVersion.payload,
+        })
+        .from(resourceVersion)
+        .innerJoin(resource, eq(resource.id, resourceVersion.resourceId))
+        .where(eq(resourceVersion.id, versionId));
+      if (!row) return null;
+      const files = await db
+        .select({ path: versionFile.path, size: versionFile.size, content: versionFile.content })
+        .from(versionFile)
+        .where(eq(versionFile.versionId, versionId))
+        .orderBy(asc(versionFile.path));
+      return { ...row, files };
+    },
+
+    /** 作者自己的全部资源和版本（含审核中、被拒、撤回的），最近动过的在前。 */
+    async resourcesOfAuthor(authorId: string): Promise<OwnResource[]> {
+      const resources = await db
+        .select({
+          id: resource.id,
+          kind: resource.kind,
+          name: resource.name,
+          title: resource.title,
+          status: resource.status,
+          createdAt: resource.createdAt,
+        })
+        .from(resource)
+        .where(eq(resource.authorId, authorId))
+        .orderBy(desc(resource.updatedAt));
+      if (resources.length === 0) return [];
+      const versions = await db
+        .select({
+          id: resourceVersion.id,
+          resourceId: resourceVersion.resourceId,
+          version: resourceVersion.version,
+          status: resourceVersion.status,
+          statusReason: resourceVersion.statusReason,
+          createdAt: resourceVersion.createdAt,
+          publishedAt: resourceVersion.publishedAt,
+        })
+        .from(resourceVersion)
+        .where(
+          inArray(
+            resourceVersion.resourceId,
+            resources.map((r) => r.id),
+          ),
+        )
+        .orderBy(desc(resourceVersion.seq));
+      return resources.map((r) => ({
+        ...r,
+        versions: versions.filter((v) => v.resourceId === r.id).map(({ resourceId: _owner, ...v }) => v),
+      }));
+    },
+
+    /** 管理后台：所有状态的资源，可按状态筛选、按短名和标题搜索。 */
+    async listForAdmin(query: AdminListQuery): Promise<Page<ResourceAdminRow>> {
+      const { page, pageSize, offset } = pageOf(query, 30);
+      const q = query.q?.trim();
+      const where = and(query.status ? eq(resource.status, query.status) : undefined, q ? matches(q) : undefined);
+      const [items, [totalRow]] = await Promise.all([
+        db
+          .select({
+            id: resource.id,
+            kind: resource.kind,
+            authorId: resource.authorId,
+            name: resource.name,
+            title: resource.title,
+            status: resource.status,
+            authorHidden: resource.authorHidden,
+            version: resourceVersion.version,
+            downloadCount: resource.downloadCount,
+            createdAt: resource.createdAt,
+            lastReleasedAt: resource.lastReleasedAt,
+          })
+          .from(resource)
+          .leftJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
+          .where(where)
+          .orderBy(desc(resource.updatedAt), asc(resource.id))
+          .limit(pageSize)
+          .offset(offset),
+        db.select({ total: count() }).from(resource).where(where),
+      ]);
+      return { items, total: totalRow?.total ?? 0, page, pageSize };
     },
 
     /** 资源包在对象存储里的位置，由发布流程生成。放在这里是为了让 key 的格式只有一个地方定义。 */

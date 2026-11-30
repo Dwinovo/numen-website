@@ -84,3 +84,29 @@ export interface ObjectStorage {
   /** 浏览器能直接访问的地址（CDN）；返回 null 表示没有公开地址，由应用自己读出来转发 */
   publicUrl(key: string): string | null;
 }
+
+/**
+ * 内容检查：敏感词表、腾讯云内容安全、以后的 AI 审核都是它的实现。
+ * 审核流水线按顺序跑注册了的检查器，不关心具体是哪家。
+ */
+export interface ScanText {
+  /** 这段文字来自哪里，如「标题」「SKILL.md」，写进审核记录给审核员看 */
+  source: string;
+  text: string;
+}
+
+export type ScanVerdict = "pass" | "flag" | "reject";
+
+export interface ScanResult {
+  /** pass：没问题；flag：交给人工重点看；reject：直接拒绝 */
+  verdict: ScanVerdict;
+  /** 给审核员（和被拒时给作者）看的原因 */
+  reasons: string[];
+}
+
+export interface ContentScanner {
+  /** 稳定的标识，写进审核记录，如 `keywords` */
+  readonly key: string;
+  readonly label: string;
+  scan(texts: readonly ScanText[]): Promise<ScanResult>;
+}

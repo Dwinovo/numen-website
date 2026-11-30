@@ -1,7 +1,17 @@
-import type { Db } from "@numen/db-kit";
-import { AppError, newId, type PermissionDefinition, type TtlStore } from "@numen/kernel";
-import { and, eq, isNull, notInArray } from "drizzle-orm";
+import type { Db, Tx } from "@numen/db-kit";
+import {
+  type Actor,
+  AppError,
+  type Clock,
+  isId,
+  newId,
+  type PermissionDefinition,
+  systemClock,
+  type TtlStore,
+} from "@numen/kernel";
+import { and, asc, eq, isNull, notInArray } from "drizzle-orm";
 import { permission, profile, role, rolePermission, userRole } from "../db/schema";
+import { emitIdentity } from "../emit";
 import { identityPermissions } from "./permissions";
 
 /** 内置角色的初始配置。只在第一次建角色、或某个权限第一次出现时生效，之后以后台的配置为准。 */
@@ -15,12 +25,13 @@ export interface RoleDefinition {
 export interface AuthorizationDeps {
   db: Db;
   store: TtlStore;
+  clock?: Clock;
 }
 
 const CACHE_TTL_SECONDS = 60;
 const VERSION_KEY = "identity:perms-version";
 
-export function createAuthorization({ db, store }: AuthorizationDeps) {
+export function createAuthorization({ db, store, clock = systemClock }: AuthorizationDeps) {
   const cacheKey = async (userId: string) => `identity:perms:${(await store.get(VERSION_KEY)) ?? "0"}:${userId}`;
 
   async function loadPermissions(userId: string): Promise<string[]> {
@@ -56,13 +67,17 @@ export function createAuthorization({ db, store }: AuthorizationDeps) {
     return r;
   }
 
+  async function require(userId: string, permissionKey: string): Promise<void> {
+    if (!(await permissionsOf(userId)).has(permissionKey)) {
+      throw new AppError("forbidden", "identity.forbidden", "没有权限");
+    }
+  }
+
   /** 授权人必须有 role.assign，而且拥有目标角色的全部权限，防止越级提权。actorId 为空表示系统操作。 */
   async function assertCanAssign(actorId: string | null, roleId: string) {
     if (actorId === null) return;
+    await require(actorId, identityPermissions.roleAssign.key);
     const actor = await permissionsOf(actorId);
-    if (!actor.has(identityPermissions.roleAssign.key)) {
-      throw new AppError("forbidden", "identity.forbidden", "没有权限");
-    }
     const needed = await db
       .select({ key: rolePermission.permissionKey })
       .from(rolePermission)
@@ -79,10 +94,26 @@ export function createAuthorization({ db, store }: AuthorizationDeps) {
       return (await permissionsOf(userId)).has(permissionKey);
     },
 
-    async require(userId: string, permissionKey: string): Promise<void> {
-      if (!(await permissionsOf(userId)).has(permissionKey)) {
-        throw new AppError("forbidden", "identity.forbidden", "没有权限");
+    require,
+
+    /**
+     * 管理别人（封禁等）时用：对方拥有的权限，操作人必须全都有，审核员不能封管理员。
+     * actorId 为空表示系统操作。
+     */
+    async assertOutranks(actorId: string | null, targetId: string): Promise<void> {
+      if (actorId === null) return;
+      const [actor, target] = await Promise.all([permissionsOf(actorId), permissionsOf(targetId)]);
+      if ([...target].some((key) => !actor.has(key))) {
+        throw new AppError("forbidden", "identity.target_outranks_actor", "对方的权限比你高，不能这样操作");
       }
+    },
+
+    /** 全部角色，授予角色时选择用 */
+    async roles() {
+      return db
+        .select({ key: role.key, name: role.name, description: role.description })
+        .from(role)
+        .orderBy(asc(role.createdAt));
     },
 
     async rolesOf(userId: string) {
@@ -93,20 +124,43 @@ export function createAuthorization({ db, store }: AuthorizationDeps) {
         .where(eq(userRole.userId, userId));
     },
 
-    async grantRole(input: { actorId: string | null; userId: string; roleKey: string }, tx: Db = db) {
+    /** 授予角色。已经有了不报错；传入事务时和调用方的数据一起提交 */
+    async grantRole(input: { userId: string; roleKey: string }, actor: Actor, tx?: Tx) {
+      if (!isId(input.userId)) throw new AppError("not_found", "identity.user_not_found", "用户不存在");
       const r = await roleByKey(input.roleKey);
-      await assertCanAssign(input.actorId, r.id);
-      await tx
-        .insert(userRole)
-        .values({ userId: input.userId, roleId: r.id, grantedBy: input.actorId })
-        .onConflictDoNothing();
+      await assertCanAssign(actor.userId, r.id);
+      const write = async (t: Db | Tx) => {
+        const [target] = await t
+          .select({ userId: profile.userId })
+          .from(profile)
+          .where(eq(profile.userId, input.userId));
+        if (!target) throw new AppError("not_found", "identity.user_not_found", "用户不存在");
+        const added = await t
+          .insert(userRole)
+          .values({ userId: input.userId, roleId: r.id, grantedBy: actor.userId })
+          .onConflictDoNothing()
+          .returning({ userId: userRole.userId });
+        if (added.length > 0) {
+          await emitIdentity(t, clock, actor, { type: "identity.role_granted", payload: input });
+        }
+      };
+      await (tx ? write(tx) : db.transaction(write));
       await invalidateAll();
     },
 
-    async revokeRole(input: { actorId: string | null; userId: string; roleKey: string }) {
+    async revokeRole(input: { userId: string; roleKey: string }, actor: Actor) {
+      if (!isId(input.userId)) throw new AppError("not_found", "identity.user_not_found", "用户不存在");
       const r = await roleByKey(input.roleKey);
-      await assertCanAssign(input.actorId, r.id);
-      await db.delete(userRole).where(and(eq(userRole.userId, input.userId), eq(userRole.roleId, r.id)));
+      await assertCanAssign(actor.userId, r.id);
+      await db.transaction(async (tx) => {
+        const removed = await tx
+          .delete(userRole)
+          .where(and(eq(userRole.userId, input.userId), eq(userRole.roleId, r.id)))
+          .returning({ userId: userRole.userId });
+        if (removed.length > 0) {
+          await emitIdentity(tx, clock, actor, { type: "identity.role_revoked", payload: input });
+        }
+      });
       await invalidateAll();
     },
 

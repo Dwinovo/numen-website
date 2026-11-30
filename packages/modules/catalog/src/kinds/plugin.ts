@@ -10,6 +10,7 @@ export const pluginKind: LinkKind = {
   pathSegment: "plugins",
   description: "给智能体加新本领的模组，链接到原发布页下载",
   delivery: "link",
+  fields: { name: { use: "required" }, title: { use: "required" }, summary: { use: "required" } },
   maxLinks: 5,
   platforms: [
     { key: "modrinth", label: "Modrinth", hosts: ["modrinth.com"] },

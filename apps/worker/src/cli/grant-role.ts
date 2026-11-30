@@ -1,4 +1,5 @@
 import { createContainer } from "@numen/composition";
+import { SYSTEM_ACTOR } from "@numen/kernel";
 
 /**
  * 在服务器上直接给用户授角色，主要用来设第一个超级管理员（之后在后台操作）。
@@ -15,9 +16,9 @@ const container = createContainer();
 try {
   const profile = await container.identity.accounts.profileByUsername(username);
   if (!profile) throw new Error(`用户 ${username} 不存在`);
-  const input = { actorId: null, userId: profile.userId, roleKey };
-  if (flag === "--revoke") await container.identity.authorization.revokeRole(input);
-  else await container.identity.authorization.grantRole(input);
+  const input = { userId: profile.userId, roleKey };
+  if (flag === "--revoke") await container.identity.authorization.revokeRole(input, SYSTEM_ACTOR);
+  else await container.identity.authorization.grantRole(input, SYSTEM_ACTOR);
   const roles = await container.identity.authorization.rolesOf(profile.userId);
   console.info(`${username} 现在的角色：${roles.map((r) => r.key).join(", ")}`);
 } finally {

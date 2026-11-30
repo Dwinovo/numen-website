@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "模块共用的 PostgreSQL 小工具：数据库类型、常用列、错误识别。只依赖 drizzle 核心，不碰具体驱动。",
+  "description": "模块共用的 PostgreSQL 小工具：数据库类型、常用列、错误识别、发件箱。只依赖 drizzle 核心，不碰具体驱动。",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@numen/kernel": "workspace:*",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {

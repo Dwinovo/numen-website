@@ -12,6 +12,11 @@ export const personaKind: PackageKind = {
   pathSegment: "personas",
   description: "智能体的性格、说话风格和背景",
   delivery: "package",
+  fields: {
+    name: { use: "required" },
+    title: { use: "optional", hint: "不填就用文件名" },
+    summary: { use: "required" },
+  },
   limits: {
     maxFiles: 1,
     maxFileBytes: 32 * 1024,

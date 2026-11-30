@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminSectionsFor } from "@/server/admin";
 import { container } from "@/server/container";
 import { errorResponse } from "@/server/http";
 
@@ -9,8 +10,10 @@ import { errorResponse } from "@/server/http";
 export async function GET(request: Request) {
   try {
     const viewer = await container().identity.accounts.viewer(request.headers);
+    // admin：能进管理后台（至少有一个栏目的权限），账号菜单据此显示入口
+    const admin = viewer ? (await adminSectionsFor(viewer.userId)).length > 0 : false;
     return NextResponse.json(
-      { viewer: viewer && { username: viewer.username, displayName: viewer.displayName } },
+      { viewer: viewer && { username: viewer.username, displayName: viewer.displayName, admin } },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {

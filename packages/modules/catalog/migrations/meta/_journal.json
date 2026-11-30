@@ -15,6 +15,13 @@
       "when": 1795945363800,
       "tag": "0001_tag_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795972259629,
+      "tag": "0002_outbox_author_hidden",
+      "breakpoints": true
     }
   ]
 }

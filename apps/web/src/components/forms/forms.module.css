@@ -1,0 +1,35 @@
+/* 后台操作、发布表单共用的小部件 */
+.action {
+  display: inline-grid;
+  gap: 4px;
+}
+
+.danger {
+  color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger) 45%, transparent);
+}
+
+.error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.reasonForm {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 32rem;
+  font-size: 14px;
+}
+
+.reasonForm textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

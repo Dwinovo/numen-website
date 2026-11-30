@@ -1,0 +1,25 @@
+import "server-only";
+import type { Viewer } from "@numen/identity";
+import type { Actor } from "@numen/kernel";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { container } from "./container";
+
+/**
+ * 需要登录的页面（发布、我的发布、管理后台）用。读了 Cookie，这些页面都是动态渲染、不被 CDN 缓存的。
+ * 公开页面不要调这里，账号区在浏览器里取登录状态。
+ */
+export const currentViewer = cache(
+  async (): Promise<Viewer | null> => container().identity.accounts.viewer(await headers()),
+);
+
+/** 没登录就去登录页，登录后回到 next */
+export async function requireViewer(next: string): Promise<Viewer> {
+  const viewer = await currentViewer();
+  if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`);
+  return viewer;
+}
+
+/** 页面里读数据时的操作人；页面不改数据，不记 IP */
+export const readerActor = (viewer: Viewer): Actor => ({ userId: viewer.userId, ip: null });

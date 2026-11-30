@@ -16,6 +16,23 @@ export function createDatabase(url: string) {
     async ping(): Promise<void> {
       await db.execute(sql`select 1`);
     },
+    /**
+     * 订阅 PostgreSQL 的 NOTIFY（发件箱有新事件时用）。占用一个单独的连接，返回取消订阅的函数。
+     * 连接断了只打日志，调用方还有定时轮询兜底。
+     */
+    async listen(channel: string, onNotify: () => void): Promise<() => Promise<void>> {
+      if (!/^[a-z_]+$/.test(channel)) throw new Error(`频道名不合法：${channel}`);
+      const client = await pool.connect();
+      client.on("notification", (message) => {
+        if (message.channel === channel) onNotify();
+      });
+      client.on("error", (error) => console.error(`[db] LISTEN ${channel} 的连接出错`, error));
+      await client.query(`LISTEN ${channel}`);
+      return async () => {
+        await client.query(`UNLISTEN ${channel}`).catch(() => {});
+        client.release();
+      };
+    },
     close: () => pool.end(),
   };
 }

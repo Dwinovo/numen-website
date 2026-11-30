@@ -1,6 +1,6 @@
 import { type Catalog, personaKind, pluginKind, type SubmitVersionInput, skillKind } from "@numen/catalog";
-import { isAppError } from "@numen/kernel";
-import { MemoryObjectStorage } from "@numen/kernel/testing";
+import { type Actor, AppError, isAppError, SYSTEM_ACTOR } from "@numen/kernel";
+import { ManualClock, MemoryObjectStorage, MemoryRateLimiter } from "@numen/kernel/testing";
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { buildArchive, sha256 } from "./archive";
@@ -61,31 +61,49 @@ describe("buildArchive", () => {
 describe("publishing", () => {
   function setup(decision: Awaited<ReturnType<ReviewPolicy>>) {
     const submitted: SubmitVersionInput[] = [];
+    const submittedBy: Actor[] = [];
     const kinds = [skillKind, personaKind, pluginKind];
     const catalog = {
       kinds: { get: (key: string) => kinds.find((k) => k.key === key)! },
       packageObjectKey: (r: { name: string }, digest: string) => `pkg/${r.name}/${digest}.zip`,
-      submitVersion: async (input: SubmitVersionInput) => {
+      submitVersion: async (input: SubmitVersionInput, actor: Actor) => {
         submitted.push(input);
+        submittedBy.push(actor);
         return { resourceId: "r1", versionId: "v1" };
       },
     } as unknown as Catalog;
     const storage = new MemoryObjectStorage();
-    const publishing = createPublishing({ catalog, storage, reviewPolicy: async () => decision });
-    return { publishing, submitted, storage };
+    const publishing = createPublishing({
+      catalog,
+      storage,
+      reviewPolicy: async () => decision,
+      // a1 有发布权限，其他人没有
+      authz: {
+        async require(userId) {
+          if (userId !== "a1") throw new AppError("forbidden", "identity.forbidden", "没有权限");
+        },
+      },
+      rateLimiter: new MemoryRateLimiter(new ManualClock()),
+    });
+    return { publishing, submitted, submittedBy, storage };
   }
-  const common = { authorId: "a1", submittedBy: "a1", license: "CC-BY-4.0", tags: [], version: "1.0.0", input: {} };
+  const author: Actor = { userId: "a1", ip: null };
+  const common = { authorId: "a1", license: "CC-BY-4.0", tags: [], version: "1.0.0", input: {} };
 
   it("技能：打包存进对象存储，按审核策略决定是否直接公开", async () => {
-    const { publishing, submitted, storage } = setup("review");
-    const result = await publishing.publishPackage({
-      ...common,
-      kind: "skill",
-      files: [file("SKILL.md", skill()), file("references/ores.md", "铁矿在 y=16")],
-    });
+    const { publishing, submitted, submittedBy, storage } = setup("review");
+    const result = await publishing.publishPackage(
+      {
+        ...common,
+        kind: "skill",
+        files: [file("SKILL.md", skill()), file("references/ores.md", "铁矿在 y=16")],
+      },
+      author,
+    );
     expect(result.status).toBe("pending_review");
     const input = submitted[0]!;
     expect(input.publish).toBe(false);
+    expect(submittedBy[0]).toBe(author);
     expect(input.meta.name).toBe("mining");
     expect(input.files.map((f) => f.path)).toEqual(["SKILL.md", "references/ores.md"]);
     if (input.payload.delivery !== "package") throw new Error("应该是文件包");
@@ -96,7 +114,7 @@ describe("publishing", () => {
   it("不合格的内容不上传、不记录，问题一起返回", async () => {
     const { publishing, submitted, storage } = setup("publish");
     const error = await publishing
-      .publishPackage({ ...common, kind: "skill", files: [file("SKILL.md", "没有元信息"), file("x.exe", "x")] })
+      .publishPackage({ ...common, kind: "skill", files: [file("SKILL.md", "没有元信息"), file("x.exe", "x")] }, author)
       .catch((e: unknown) => e);
     expect(isAppError(error) && error.code).toBe("publishing.rejected");
     expect(submitted).toHaveLength(0);
@@ -105,16 +123,35 @@ describe("publishing", () => {
 
   it("插件：检查链接后直接记录", async () => {
     const { publishing, submitted } = setup("publish");
-    const result = await publishing.publishLinks({
-      ...common,
-      kind: "plugin",
-      input: { name: "numen-create", title: "机械动力联动", summary: "让智能体会用机械动力" },
-      links: [{ platform: "modrinth", url: " https://modrinth.com/mod/numen-create " }],
-    });
+    const result = await publishing.publishLinks(
+      {
+        ...common,
+        kind: "plugin",
+        input: { name: "numen-create", title: "机械动力联动", summary: "让智能体会用机械动力" },
+        links: [{ platform: "modrinth", url: " https://modrinth.com/mod/numen-create " }],
+      },
+      author,
+    );
     expect(result.status).toBe("published");
     expect(submitted[0]?.payload).toEqual({
       delivery: "link",
       links: [{ platform: "modrinth", url: "https://modrinth.com/mod/numen-create" }],
     });
+  });
+
+  it("登录用户只能以自己的名义发布，要有发布权限；系统可以代发", async () => {
+    const { publishing, submitted } = setup("publish");
+    const persona = (authorId: string) => ({
+      ...common,
+      authorId,
+      kind: "persona",
+      input: { name: "tuanzi", summary: "好奇的猫娘" },
+      files: [file("tuanzi.md", "# 团子")],
+    });
+    const code = (p: Promise<unknown>) => p.then(() => "ok").catch((e: unknown) => (isAppError(e) ? e.code : "other"));
+    expect(await code(publishing.publishPackage(persona("someone-else"), author))).toBe("publishing.not_author");
+    expect(await code(publishing.publishPackage(persona("b2"), { userId: "b2", ip: null }))).toBe("identity.forbidden");
+    expect(await code(publishing.publishPackage(persona("official"), SYSTEM_ACTOR))).toBe("ok");
+    expect(submitted.map((s) => s.authorId)).toEqual(["official"]);
   });
 });

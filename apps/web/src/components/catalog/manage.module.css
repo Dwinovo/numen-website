@@ -1,0 +1,128 @@
+/* 「我的发布」和管理后台共用的版式 */
+.page {
+  display: grid;
+  gap: 24px;
+  padding-top: 40px;
+  padding-bottom: 80px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.head h1 {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.lead {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cardHead h2 {
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cardHead h2 a {
+  text-decoration: none;
+}
+
+.meta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.versionLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+}
+
+.versionLine time {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.badge {
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.badge[data-status="published"],
+.badge[data-status="listed"],
+.badge[data-status="approved"] {
+  color: var(--accent-ink);
+  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+.badge[data-status="pending_review"],
+.badge[data-status="pending"],
+.badge[data-status="screening"] {
+  color: var(--dirt);
+  border-color: color-mix(in oklab, var(--dirt) 45%, transparent);
+}
+
+.badge[data-status="rejected"],
+.badge[data-status="taken_down"],
+.badge[data-status="banned"] {
+  color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger) 45%, transparent);
+}
+
+.reason {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
