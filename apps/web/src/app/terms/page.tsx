@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { CONTACT_EMAIL, QQ_GROUP } from "@/components/site/links";
+import { CONTACT_EMAIL } from "@/components/site/links";
 
 export const metadata: Metadata = { title: "用户协议 · 言出法随" };
 
@@ -65,7 +65,7 @@ export default function TermsPage() {
 
       <h2>八、联系我们</h2>
       <p>
-        邮箱 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>；也可以在 QQ 群 {QQ_GROUP} 联系管理员。
+        邮箱 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>。
       </p>
     </LegalPage>
   );

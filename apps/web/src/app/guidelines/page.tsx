@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { CONTACT_EMAIL, QQ_GROUP } from "@/components/site/links";
+import { CONTACT_EMAIL } from "@/components/site/links";
 
 export const metadata: Metadata = { title: "社区规范 · 言出法随" };
 
@@ -46,7 +46,7 @@ export default function GuidelinesPage() {
         </li>
         <li>
           其他投诉（账号、侵权、个人信息等）请发邮件到 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>，我们会在
-          15 个工作日内处理；也可以在 QQ 群 <span className="mono">{QQ_GROUP}</span> 联系管理员。
+          15 个工作日内处理。
         </li>
         <li>
           也可以向{" "}

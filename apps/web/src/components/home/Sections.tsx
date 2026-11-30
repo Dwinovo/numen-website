@@ -1,4 +1,4 @@
-import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, QQ_GROUP } from "@/components/site/links";
+import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL } from "@/components/site/links";
 import { FAQ, PLUGINS, SAYINGS, VERSIONS } from "./data";
 import { HelloRotator } from "./HelloRotator";
 import { Section, SectionHead } from "./SectionHead";
@@ -41,9 +41,6 @@ export function Community() {
           <h3>和玩家、作者一起玩。</h3>
           <p>分享你写的技能，反馈问题，看看别人让同伴干了些什么。</p>
           <div className="stats">
-            <span>
-              QQ 群 <b className="mono">{QQ_GROUP}</b>
-            </span>
             <span>
               <span className="dot" />
               Discord

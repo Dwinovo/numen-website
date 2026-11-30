@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { allKinds } from "@/server/kinds";
 import { Brand } from "./Brand";
-import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, ICP_NUMBER, kindNav, MIIT_URL, QQ_GROUP } from "./links";
+import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, ICP_NUMBER, kindNav, MIIT_URL } from "./links";
 
 function External({ href, children }: { href: string; children: string }) {
   return (
@@ -50,9 +50,6 @@ export function Footer() {
           <div>
             <h4>交流</h4>
             <ul>
-              <li>
-                QQ 群 <span className="mono">{QQ_GROUP}</span>
-              </li>
               <li>
                 <External href={DISCORD_URL}>Discord</External>
               </li>

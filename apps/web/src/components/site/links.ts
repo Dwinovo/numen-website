@@ -3,7 +3,6 @@ export const DOCS_URL = "https://numen.dwinovo.cn";
 export const CURSEFORGE_URL = "https://www.curseforge.com/projects/1581109";
 export const GITHUB_URL = "https://github.com/Dwinovo/minecraft-numen";
 export const DISCORD_URL = "https://discord.gg/FpDCV327vX";
-export const QQ_GROUP = "1121662678";
 /** 站务联系和投诉举报的邮箱，协议、隐私政策、社区规范共用；以后换成本站域名的邮箱只改这里 */
 export const CONTACT_EMAIL = "2328703107@qq.com";
 
