@@ -1,4 +1,4 @@
-# 线上部署。服务器上放在 /opt/numen：这个文件、Caddyfile、backup.sh 由部署流程从仓库复制过去，
+# 线上部署。服务器上放在 /opt/numen：这个文件、Caddyfile、backup.sh、deploy.sh 由部署流程从仓库复制过去，
 # 同目录的 .env 只在服务器上（不进仓库），变量见 deploy/production/env.example。
 #   docker compose run --rm migrate   # 数据库迁移 + 同步权限、角色、标签（可重复执行）
 #   docker compose up -d
