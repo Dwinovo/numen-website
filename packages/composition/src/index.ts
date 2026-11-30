@@ -4,6 +4,7 @@ import { createOutboxRelay } from "@numen/db-kit";
 import { createEngagement, engagementOutbox } from "@numen/engagement";
 import { createIdentityModule, identityOutbox } from "@numen/identity";
 import {
+  createBackupStorage,
   createCdnPurger,
   createContentScanners,
   createDatabase,
@@ -119,6 +120,8 @@ export function createContainer(env: Env = loadEnv()) {
   return {
     env,
     clientHeaders,
+    /** 数据库备份的异地副本放哪里（worker 定时上传）；null 表示不传 */
+    backupStorage: createBackupStorage(env),
     /** 发布后刷新 CDN 缓存（部署脚本经 worker 的 purge-cdn 命令调用） */
     cdn: createCdnPurger(env),
     database,

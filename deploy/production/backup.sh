@@ -1,6 +1,6 @@
 #!/bin/sh
 # 每天凌晨 4 点（容器时区）把数据库导出到 /backups，保留 KEEP_DAYS 天。
-# 异地备份（传到 COS）等存储桶建好后加在这里。
+# 异地副本由 worker 每小时传到 COS（见 apps/worker/src/backup-upload.ts），这里只管导出。
 set -eu
 
 backup() {

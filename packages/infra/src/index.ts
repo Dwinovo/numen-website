@@ -85,3 +85,14 @@ export function createHumanVerifier(env: Env): HumanVerifier {
     appSecretKey: env.TENCENT_CAPTCHA_APP_SECRET_KEY!,
   });
 }
+
+/** 放数据库备份异地副本的地方；不传异地（本地开发）返回 null */
+export function createBackupStorage(env: Env): ObjectStorage | null {
+  if (env.BACKUP_UPLOAD_PROVIDER === "none") return null;
+  return new CosObjectStorage({
+    secretId: env.TENCENT_SECRET_ID!,
+    secretKey: env.TENCENT_SECRET_KEY!,
+    bucket: env.COS_BACKUP_BUCKET!,
+    region: env.COS_REGION,
+  });
+}

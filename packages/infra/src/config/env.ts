@@ -50,6 +50,14 @@ const schema = z
     /** 文件对外的地址前缀（CDN），如 https://files.numenai.cn；不填就由应用转发 */
     STORAGE_PUBLIC_BASE_URL: z.url().optional(),
 
+    /**
+     * 数据库备份的异地副本：none 是只留在服务器上（本地开发），cos 是 worker 把 BACKUP_DIR 里新导出的备份传到 COS_BACKUP_BUCKET。
+     * 那个桶开了版本控制和 30 天自动删除，网站的密钥对它只有写入权限，删不掉也读不到。
+     */
+    BACKUP_UPLOAD_PROVIDER: z.enum(["none", "cos"]).default("none"),
+    BACKUP_DIR: z.string().default("/backups"),
+    COS_BACKUP_BUCKET: optional,
+
     /** 发短信前的人机验证：none 是不验证（本地开发），tencent 是腾讯云验证码 */
     HUMAN_CHECK_PROVIDER: z.enum(["none", "tencent"]).default("none"),
     TENCENT_CAPTCHA_APP_ID: optional,
@@ -69,6 +77,7 @@ const schema = z
         env.SMS_PROVIDER === "tencent" ||
           env.EMAIL_PROVIDER === "tencent" ||
           env.STORAGE_PROVIDER === "cos" ||
+          env.BACKUP_UPLOAD_PROVIDER === "cos" ||
           env.CDN_PROVIDER === "edgeone" ||
           env.HUMAN_CHECK_PROVIDER === "tencent",
         ["TENCENT_SECRET_ID", "TENCENT_SECRET_KEY"],
@@ -83,6 +92,7 @@ const schema = z
       ],
       [env.STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
       [env.STORAGE_PROVIDER === "cos", ["COS_BUCKET"]],
+      [env.BACKUP_UPLOAD_PROVIDER === "cos", ["COS_BACKUP_BUCKET"]],
       [env.CDN_PROVIDER === "edgeone", ["EDGEONE_ZONE_ID", "CDN_PURGE_HOSTS"]],
       [env.HUMAN_CHECK_PROVIDER === "tencent", ["TENCENT_CAPTCHA_APP_ID", "TENCENT_CAPTCHA_APP_SECRET_KEY"]],
     ];

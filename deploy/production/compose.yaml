@@ -61,6 +61,8 @@ services:
   worker:
     <<: *app
     image: ${IMAGE_REGISTRY:?missing}/numen-worker:${IMAGE_TAG:?missing}
+    # 比别的应用多一个只读的 backups：每小时把新导出的数据库备份传一份到 COS（异地）
+    volumes: [storage:/data/storage, ./private:/run/numen-private:ro, ./backups:/backups:ro]
 
   # 只接受带回源密钥的请求（EdgeOne 回源时加），直接访问服务器 IP 的一律 403
   caddy:
@@ -75,7 +77,7 @@ services:
     networks: [internal]
     depends_on: [web]
 
-  # 每天凌晨 4 点备份数据库到 ./backups，保留 14 天
+  # 每天凌晨 4 点备份数据库到 ./backups，保留 14 天；worker 再传一份到 COS，那边保留 30 天
   backup:
     image: postgres:18-alpine
     restart: unless-stopped
