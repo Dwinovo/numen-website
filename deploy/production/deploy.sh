@@ -45,5 +45,5 @@ docker compose up -d --remove-orphans
 
 # 只清掉没人用的镜像和过大的构建缓存；镜像仓库里保留最近 20 个版本，回退从那里拉
 docker image prune -f
-docker builder prune -f --keep-storage 5gb
+docker builder prune -f --max-used-space 5gb
 echo "已发布 $tag"
