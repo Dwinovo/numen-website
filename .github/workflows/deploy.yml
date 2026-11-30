@@ -32,7 +32,9 @@ jobs:
 
       - name: Build and push web
         uses: docker/build-push-action@v7
+        timeout-minutes: 20
         with:
+          provenance: false
           context: .
           target: web
           push: true
@@ -42,7 +44,9 @@ jobs:
 
       - name: Build and push worker
         uses: docker/build-push-action@v7
+        timeout-minutes: 20
         with:
+          provenance: false
           context: .
           target: worker
           push: true
