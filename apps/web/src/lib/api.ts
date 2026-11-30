@@ -1,3 +1,5 @@
+import type { HumanChallenge } from "@numen/kernel";
+
 /** 调用站内 JSON 接口。失败时把服务端的 { error: { code, message } } 或 Better Auth 的 { code, message } 统一成 ApiError。 */
 export interface ApiError {
   code: string;
@@ -5,6 +7,8 @@ export interface ApiError {
   retryAfterSeconds?: number;
   /** 内容检查不通过时的全部问题（发布） */
   problems?: string[];
+  /** 服务端要求人机验证时给出的挑战（见 human-check.ts） */
+  challenge?: HumanChallenge;
 }
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -34,7 +38,7 @@ export function toApiError(res: Response, json: Record<string, unknown> | null):
   const inner = (json?.error ?? json) as {
     code?: string;
     message?: string;
-    details?: { retryAfterSeconds?: number; problems?: unknown };
+    details?: { retryAfterSeconds?: number; problems?: unknown; challenge?: HumanChallenge };
   };
   const retry = Number(res.headers.get("Retry-After")) || inner?.details?.retryAfterSeconds;
   const problems = inner?.details?.problems;
@@ -46,6 +50,7 @@ export function toApiError(res: Response, json: Record<string, unknown> | null):
       (res.status === 429 ? "操作太频繁，请稍后再试" : "出错了，请稍后再试"),
     ...(retry ? { retryAfterSeconds: retry } : {}),
     ...(Array.isArray(problems) ? { problems: problems.map(String) } : {}),
+    ...(inner?.details?.challenge ? { challenge: inner.details.challenge } : {}),
   };
 }
 

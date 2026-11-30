@@ -1,3 +1,4 @@
+import type { ClientInfo } from "../client";
 /**
  * 基础设施端口：模块只依赖这些接口，具体实现（Redis、腾讯云……）在 @numen/infra，
  * 由应用的组装入口注入。换实现、写测试、拆服务都只动组装入口。
@@ -117,4 +118,24 @@ export interface ContentScanner {
  */
 export interface CdnPurger {
   purgeAll(): Promise<void>;
+}
+
+/**
+ * 人机验证：花钱或容易被刷的操作（发短信）之前，确认点按钮的是真人。
+ * 服务端给浏览器一个挑战（challenge），浏览器按它做完验证，把凭证（proof）随请求提交，服务端交给实现核对。
+ * 挑战和凭证里有什么由实现决定（腾讯云验证码是 appId 和 ticket、randstr），流程代码只原样转交，不认识具体服务商。
+ */
+export interface HumanChallenge {
+  /** 浏览器据此选用哪种验证组件，如 `tencent` */
+  readonly provider: string;
+  readonly params: Readonly<Record<string, string>>;
+}
+
+export type HumanProof = Readonly<Record<string, string>>;
+
+export interface HumanVerifier {
+  /** 浏览器要做的验证；null 表示不需要（本地开发） */
+  readonly challenge: HumanChallenge | null;
+  /** 核对凭证是不是这个访客刚做验证拿到的 */
+  verify(proof: HumanProof, client: ClientInfo): Promise<boolean>;
 }

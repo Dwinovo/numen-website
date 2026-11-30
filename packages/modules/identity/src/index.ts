@@ -4,7 +4,7 @@
  */
 
 import type { Db } from "@numen/db-kit";
-import type { ClientHeaderNames, ContentScanner, RateLimiter, TtlStore } from "@numen/kernel";
+import type { ClientHeaderNames, ContentScanner, HumanVerifier, RateLimiter, TtlStore } from "@numen/kernel";
 import { createAccounts } from "./accounts";
 import { createAuth, type EmailLink } from "./auth";
 import { createPhoneVerification, type VerificationCodeSender } from "./phone-verification";
@@ -34,6 +34,8 @@ export interface IdentityDeps {
   /** 验证码摘要密钥 */
   verificationSecret: string;
   sendCode: VerificationCodeSender;
+  /** 发短信前的人机验证 */
+  human: HumanVerifier;
   auth: {
     secret: string;
     siteUrl: string;
@@ -51,6 +53,7 @@ export function createIdentityModule(deps: IdentityDeps) {
     store: deps.store,
     rateLimiter: deps.rateLimiter,
     sendCode: deps.sendCode,
+    human: deps.human,
     secret: deps.verificationSecret,
   });
   const auth = createAuth({

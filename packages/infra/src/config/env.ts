@@ -50,6 +50,11 @@ const schema = z
     /** 文件对外的地址前缀（CDN），如 https://files.numenai.cn；不填就由应用转发 */
     STORAGE_PUBLIC_BASE_URL: z.url().optional(),
 
+    /** 发短信前的人机验证：none 是不验证（本地开发），tencent 是腾讯云验证码 */
+    HUMAN_CHECK_PROVIDER: z.enum(["none", "tencent"]).default("none"),
+    TENCENT_CAPTCHA_APP_ID: optional,
+    TENCENT_CAPTCHA_APP_SECRET_KEY: optional,
+
     /** 发布后刷新哪个 CDN：none 是没有 CDN（本地开发），edgeone 是腾讯云 EdgeOne */
     CDN_PROVIDER: z.enum(["none", "edgeone"]).default("none"),
     /** EdgeOne 站点 ID，如 zone-xxxx */
@@ -64,7 +69,8 @@ const schema = z
         env.SMS_PROVIDER === "tencent" ||
           env.EMAIL_PROVIDER === "tencent" ||
           env.STORAGE_PROVIDER === "cos" ||
-          env.CDN_PROVIDER === "edgeone",
+          env.CDN_PROVIDER === "edgeone" ||
+          env.HUMAN_CHECK_PROVIDER === "tencent",
         ["TENCENT_SECRET_ID", "TENCENT_SECRET_KEY"],
       ],
       [
@@ -78,6 +84,7 @@ const schema = z
       [env.STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
       [env.STORAGE_PROVIDER === "cos", ["COS_BUCKET"]],
       [env.CDN_PROVIDER === "edgeone", ["EDGEONE_ZONE_ID", "CDN_PURGE_HOSTS"]],
+      [env.HUMAN_CHECK_PROVIDER === "tencent", ["TENCENT_CAPTCHA_APP_ID", "TENCENT_CAPTCHA_APP_SECRET_KEY"]],
     ];
     if (env.STORAGE_PROVIDER === "local" && env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
       ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "必须是绝对路径" });

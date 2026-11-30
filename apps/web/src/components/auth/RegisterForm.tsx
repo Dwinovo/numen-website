@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import styles from "@/app/(auth)/auth.module.css";
 import { type ApiError, postJson } from "@/lib/api";
 import { notifyAuthChanged } from "@/lib/auth-events";
+import { postWithHumanCheck } from "@/lib/human-check";
 import { useSubmit } from "./useSubmit";
 
 type Field = "username" | "email" | "password" | "phone" | "code";
@@ -45,7 +46,8 @@ export function RegisterForm() {
   async function sendCode() {
     setSending(true);
     setCodeError(null);
-    const result = await postJson<{ resendAfterSeconds: number }>("/api/identity/phone-code", {
+    // 服务端要求人机验证时会先弹出验证，做完自动重发
+    const result = await postWithHumanCheck<{ resendAfterSeconds: number }>("/api/identity/phone-code", {
       phone: form.phone.trim(),
       purpose: "register",
     });

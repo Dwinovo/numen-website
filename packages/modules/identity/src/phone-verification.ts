@@ -1,5 +1,13 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { AppError, type ClientInfo, type RateLimiter, type RateLimitRule, type TtlStore } from "@numen/kernel";
+import {
+  AppError,
+  type ClientInfo,
+  type HumanProof,
+  type HumanVerifier,
+  type RateLimiter,
+  type RateLimitRule,
+  type TtlStore,
+} from "@numen/kernel";
 import { normalizePhone } from "./phone";
 
 /** 验证码用在哪：不同用途的验证码互不通用。 */
@@ -14,6 +22,8 @@ export type VerificationCodeSender = (phoneE164: string, code: string, ttlMinute
 export interface PhoneVerificationDeps {
   store: TtlStore;
   rateLimiter: RateLimiter;
+  /** 发短信要花钱，发之前确认是真人（本地开发不验证） */
+  human: HumanVerifier;
   sendCode: VerificationCodeSender;
   /** 给验证码做 HMAC 的密钥，存储里只放摘要，Redis 泄露也拿不到验证码 */
   secret: string;
@@ -53,9 +63,30 @@ export function createPhoneVerification(deps: PhoneVerificationDeps) {
     }
   }
 
+  /**
+   * 没带凭证或凭证不对，都把挑战交给浏览器：浏览器做完验证后带着凭证重试。
+   * 放在限频之前，没通过人机验证的请求不占发送额度。
+   */
+  async function assertHuman(proof: HumanProof | undefined, client: ClientInfo) {
+    const challenge = deps.human.challenge;
+    if (!challenge) return;
+    if (!proof) {
+      throw new AppError("forbidden", "identity.human_check_required", "请先完成人机验证", { challenge });
+    }
+    if (!(await deps.human.verify(proof, client))) {
+      throw new AppError("forbidden", "identity.human_check_failed", "人机验证没有通过，请重试", { challenge });
+    }
+  }
+
   return {
-    async sendCode(phoneInput: string, purpose: VerificationPurpose, client: ClientInfo): Promise<SendCodeResult> {
+    async sendCode(
+      phoneInput: string,
+      purpose: VerificationPurpose,
+      client: ClientInfo,
+      proof?: HumanProof,
+    ): Promise<SendCodeResult> {
       const phone = normalizePhone(phoneInput);
+      await assertHuman(proof, client);
       await limit(`identity:sms-ip:${client.ip ?? "unknown"}`, IP_RULE);
       for (const rule of PHONE_RULES) await limit(`identity:sms-phone:${rule.name}:${phone}`, rule);
 

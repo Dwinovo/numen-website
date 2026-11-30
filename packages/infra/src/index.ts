@@ -1,7 +1,8 @@
-import type { CdnPurger, ContentScanner, EmailSender, ObjectStorage, SmsSender } from "@numen/kernel";
+import type { CdnPurger, ContentScanner, EmailSender, HumanVerifier, ObjectStorage, SmsSender } from "@numen/kernel";
 import { EdgeOneCdnPurger, NoopCdnPurger } from "./cdn";
 import type { Env } from "./config/env";
 import { ConsoleEmailSender, TencentEmailSender } from "./email";
+import { NoHumanVerifier, TencentHumanVerifier } from "./human-check";
 import { KeywordScanner } from "./moderation/keywords";
 import { ConsoleSmsSender, TencentSmsSender } from "./sms";
 import { LocalObjectStorage } from "./storage";
@@ -11,6 +12,7 @@ export { EdgeOneCdnPurger, NoopCdnPurger } from "./cdn";
 export { type Env, loadEnv } from "./config/env";
 export { createDatabase, type Database, type ModuleMigrations, runMigrations } from "./db";
 export { ConsoleEmailSender, TencentEmailSender } from "./email";
+export { NoHumanVerifier, TencentHumanVerifier } from "./human-check";
 export { KeywordScanner } from "./moderation/keywords";
 export { createRedis, RedisRateLimiter, RedisTtlStore } from "./redis";
 export { ConsoleSmsSender, TencentSmsSender } from "./sms";
@@ -71,5 +73,15 @@ export function createCdnPurger(env: Env): CdnPurger {
       .CDN_PURGE_HOSTS!.split(",")
       .map((h) => h.trim())
       .filter(Boolean),
+  });
+}
+
+export function createHumanVerifier(env: Env): HumanVerifier {
+  if (env.HUMAN_CHECK_PROVIDER === "none") return new NoHumanVerifier();
+  return new TencentHumanVerifier({
+    secretId: env.TENCENT_SECRET_ID!,
+    secretKey: env.TENCENT_SECRET_KEY!,
+    appId: env.TENCENT_CAPTCHA_APP_ID!,
+    appSecretKey: env.TENCENT_CAPTCHA_APP_SECRET_KEY!,
   });
 }

@@ -1,15 +1,23 @@
-import { AppError } from "@numen/kernel";
+import { AppError, type HumanVerifier } from "@numen/kernel";
 import { ManualClock, MemoryRateLimiter, MemoryTtlStore } from "@numen/kernel/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createPhoneVerification } from "./phone-verification";
 
-function setup() {
+const noHumanCheck: HumanVerifier = { challenge: null, verify: async () => true };
+/** 只认 ticket=good 的假验证码，挑战里带上 appId */
+const fakeCaptcha: HumanVerifier = {
+  challenge: { provider: "fake", params: { appId: "42" } },
+  verify: async (proof) => proof.ticket === "good",
+};
+
+function setup(human: HumanVerifier = noHumanCheck) {
   const clock = new ManualClock();
   const sent: { phone: string; code: string; ttl: number }[] = [];
   let next = 0;
   const pv = createPhoneVerification({
     store: new MemoryTtlStore(clock),
     rateLimiter: new MemoryRateLimiter(clock),
+    human,
     secret: "test-secret",
     generateCode: () => String(123456 + next++),
     sendCode: async (phone, code, ttl) => {
@@ -95,6 +103,7 @@ describe("phone verification", () => {
     const pv = createPhoneVerification({
       store: new MemoryTtlStore(clock),
       rateLimiter: new MemoryRateLimiter(clock),
+      human: noHumanCheck,
       secret: "s",
       generateCode: () => "111111",
       sendCode: async () => {
@@ -107,5 +116,23 @@ describe("phone verification", () => {
     await expect(pv.verifyCode("13800138000", "register", "111111")).rejects.toSatisfy(
       (e) => code(e) === "identity.code_expired",
     );
+  });
+
+  it("asks for a human check before sending, and only sends with a valid proof", async () => {
+    const h = setup(fakeCaptcha);
+    const required = await h.pv.sendCode("13800138000", "register", client).catch((e: unknown) => e);
+    expect(required).toBeInstanceOf(AppError);
+    expect(required).toMatchObject({
+      code: "identity.human_check_required",
+      details: { challenge: { provider: "fake", params: { appId: "42" } } },
+    });
+    await expect(h.pv.sendCode("13800138000", "register", client, { ticket: "bad" })).rejects.toSatisfy(
+      (e) => code(e) === "identity.human_check_failed",
+    );
+    expect(h.sent).toHaveLength(0);
+
+    // 没通过的请求不占发送额度：通过后马上就能发
+    await h.pv.sendCode("13800138000", "register", client, { ticket: "good" });
+    expect(h.sent).toHaveLength(1);
   });
 });

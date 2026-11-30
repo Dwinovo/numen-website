@@ -8,6 +8,7 @@ import {
   createContentScanners,
   createDatabase,
   createEmailSender,
+  createHumanVerifier,
   createObjectStorage,
   createRedis,
   createSmsSender,
@@ -59,6 +60,7 @@ export function createContainer(env: Env = loadEnv()) {
     scanners,
     verificationSecret: env.VERIFICATION_CODE_SECRET,
     sendCode: (phone, code, ttl) => notification.sendVerificationCode(phone, code, ttl),
+    human: createHumanVerifier(env),
     auth: {
       secret: env.AUTH_SECRET,
       siteUrl: env.SITE_URL,

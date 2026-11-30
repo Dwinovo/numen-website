@@ -189,6 +189,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      tencentcloud-sdk-nodejs-captcha:
+        specifier: ^4.1.347
+        version: 4.1.347
       tencentcloud-sdk-nodejs-ses:
         specifier: 4.1.271
         version: 4.1.271
@@ -2683,6 +2686,10 @@ packages:
     resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
     engines: {node: '>=6'}
 
+  tencentcloud-sdk-nodejs-captcha@4.1.347:
+    resolution: {integrity: sha512-f4eZwb95pejrmloHqFFAV6Iq8hjwzSE+a1YbeskfagvXpFF5Kv15nvlcG/2MPPQ9bTUUJwnRyCSBx1SY2kzb/g==}
+    engines: {node: '>=10'}
+
   tencentcloud-sdk-nodejs-common@4.1.220:
     resolution: {integrity: sha512-FlRJzgFYqSz1blKyN39Jhy/WdK3VuyFkn2+naKJfpwWcSpLF0F9AqSzPAtgorb5/Ezs8sLmFSCuaqFcCw+uIWw==}
     engines: {node: '>=10'}
@@ -4986,6 +4993,14 @@ snapshots:
   tailwindcss@4.3.5: {}
 
   tapable@2.3.4: {}
+
+  tencentcloud-sdk-nodejs-captcha@4.1.347:
+    dependencies:
+      tencentcloud-sdk-nodejs-common: 4.1.220
+      tslib: 1.13.0
+    transitivePeerDependencies:
+      - encoding
+      - supports-color
 
   tencentcloud-sdk-nodejs-common@4.1.220:
     dependencies:

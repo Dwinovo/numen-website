@@ -16,6 +16,7 @@
     "drizzle-orm": "^0.45.4",
     "ioredis": "^5.10.0",
     "pg": "^8.23.1",
+    "tencentcloud-sdk-nodejs-captcha": "^4.1.347",
     "tencentcloud-sdk-nodejs-ses": "4.1.271",
     "tencentcloud-sdk-nodejs-sms": "^4.1.353",
     "tencentcloud-sdk-nodejs-teo": "^4.1.354",
