@@ -3,10 +3,10 @@ import { ManualClock, MemoryRateLimiter, MemoryTtlStore } from "@numen/kernel/te
 import { beforeEach, describe, expect, it } from "vitest";
 import { createPhoneVerification } from "./phone-verification";
 
-const noHumanCheck: HumanVerifier = { challenge: null, verify: async () => true };
+const noHumanCheck: HumanVerifier = { challenge: () => null, verify: async () => true };
 /** 只认 ticket=good 的假验证码，挑战里带上 appId */
 const fakeCaptcha: HumanVerifier = {
-  challenge: { provider: "fake", params: { appId: "42" } },
+  challenge: () => ({ provider: "fake", params: { appId: "42" } }),
   verify: async (proof) => proof.ticket === "good",
 };
 

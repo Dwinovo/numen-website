@@ -91,7 +91,13 @@ async function solveTencentCaptcha(params: Readonly<Record<string, string>>): Pr
           reject(new Error(`captcha error ${res.errorCode ?? res.ret}`));
         }
       },
-      { userLanguage: "zh-cn" },
+      {
+        userLanguage: "zh-cn",
+        // 控制台开了 CaptchaAppId 强制校验时，服务端会给出加密校验串
+        ...(params.aidEncrypted
+          ? { aidEncrypted: params.aidEncrypted, aidEncryptedType: params.aidEncryptedType }
+          : {}),
+      },
     );
     captcha.show();
   });

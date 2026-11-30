@@ -68,7 +68,7 @@ export function createPhoneVerification(deps: PhoneVerificationDeps) {
    * 放在限频之前，没通过人机验证的请求不占发送额度。
    */
   async function assertHuman(proof: HumanProof | undefined, client: ClientInfo) {
-    const challenge = deps.human.challenge;
+    const challenge = deps.human.challenge();
     if (!challenge) return;
     if (!proof) {
       throw new AppError("forbidden", "identity.human_check_required", "请先完成人机验证", { challenge });

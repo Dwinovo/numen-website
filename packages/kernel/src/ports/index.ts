@@ -134,8 +134,8 @@ export interface HumanChallenge {
 export type HumanProof = Readonly<Record<string, string>>;
 
 export interface HumanVerifier {
-  /** 浏览器要做的验证；null 表示不需要（本地开发） */
-  readonly challenge: HumanChallenge | null;
+  /** 给浏览器出一道验证（每次新出，可能带有时效的参数）；null 表示不需要（本地开发） */
+  challenge(): HumanChallenge | null;
   /** 核对凭证是不是这个访客刚做验证拿到的 */
   verify(proof: HumanProof, client: ClientInfo): Promise<boolean>;
 }
