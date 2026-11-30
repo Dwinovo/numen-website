@@ -110,3 +110,11 @@ export interface ContentScanner {
   readonly label: string;
   scan(texts: readonly ScanText[]): Promise<ScanResult>;
 }
+
+/**
+ * CDN：发布新版本后让边缘节点丢掉缓存的旧页面（旧页面引用的脚本在新版本里已经不存在）。
+ * 只管「全部刷新」，按网址刷新以后需要再加。
+ */
+export interface CdnPurger {
+  purgeAll(): Promise<void>;
+}

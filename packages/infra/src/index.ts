@@ -1,4 +1,5 @@
-import type { ContentScanner, EmailSender, ObjectStorage, SmsSender } from "@numen/kernel";
+import type { CdnPurger, ContentScanner, EmailSender, ObjectStorage, SmsSender } from "@numen/kernel";
+import { EdgeOneCdnPurger, NoopCdnPurger } from "./cdn";
 import type { Env } from "./config/env";
 import { ConsoleEmailSender, TencentEmailSender } from "./email";
 import { KeywordScanner } from "./moderation/keywords";
@@ -6,6 +7,7 @@ import { ConsoleSmsSender, TencentSmsSender } from "./sms";
 import { LocalObjectStorage } from "./storage";
 import { CosObjectStorage } from "./storage/cos";
 
+export { EdgeOneCdnPurger, NoopCdnPurger } from "./cdn";
 export { type Env, loadEnv } from "./config/env";
 export { createDatabase, type Database, type ModuleMigrations, runMigrations } from "./db";
 export { ConsoleEmailSender, TencentEmailSender } from "./email";
@@ -57,4 +59,17 @@ export function createObjectStorage(env: Env): ObjectStorage {
 /** 审核流水线的自动检查，按顺序执行。以后接腾讯云内容安全、AI 审核，在这里按配置加上 */
 export function createContentScanners(env: Env): ContentScanner[] {
   return env.MODERATION_KEYWORDS_FILE ? [KeywordScanner.fromFile(env.MODERATION_KEYWORDS_FILE)] : [];
+}
+
+export function createCdnPurger(env: Env): CdnPurger {
+  if (env.CDN_PROVIDER === "none") return new NoopCdnPurger();
+  return new EdgeOneCdnPurger({
+    secretId: env.TENCENT_SECRET_ID!,
+    secretKey: env.TENCENT_SECRET_KEY!,
+    zoneId: env.EDGEONE_ZONE_ID!,
+    hosts: env
+      .CDN_PURGE_HOSTS!.split(",")
+      .map((h) => h.trim())
+      .filter(Boolean),
+  });
 }

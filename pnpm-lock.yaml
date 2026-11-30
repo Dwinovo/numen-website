@@ -195,6 +195,9 @@ importers:
       tencentcloud-sdk-nodejs-sms:
         specifier: ^4.1.353
         version: 4.1.353
+      tencentcloud-sdk-nodejs-teo:
+        specifier: ^4.1.354
+        version: 4.1.354
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2692,6 +2695,10 @@ packages:
     resolution: {integrity: sha512-XfGTpohNkwXuuPcCXbuWxjWiOIoX0PTfCIsrjAJlp2hN/xilvUvcKlq2FNEB9FsvSJebaPiYaEmykU8M2T6l1Q==}
     engines: {node: '>=10'}
 
+  tencentcloud-sdk-nodejs-teo@4.1.354:
+    resolution: {integrity: sha512-huLbZyhfZoTi5CjN7Cg3HeLR6kfdwa5cn1gvXv7XZ3XbrEMGJ5pwS8YTwQ7SI2i59N8BTgpRZ/TJM756LpSxwQ==}
+    engines: {node: '>=10'}
+
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
@@ -5004,6 +5011,14 @@ snapshots:
       - supports-color
 
   tencentcloud-sdk-nodejs-sms@4.1.353:
+    dependencies:
+      tencentcloud-sdk-nodejs-common: 4.1.220
+      tslib: 1.13.0
+    transitivePeerDependencies:
+      - encoding
+      - supports-color
+
+  tencentcloud-sdk-nodejs-teo@4.1.354:
     dependencies:
       tencentcloud-sdk-nodejs-common: 4.1.220
       tslib: 1.13.0

@@ -1,0 +1,20 @@
+# CNB（cnb.cool/numenai/numen-website）上的镜像构建。代码主仓库在 GitHub，main 的提交通过 CI 后
+# 由 .github/workflows/deploy.yml 同步到这里，推送即触发：在国内构建 web、worker 镜像，推到 CNB 制品库。
+# CNB 只负责构建，不连服务器、不碰任何密钥；发布由 GitHub 在构建成功后经 SSH 通知服务器。
+# 换别的构建平台时，打包配方（Dockerfile）和发布脚本（deploy/production）都不用改。
+main:
+  push:
+    - services:
+        - docker
+      stages:
+        - name: build
+          script: |
+            repo=${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}
+            docker build --target web -t "$repo/numen-web:${CNB_COMMIT}" .
+            docker build --target worker -t "$repo/numen-worker:${CNB_COMMIT}" .
+        - name: push
+          script: |
+            repo=${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}
+            echo "${CNB_TOKEN}" | docker login -u "${CNB_TOKEN_USER_NAME}" --password-stdin "${CNB_DOCKER_REGISTRY}"
+            docker push -q "$repo/numen-web:${CNB_COMMIT}"
+            docker push -q "$repo/numen-worker:${CNB_COMMIT}"

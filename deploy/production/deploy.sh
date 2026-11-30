@@ -1,49 +1,70 @@
 #!/usr/bin/env bash
-# 在服务器上发布一个版本：deploy.sh <版本号（git 提交号）> [源码包.tar.gz]
+# 发布一个版本。镜像由 CNB 构建好、推到 CNB 制品库，这里只拉取和切换，服务器不构建。
 #
-# 镜像在服务器上构建：从境外（GitHub）往国内镜像仓库推镜像会卡住，而服务器推拉镜像仓库走腾讯内网。
-#   1. 镜像仓库里已有这个版本（回退、重跑）→ 直接用；没有 → 用源码包构建 web、worker 并推上去
-#   2. 跑数据库迁移；失败就停下，线上还是旧版本
-#   3. 用新版本重启
+#   ssh <服务器> deploy <提交号> < 部署文件.tar   GitHub 发布流程调用：先装上这个版本的部署文件，再发布
+#   /opt/numen/deploy.sh <提交号>                  手动回退：用现有的部署文件发布某个已构建的版本
+#
+# 发布用的那把 SSH 密钥在 authorized_keys 里配了 command="/opt/numen/deploy.sh"，只能执行这个脚本。
+# 步骤：拉镜像 → 跑迁移（失败就停，线上不动）→ 重启并等健康检查（不过就回到上一个版本）→ 刷新 CDN 缓存。
+# 迁移只往前走，回退到旧版本时数据库还是新结构，所以表结构变更要先加后删、分两次发布。
 set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
 
-tag=${1:?用法：deploy.sh <版本号> [源码包.tar.gz]}
-src=${2:-}
-cd "$(dirname "$0")"
+if [ -n "${SSH_ORIGINAL_COMMAND:-}" ]; then
+  read -r verb tag extra <<<"$SSH_ORIGINAL_COMMAND"
+  if [ "$verb" != deploy ] || [ -n "${extra:-}" ]; then
+    echo "只允许：deploy <提交号>" >&2
+    exit 2
+  fi
+  with_bundle=1
+else
+  tag=${1:-}
+  with_bundle=0
+fi
+if ! [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "版本号要是完整的 git 提交号" >&2
+  exit 2
+fi
 
-registry=$(sed -n 's/^IMAGE_REGISTRY=//p' .env)
-[ -n "$registry" ] || { echo ".env 里缺 IMAGE_REGISTRY" >&2; exit 1; }
-images=(web worker)
-
-exists() { docker buildx imagetools inspect "$1" >/dev/null 2>&1; }
-
-missing=()
-for name in "${images[@]}"; do
-  exists "$registry/numen-$name:$tag" || missing+=("$name")
-done
-
-if [ ${#missing[@]} -gt 0 ]; then
-  [ -n "$src" ] || { echo "镜像仓库里没有 $tag（${missing[*]}），需要源码包" >&2; exit 1; }
+if [ "$with_bundle" = 1 ]; then
+  # 部署文件随版本走：从标准输入收 tar，只取认识的几个文件，换上之后用新的 deploy.sh 接着发布
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
-  tar -xzf "$src" -C "$work"
-  for name in "${missing[@]}"; do
-    docker buildx build --target "$name" --tag "$registry/numen-$name:$tag" --push "$work"
+  tar -x -C "$work" -f -
+  for f in compose.yaml Caddyfile backup.sh deploy.sh; do
+    [ -f "$work/$f" ] || { echo "部署文件里缺 $f" >&2; exit 1; }
   done
+  install -m 644 "$work/compose.yaml" "$work/Caddyfile" .
+  install -m 755 "$work/backup.sh" "$work/deploy.sh" .
+  exec env -u SSH_ORIGINAL_COMMAND ./deploy.sh "$tag"
 fi
+
+# 同一时间只发布一个版本
+exec 9>.deploy.lock
+flock 9
 
 previous=$(sed -n 's/^IMAGE_TAG=//p' .env)
-sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$tag|" .env
+set_tag() { sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$1|" .env; }
+fail() {
+  echo "$1" >&2
+  exit 1
+}
 
-docker compose pull web worker migrate
-if ! docker compose run --rm migrate; then
-  sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$previous|" .env
-  echo "迁移失败，线上保持 $previous" >&2
+set_tag "$tag"
+docker compose pull --quiet web worker migrate || { set_tag "$previous"; fail "拉不到 $tag 的镜像，线上保持 $previous"; }
+docker compose run --rm migrate || { set_tag "$previous"; fail "迁移失败，线上保持 $previous"; }
+
+if ! docker compose up -d --remove-orphans --wait --wait-timeout 120; then
+  echo "新版本没通过健康检查，回到 $previous" >&2
+  set_tag "$previous"
+  if [ "$previous" != none ]; then docker compose up -d --remove-orphans --wait --wait-timeout 120 || true; fi
   exit 1
 fi
-docker compose up -d --remove-orphans
 
-# 只清掉没人用的镜像和过大的构建缓存；镜像仓库里保留最近 20 个版本，回退从那里拉
-docker image prune -f
-docker builder prune -f --max-used-space 5gb
+# 刷新失败不算发布失败：网站已经是新版本，只是 CDN 可能还缓存着旧页面
+docker compose run --rm --no-deps migrate node_modules/.bin/tsx src/cli/purge-cdn.ts ||
+  echo "警告：CDN 缓存没刷新成功，请到 EdgeOne 控制台手动刷新" >&2
+
+# 本地只留近期的镜像；更早的版本要回退时从 CNB 制品库重新拉
+docker image prune -af --filter "until=168h" >/dev/null
 echo "已发布 $tag"

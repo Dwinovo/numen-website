@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "setup-db": "tsx --env-file-if-exists=.env.local src/cli/setup-db.ts",
     "grant-role": "tsx --env-file-if-exists=.env.local src/cli/grant-role.ts",
-    "publish-resource": "tsx --env-file-if-exists=.env.local src/cli/publish.ts"
+    "publish-resource": "tsx --env-file-if-exists=.env.local src/cli/publish.ts",
+    "purge-cdn": "tsx --env-file-if-exists=.env.local src/cli/purge-cdn.ts"
   },
   "dependencies": {
     "@numen/composition": "workspace:*",

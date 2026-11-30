@@ -49,12 +49,22 @@ const schema = z
     COS_REGION: z.string().default("ap-shanghai"),
     /** 文件对外的地址前缀（CDN），如 https://files.numenai.cn；不填就由应用转发 */
     STORAGE_PUBLIC_BASE_URL: z.url().optional(),
+
+    /** 发布后刷新哪个 CDN：none 是没有 CDN（本地开发），edgeone 是腾讯云 EdgeOne */
+    CDN_PROVIDER: z.enum(["none", "edgeone"]).default("none"),
+    /** EdgeOne 站点 ID，如 zone-xxxx */
+    EDGEONE_ZONE_ID: optional,
+    /** 要刷新的域名，逗号分隔，如 numenai.cn,www.numenai.cn */
+    CDN_PURGE_HOSTS: optional,
   })
   .superRefine((env, ctx) => {
     // 选了某个服务商，就必须填它需要的配置
     const required: [boolean, readonly (keyof typeof env)[]][] = [
       [
-        env.SMS_PROVIDER === "tencent" || env.EMAIL_PROVIDER === "tencent" || env.STORAGE_PROVIDER === "cos",
+        env.SMS_PROVIDER === "tencent" ||
+          env.EMAIL_PROVIDER === "tencent" ||
+          env.STORAGE_PROVIDER === "cos" ||
+          env.CDN_PROVIDER === "edgeone",
         ["TENCENT_SECRET_ID", "TENCENT_SECRET_KEY"],
       ],
       [
@@ -67,6 +77,7 @@ const schema = z
       ],
       [env.STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
       [env.STORAGE_PROVIDER === "cos", ["COS_BUCKET"]],
+      [env.CDN_PROVIDER === "edgeone", ["EDGEONE_ZONE_ID", "CDN_PURGE_HOSTS"]],
     ];
     if (env.STORAGE_PROVIDER === "local" && env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
       ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "必须是绝对路径" });
