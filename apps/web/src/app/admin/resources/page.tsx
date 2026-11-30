@@ -1,4 +1,6 @@
 import type { ResourceStatus } from "@numen/catalog";
+import { CONTENT_TYPES } from "@numen/composition/content";
+import { contentKey } from "@numen/kernel";
 import Link from "next/link";
 import styles from "@/components/admin/admin.module.css";
 import { formatTime } from "@/components/admin/labels";
@@ -14,6 +16,8 @@ import { kindByKey } from "@/server/kinds";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const STATUSES = Object.keys(RESOURCE_STATUS) as ResourceStatus[];
+/** 资源在下架、举报这些流程里的引用 */
+const asContent = (r: { id: string }) => ({ type: CONTENT_TYPES.resource, id: r.id });
 
 /** 资源管理：所有状态的资源，下架和恢复都要写原因，留有记录 */
 export default async function AdminResourcesPage({ searchParams }: Props) {
@@ -26,10 +30,7 @@ export default async function AdminResourcesPage({ searchParams }: Props) {
   const result = await catalog.listForAdmin({ q, status, page });
   const [users, sanctions] = await Promise.all([
     usersByIds(result.items.map((r) => r.authorId)),
-    moderation.sanctionsOf(
-      result.items.map((r) => r.id),
-      actor,
-    ),
+    moderation.sanctions.history(result.items.map(asContent), actor),
   ]);
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const href = (p: number) =>
@@ -77,7 +78,7 @@ export default async function AdminResourcesPage({ searchParams }: Props) {
               {result.items.map((r) => {
                 const kind = kindByKey(r.kind);
                 const author = users.get(r.authorId);
-                const last = sanctions.get(r.id)?.[0];
+                const last = sanctions.get(contentKey(asContent(r)))?.[0];
                 const publicHref =
                   kind && author && r.status === "listed" && !r.authorHidden
                     ? `/${kind.pathSegment}/${encodeURIComponent(author.username)}/${encodeURIComponent(r.name)}`
@@ -115,15 +116,15 @@ export default async function AdminResourcesPage({ searchParams }: Props) {
                       <div className={styles.actions}>
                         {r.status === "taken_down" ? (
                           <ActionForm
-                            endpoint={`/api/moderation/resources/${r.id}/sanction`}
-                            body={{ action: "restore" }}
+                            endpoint="/api/moderation/sanctions"
+                            body={{ target: asContent(r), action: "restore" }}
                             label="恢复"
                             reason={{ label: "恢复原因", required: true }}
                           />
                         ) : (
                           <ActionForm
-                            endpoint={`/api/moderation/resources/${r.id}/sanction`}
-                            body={{ action: "takedown" }}
+                            endpoint="/api/moderation/sanctions"
+                            body={{ target: asContent(r), action: "takedown" }}
                             label="下架"
                             tone="danger"
                             reason={{

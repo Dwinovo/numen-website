@@ -13,6 +13,7 @@
     "@numen/audit": "workspace:*",
     "@numen/catalog": "workspace:*",
     "@numen/composition": "workspace:*",
+    "@numen/engagement": "workspace:*",
     "@numen/identity": "workspace:*",
     "@numen/kernel": "workspace:*",
     "@numen/moderation": "workspace:*",

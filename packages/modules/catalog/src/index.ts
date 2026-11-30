@@ -16,6 +16,7 @@ export type {
   ResourceAdminRow,
   ResourceCard,
   ResourceDetail,
+  ResourceRef,
   ResourceStatus,
   SubmitVersionInput,
   TagDefinition,

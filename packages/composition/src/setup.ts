@@ -1,5 +1,6 @@
 import { auditMigrations } from "@numen/audit/migrations";
 import { catalogMigrations } from "@numen/catalog/migrations";
+import { engagementMigrations } from "@numen/engagement/migrations";
 import { identityMigrations } from "@numen/identity/migrations";
 import { type ModuleMigrations, runMigrations } from "@numen/infra";
 import { moderationMigrations } from "@numen/moderation/migrations";
@@ -12,6 +13,7 @@ const MIGRATIONS: readonly ModuleMigrations[] = [
   identityMigrations,
   catalogMigrations,
   moderationMigrations,
+  engagementMigrations,
   auditMigrations,
 ];
 

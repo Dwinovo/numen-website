@@ -192,24 +192,31 @@ describe("catalog", () => {
         (await ctx.catalog.file(versionId, "SKILL.md")) !== null,
       ].join();
 
-    await ctx.catalog.setTakenDown(resourceId, true);
+    expect(await ctx.catalog.content.info(resourceId)).toEqual({
+      ownerId: author,
+      visible: true,
+      summary: "挖矿",
+      parent: null,
+    });
+    await ctx.catalog.content.setTakenDown(resourceId, true);
     expect(await visible()).toBe("0,false,false");
+    expect((await ctx.catalog.content.info(resourceId))?.visible).toBe(false);
     expect((await ctx.catalog.listForAdmin({ status: "taken_down" })).total).toBe(1);
     const blocked = await ctx.submit(skill({ version: "2.0.0" })).catch((e: unknown) => e);
     expect(isAppError(blocked) && blocked.code).toBe("catalog.resource_taken_down");
-    await ctx.catalog.setTakenDown(resourceId, false);
+    await ctx.catalog.content.setTakenDown(resourceId, false);
     expect(await visible()).toBe("1,true,true");
 
-    await ctx.catalog.setAuthorHidden(author, true);
+    await ctx.catalog.content.setAuthorHidden(author, true);
     expect(await visible()).toBe("0,false,false");
-    await ctx.catalog.setAuthorHidden(author, false);
+    await ctx.catalog.content.setAuthorHidden(author, false);
     expect(await visible()).toBe("1,true,true");
   });
 
   it("没公开过的资源恢复后回到草稿", async () => {
     const { resourceId } = await ctx.submit(skill({ publish: false }));
-    await ctx.catalog.setTakenDown(resourceId, true);
-    await ctx.catalog.setTakenDown(resourceId, false);
+    await ctx.catalog.content.setTakenDown(resourceId, true);
+    await ctx.catalog.content.setTakenDown(resourceId, false);
     expect((await ctx.catalog.listForAdmin({})).items.map((r) => r.status)).toEqual(["draft"]);
   });
 });

@@ -1,5 +1,5 @@
 import type { ResourceKind, VersionSummary } from "@numen/catalog";
-import { LICENSES } from "@numen/composition/content";
+import { CONTENT_TYPES, LICENSES, REPORT_REASONS } from "@numen/composition/content";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,6 +12,8 @@ import { FileBrowser } from "@/components/catalog/FileBrowser";
 import { formatBytes, formatCount, formatDate, iconOf } from "@/components/catalog/format";
 import { Markdown } from "@/components/catalog/Markdown";
 import { OfficialBadge } from "@/components/catalog/OfficialBadge";
+import { Comments } from "@/components/engagement/Comments";
+import { ReportButton } from "@/components/engagement/ReportButton";
 import { type Detail, findResource, listTags } from "@/server/catalog";
 import { kindBySegment } from "@/server/kinds";
 
@@ -51,6 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const licenseLabel = (key: string) => LICENSES.find((l) => l.key === key)?.label ?? key;
+const reportReasons = REPORT_REASONS.map(({ key, label }) => ({ key, label }));
 
 export default async function ResourceDetailPage({ params }: Props) {
   const found = await load(await params);
@@ -61,6 +64,8 @@ export default async function ResourceDetailPage({ params }: Props) {
   const latest = detail.versions[0];
   const icon = iconOf(detail.title, detail.name);
   const authorHref = `/u/${encodeURIComponent(detail.author.username)}`;
+  // 这个资源作为站上一条内容的引用：评论、举报都用它
+  const asContent = { type: CONTENT_TYPES.resource, id: detail.id };
 
   const panels: TabPanel[] = [];
   if (kind.delivery === "package" && latest?.payload.delivery === "package") {
@@ -133,6 +138,7 @@ export default async function ResourceDetailPage({ params }: Props) {
           </header>
           <div className={styles.layoutBody}>
             <DetailTabs panels={panels} />
+            <Comments target={asContent} reportReasons={reportReasons} />
           </div>
 
           <aside className={`side ${styles.layoutSide}`}>
@@ -167,6 +173,9 @@ export default async function ResourceDetailPage({ params }: Props) {
                 <dt>许可证</dt>
                 <dd>{licenseLabel(detail.license)}</dd>
               </dl>
+              <div className={styles.reportLine}>
+                <ReportButton target={asContent} reasons={reportReasons} label="举报这个资源" />
+              </div>
             </section>
           </aside>
         </div>

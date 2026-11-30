@@ -3,6 +3,8 @@ import {
   type Actor,
   AppError,
   type Clock,
+  type ContentInfo,
+  type ContentProvider,
   createEvent,
   isId,
   newId,
@@ -172,6 +174,15 @@ export interface ResourceAdminRow {
   downloadCount: number;
   createdAt: Date;
   lastReleasedAt: Date | null;
+}
+
+/** 指向一个资源需要的最少信息 */
+export interface ResourceRef {
+  id: string;
+  kind: string;
+  authorId: string;
+  name: string;
+  title: string;
 }
 
 export interface AdminListQuery {
@@ -503,29 +514,50 @@ export function createCatalog(deps: CatalogDeps) {
     },
 
     /**
-     * 下架或恢复（由审核模块的处理结果触发）。恢复时有公开过的版本就回到列表里，否则回到草稿。
-     * 重复调用不报错。
+     * 资源作为站上的一条「内容」：审核模块的下架/恢复、封禁后隐藏、举报都经由这里，不直接改资源表。
+     * 恢复时有公开过的版本就回到列表里，否则回到草稿。三个方法都幂等。
      */
-    async setTakenDown(resourceId: string, takenDown: boolean): Promise<void> {
-      await db
-        .update(resource)
-        .set({
-          status: takenDown
-            ? "taken_down"
-            : sql`case when ${resource.latestVersionId} is null then 'draft' else 'listed' end`,
-        })
-        .where(
-          and(
-            eq(resource.id, resourceId),
-            takenDown ? sql`${resource.status} <> 'taken_down'` : eq(resource.status, "taken_down"),
-          ),
-        );
-    },
+    content: {
+      async info(resourceId: string): Promise<ContentInfo | null> {
+        if (!isId(resourceId)) return null;
+        const [r] = await db
+          .select({
+            authorId: resource.authorId,
+            title: resource.title,
+            status: resource.status,
+            authorHidden: resource.authorHidden,
+          })
+          .from(resource)
+          .where(eq(resource.id, resourceId));
+        if (!r) return null;
+        return {
+          ownerId: r.authorId,
+          visible: r.status === "listed" && !r.authorHidden,
+          summary: r.title,
+          parent: null,
+        };
+      },
 
-    /** 作者被封禁时隐藏他的全部资源，解封后恢复。重复调用不报错。 */
-    async setAuthorHidden(authorId: string, hidden: boolean): Promise<void> {
-      await db.update(resource).set({ authorHidden: hidden }).where(eq(resource.authorId, authorId));
-    },
+      async setTakenDown(resourceId: string, takenDown: boolean): Promise<void> {
+        await db
+          .update(resource)
+          .set({
+            status: takenDown
+              ? "taken_down"
+              : sql`case when ${resource.latestVersionId} is null then 'draft' else 'listed' end`,
+          })
+          .where(
+            and(
+              eq(resource.id, resourceId),
+              takenDown ? sql`${resource.status} <> 'taken_down'` : eq(resource.status, "taken_down"),
+            ),
+          );
+      },
+
+      async setAuthorHidden(authorId: string, hidden: boolean): Promise<void> {
+        await db.update(resource).set({ authorHidden: hidden }).where(eq(resource.authorId, authorId));
+      },
+    } satisfies ContentProvider,
 
     async list(query: ListQuery): Promise<Page<ResourceCard>> {
       const { page, pageSize, offset } = pageOf(query, 24);
@@ -780,6 +812,23 @@ export function createCatalog(deps: CatalogDeps) {
         db.select({ total: count() }).from(resource).where(where),
       ]);
       return { items, total: totalRow?.total ?? 0, page, pageSize };
+    },
+
+    /** 按 ID 批量取资源的类型、作者和短名（后台拼链接用），不论状态 */
+    async refsByIds(ids: readonly string[]): Promise<Map<string, ResourceRef>> {
+      const valid = [...new Set(ids)].filter(isId);
+      if (valid.length === 0) return new Map();
+      const rows = await db
+        .select({
+          id: resource.id,
+          kind: resource.kind,
+          authorId: resource.authorId,
+          name: resource.name,
+          title: resource.title,
+        })
+        .from(resource)
+        .where(inArray(resource.id, valid));
+      return new Map(rows.map((r) => [r.id, r]));
     },
 
     /** 资源包在对象存储里的位置，由发布流程生成。放在这里是为了让 key 的格式只有一个地方定义。 */

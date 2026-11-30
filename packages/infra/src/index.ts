@@ -4,6 +4,7 @@ import { ConsoleEmailSender, TencentEmailSender } from "./email";
 import { KeywordScanner } from "./moderation/keywords";
 import { ConsoleSmsSender, TencentSmsSender } from "./sms";
 import { LocalObjectStorage } from "./storage";
+import { CosObjectStorage } from "./storage/cos";
 
 export { type Env, loadEnv } from "./config/env";
 export { createDatabase, type Database, type ModuleMigrations, runMigrations } from "./db";
@@ -12,6 +13,7 @@ export { KeywordScanner } from "./moderation/keywords";
 export { createRedis, RedisRateLimiter, RedisTtlStore } from "./redis";
 export { ConsoleSmsSender, TencentSmsSender } from "./sms";
 export { LocalObjectStorage } from "./storage";
+export { CosObjectStorage } from "./storage/cos";
 
 // 下面按配置选实现。必填项在 loadEnv 里已经按服务商校验过，这里可以放心取。
 
@@ -42,7 +44,14 @@ export function createEmailSender(env: Env): EmailSender {
 }
 
 export function createObjectStorage(env: Env): ObjectStorage {
-  return new LocalObjectStorage(env.STORAGE_LOCAL_DIR!);
+  if (env.STORAGE_PROVIDER === "local") return new LocalObjectStorage(env.STORAGE_LOCAL_DIR!);
+  return new CosObjectStorage({
+    secretId: env.TENCENT_SECRET_ID!,
+    secretKey: env.TENCENT_SECRET_KEY!,
+    bucket: env.COS_BUCKET!,
+    region: env.COS_REGION,
+    publicBaseUrl: env.STORAGE_PUBLIC_BASE_URL,
+  });
 }
 
 /** 审核流水线的自动检查，按顺序执行。以后接腾讯云内容安全、AI 审核，在这里按配置加上 */

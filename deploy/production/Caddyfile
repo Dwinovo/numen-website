@@ -1,0 +1,17 @@
+# 反向代理。EdgeOne 回源时带上 X-Origin-Secret，没有的请求（直接访问服务器 IP、扫描器）直接 403，
+# 这样别人绕不过 EdgeOne 的缓存和防护。HTTPS 在 EdgeOne 上终止，回源走 80 端口。
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	@origin header X-Origin-Secret {$ORIGIN_SECRET}
+	handle @origin {
+		request_header -X-Origin-Secret
+		reverse_proxy web:3000
+	}
+	handle {
+		respond "Forbidden" 403
+	}
+}

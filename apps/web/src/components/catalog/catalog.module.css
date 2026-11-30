@@ -902,3 +902,10 @@
     padding: 10px 16px;
   }
 }
+
+/* 信息栏底部的举报入口 */
+.reportLine {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  text-align: right;
+}

@@ -63,18 +63,49 @@ export const reviewRecord = moderation.table(
   (t) => [uniqueIndex("review_record_case_step_key").on(t.caseId, t.step)],
 );
 
-/** 下架和恢复的记录 */
+/** 下架和恢复的记录。对象是任意一种内容（资源、评论……），用类型 + ID 指代 */
 export const sanction = moderation.table(
   "sanction",
   {
     id: uuid("id").primaryKey(),
-    resourceId: uuid("resource_id").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
     action: text("action", { enum: ["takedown", "restore"] }).notNull(),
     reason: text("reason").notNull(),
     actorId: uuid("actor_id"),
     createdAt: createdAt(),
   },
-  (t) => [index("sanction_resource_idx").on(t.resourceId, t.createdAt)],
+  (t) => [index("sanction_target_idx").on(t.targetType, t.targetId, t.createdAt)],
+);
+
+export const reportStatus = ["open", "upheld", "dismissed"] as const;
+
+/**
+ * 举报：一人对一条内容同时只能有一条待处理的举报。同一条内容的多条举报在队列里合并显示、一次处理完。
+ */
+export const report = moderation.table(
+  "report",
+  {
+    id: uuid("id").primaryKey(),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    reporterId: uuid("reporter_id").notNull(),
+    /** 举报原因的 key，可选项由组装入口配置 */
+    reason: text("reason").notNull(),
+    detail: text("detail").notNull().default(""),
+    /** open：待处理；upheld：成立（内容已下架）；dismissed：驳回 */
+    status: text("status", { enum: reportStatus }).notNull().default("open"),
+    createdAt: createdAt(),
+    handledBy: uuid("handled_by"),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    /** 处理说明 */
+    note: text("note"),
+  },
+  (t) => [
+    uniqueIndex("report_open_key").on(t.targetType, t.targetId, t.reporterId).where(sql`${t.status} = 'open'`),
+    index("report_target_idx").on(t.targetType, t.targetId),
+    index("report_status_idx").on(t.status, t.createdAt),
+  ],
 );
 
 export const outbox = outboxTable(moderation);

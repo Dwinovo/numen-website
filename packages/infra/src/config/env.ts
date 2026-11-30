@@ -39,15 +39,23 @@ const schema = z
     /** 敏感词表的绝对路径（不进仓库，放在服务器上）；不填就不做敏感词检查 */
     MODERATION_KEYWORDS_FILE: optional,
 
-    /** 资源包等文件放哪：local 是本机目录（开发用），以后加 cos */
-    STORAGE_PROVIDER: z.enum(["local"]).default("local"),
+    /** 资源包等文件放哪：local 是本机目录（开发用），cos 是腾讯云对象存储（线上） */
+    STORAGE_PROVIDER: z.enum(["local", "cos"]).default("local"),
     /** 绝对路径：web 和 worker 的工作目录不同，相对路径会指到两个地方 */
     STORAGE_LOCAL_DIR: optional,
+    /** COS 存储桶（如 numen-1250000000）和地域（如 ap-shanghai） */
+    COS_BUCKET: optional,
+    COS_REGION: z.string().default("ap-shanghai"),
+    /** 文件对外的地址前缀（CDN），如 https://files.numenai.cn；不填就由应用转发 */
+    STORAGE_PUBLIC_BASE_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
     // 选了某个服务商，就必须填它需要的配置
     const required: [boolean, readonly (keyof typeof env)[]][] = [
-      [env.SMS_PROVIDER === "tencent" || env.EMAIL_PROVIDER === "tencent", ["TENCENT_SECRET_ID", "TENCENT_SECRET_KEY"]],
+      [
+        env.SMS_PROVIDER === "tencent" || env.EMAIL_PROVIDER === "tencent" || env.STORAGE_PROVIDER === "cos",
+        ["TENCENT_SECRET_ID", "TENCENT_SECRET_KEY"],
+      ],
       [
         env.SMS_PROVIDER === "tencent",
         ["TENCENT_SMS_APP_ID", "TENCENT_SMS_SIGN_NAME", "TENCENT_SMS_TEMPLATE_VERIFICATION_CODE"],
@@ -57,6 +65,7 @@ const schema = z
         ["EMAIL_FROM", "TENCENT_SES_TEMPLATE_PASSWORD_RESET", "TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION"],
       ],
       [env.STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
+      [env.STORAGE_PROVIDER === "cos", ["COS_BUCKET"]],
     ];
     if (env.STORAGE_PROVIDER === "local" && env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
       ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "必须是绝对路径" });

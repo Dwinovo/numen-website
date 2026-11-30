@@ -9,7 +9,8 @@ import { readerActor, requireViewer } from "./session";
 /** 管理后台的各个栏目和看它要的权限。加栏目只加一行；没有权限的人看不到对应栏目 */
 const SECTIONS = [
   { href: "/admin/reviews", label: "审核", permission: moderationPermissions.reviewView.key },
-  { href: "/admin/resources", label: "资源", permission: moderationPermissions.resourceTakedown.key },
+  { href: "/admin/resources", label: "资源", permission: moderationPermissions.contentTakedown.key },
+  { href: "/admin/reports", label: "举报", permission: moderationPermissions.reportHandle.key },
   { href: "/admin/users", label: "用户", permission: identityPermissions.userView.key },
   { href: "/admin/audit", label: "操作日志", permission: auditPermissions.logView.key },
 ] as const;

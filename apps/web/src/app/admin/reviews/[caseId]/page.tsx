@@ -20,7 +20,7 @@ const OPEN = new Set(["screening", "pending"]);
 export default async function ReviewCasePage({ params }: Props) {
   const { actor } = await requireSection("/admin/reviews");
   const { moderation, catalog } = container();
-  const detail = await moderation.detail((await params).caseId, actor);
+  const detail = await moderation.review.detail((await params).caseId, actor);
   if (!detail) notFound();
   const { case: c, records } = detail;
   const material = await catalog.versionForReview(c.versionId);

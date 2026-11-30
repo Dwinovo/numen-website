@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@numen/kernel": "workspace:*",
+    "cos-nodejs-sdk-v5": "3.0.0",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^5.10.0",
     "pg": "^8.23.1",

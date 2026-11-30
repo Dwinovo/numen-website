@@ -1,0 +1,49 @@
+/* 用户协议、隐私政策、社区规范 */
+.page {
+  max-width: 46rem;
+  padding-top: 40px;
+  padding-bottom: 80px;
+}
+
+.page h1 {
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.meta {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.body {
+  margin-top: 28px;
+  display: grid;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.body h2 {
+  margin-top: 18px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.body ul,
+.body ol {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 6px;
+}
+
+.body table {
+  min-width: 0;
+  font-size: 14px;
+}
+
+.body th,
+.body td {
+  padding: 8px 12px;
+}

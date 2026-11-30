@@ -10,7 +10,12 @@ import { container } from "@/server/container";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-const MODULE_LABELS: Record<string, string> = { identity: "账号", catalog: "资源", moderation: "审核" };
+const MODULE_LABELS: Record<string, string> = {
+  identity: "账号",
+  catalog: "资源",
+  moderation: "审核",
+  engagement: "评论",
+};
 const EVENT_TYPES = Object.keys(EVENT_LABELS);
 const MODULES = [...new Set(EVENT_TYPES.map((t) => t.split(".")[0]!))];
 

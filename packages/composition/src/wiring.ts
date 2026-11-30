@@ -1,19 +1,25 @@
 import type { Audit } from "@numen/audit";
 import type { Catalog } from "@numen/catalog";
-import type { EventBus } from "@numen/kernel";
+import type { ContentDirectory, EventBus } from "@numen/kernel";
 import type { Moderation } from "@numen/moderation";
 import type { AppEvents } from "./events";
 
 /**
  * 模块之间靠事件衔接的地方，全站只有这一处。每条订阅只是把一个模块的事件转成另一个模块的公开调用，
  * 两边互不知道对方。处理器都是幂等的（事件至少投递一次）。
+ * 下架和封禁按内容目录分派：加一种新内容只要在目录里登记，这里不用改。
  */
-export function wireEvents(bus: EventBus<AppEvents>, m: { catalog: Catalog; moderation: Moderation; audit: Audit }) {
-  // 审核流水线：提交 → 审核 → 结论回到 catalog
+export function wireEvents(
+  bus: EventBus<AppEvents>,
+  m: { catalog: Catalog; moderation: Moderation; audit: Audit; contents: ContentDirectory },
+) {
+  const { review } = m.moderation;
+
+  // 版本审核：提交 → 审核 → 结论回到 catalog
   bus.subscribe("catalog.version_submitted", async ({ payload, occurredAt }) => {
-    if (payload.status === "pending_review") await m.moderation.open({ ...payload, submittedAt: occurredAt });
+    if (payload.status === "pending_review") await review.open({ ...payload, submittedAt: occurredAt });
   });
-  bus.subscribe("catalog.version_withdrawn", ({ payload }) => m.moderation.withdraw(payload.versionId));
+  bus.subscribe("catalog.version_withdrawn", ({ payload }) => review.withdraw(payload.versionId));
   bus.subscribe("moderation.version_approved", ({ payload, actor }) =>
     m.catalog.publishVersion(payload.versionId, actor),
   );
@@ -21,13 +27,21 @@ export function wireEvents(bus: EventBus<AppEvents>, m: { catalog: Catalog; mode
     m.catalog.rejectVersion(payload.versionId, payload.reason, actor),
   );
 
-  // 下架、恢复
-  bus.subscribe("moderation.resource_taken_down", ({ payload }) => m.catalog.setTakenDown(payload.resourceId, true));
-  bus.subscribe("moderation.resource_restored", ({ payload }) => m.catalog.setTakenDown(payload.resourceId, false));
+  // 下架、恢复：交给拥有这种内容的模块
+  bus.subscribe("moderation.content_taken_down", ({ payload: { target } }) =>
+    m.contents.provider(target.type).setTakenDown(target.id, true),
+  );
+  bus.subscribe("moderation.content_restored", ({ payload: { target } }) =>
+    m.contents.provider(target.type).setTakenDown(target.id, false),
+  );
 
-  // 封禁的人发布的内容一起隐藏，解封后恢复
-  bus.subscribe("identity.user_banned", ({ payload }) => m.catalog.setAuthorHidden(payload.userId, true));
-  bus.subscribe("identity.user_unbanned", ({ payload }) => m.catalog.setAuthorHidden(payload.userId, false));
+  // 封禁的人发布的所有内容一起隐藏，解封后恢复
+  bus.subscribe("identity.user_banned", ({ payload }) =>
+    m.contents.forAll((provider) => provider.setAuthorHidden(payload.userId, true)),
+  );
+  bus.subscribe("identity.user_unbanned", ({ payload }) =>
+    m.contents.forAll((provider) => provider.setAuthorHidden(payload.userId, false)),
+  );
 
   // 所有事件都进操作日志
   bus.subscribeAll((event) => m.audit.record(event));

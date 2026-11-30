@@ -22,7 +22,7 @@ export default async function ReviewsPage({ searchParams }: Props) {
   const sp = await searchParams;
   const filter: QueueFilter = first(sp.filter) === "decided" ? "decided" : "open";
   const page = Math.max(1, Number.parseInt(first(sp.page) ?? "", 10) || 1);
-  const result = await container().moderation.queue({ filter, page }, actor);
+  const result = await container().moderation.review.queue({ filter, page }, actor);
   const users = await usersByIds(result.items.flatMap((c) => [c.authorId, c.decidedBy]));
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const href = (p: number) =>

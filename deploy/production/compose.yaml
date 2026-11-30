@@ -1,0 +1,105 @@
+# 线上部署。服务器上放在 /opt/numen：这个文件、Caddyfile、backup.sh 由部署流程从仓库复制过去，
+# 同目录的 .env 只在服务器上（不进仓库），变量见 deploy/production/env.example。
+#   docker compose run --rm migrate   # 数据库迁移 + 同步权限、角色、标签（可重复执行）
+#   docker compose up -d
+name: numen
+
+x-app: &app
+  env_file: .env
+  restart: unless-stopped
+  networks: [internal]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  logging:
+    driver: json-file
+    options: { max-size: 20m, max-file: "5" }
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: numen
+      POSTGRES_DB: numen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing}
+    volumes: [pgdata:/var/lib/postgresql]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U numen -d numen"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?missing}", "--appendonly", "yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?missing}
+    volumes: [redisdata:/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 一次性任务：部署时先跑它，成功了再重启 web 和 worker
+  migrate:
+    <<: *app
+    image: ${IMAGE_REGISTRY:?missing}/numen-worker:${IMAGE_TAG:?missing}
+    command: ["node_modules/.bin/tsx", "src/cli/setup-db.ts"]
+    restart: "no"
+    profiles: [tools]
+
+  web:
+    <<: *app
+    image: ${IMAGE_REGISTRY:?missing}/numen-web:${IMAGE_TAG:?missing}
+    volumes: [storage:/data/storage]
+
+  worker:
+    <<: *app
+    image: ${IMAGE_REGISTRY:?missing}/numen-worker:${IMAGE_TAG:?missing}
+    volumes: [storage:/data/storage]
+
+  # 只接受带回源密钥的请求（EdgeOne 回源时加），直接访问服务器 IP 的一律 403
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80"]
+    environment:
+      ORIGIN_SECRET: ${ORIGIN_SECRET:?missing}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    networks: [internal]
+    depends_on: [web]
+
+  # 每天凌晨 4 点备份数据库到 ./backups，保留 14 天
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: numen
+      PGDATABASE: numen
+      PGPASSWORD: ${POSTGRES_PASSWORD:?missing}
+      TZ: Asia/Shanghai
+      KEEP_DAYS: "14"
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    entrypoint: ["sh", "/backup.sh"]
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:
+  caddydata:
+
+networks:
+  internal:

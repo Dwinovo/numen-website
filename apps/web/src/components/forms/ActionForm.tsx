@@ -12,8 +12,8 @@ interface Props {
   /** 按钮上的字 */
   label: string;
   tone?: "primary" | "danger" | "plain";
-  /** 要写原因时给出：先点按钮展开输入框，原因作为 body.reason 提交 */
-  reason?: { label: string; placeholder?: string; required: boolean };
+  /** 要写原因时给出：先点按钮展开输入框，原因作为 body[field] 提交（默认 reason） */
+  reason?: { label: string; placeholder?: string; required: boolean; field?: string };
   /** 不写原因的操作，点了先弹确认 */
   confirm?: string;
 }
@@ -36,7 +36,7 @@ export function ActionForm({ endpoint, body = {}, label, tone = "plain", reason,
     if (!reason && confirm && !window.confirm(confirm)) return;
     setPending(true);
     setError(null);
-    const result = await postJson(endpoint, reason ? { ...body, reason: text.trim() } : body);
+    const result = await postJson(endpoint, reason ? { ...body, [reason.field ?? "reason"]: text.trim() } : body);
     setPending(false);
     if (!result.ok) {
       setError(result.error);

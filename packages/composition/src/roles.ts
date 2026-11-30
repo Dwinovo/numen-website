@@ -32,6 +32,7 @@ export const BUILTIN_ROLES: readonly RoleDefinition[] = [
     description: "所有注册用户",
     permissions: [
       publishingPermissions.resourcePublish.key,
+      moderationPermissions.reportCreate.key,
       engagementPermissions.commentCreate.key,
       engagementPermissions.reactionCreate.key,
     ],

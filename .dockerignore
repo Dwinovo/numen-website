@@ -1,0 +1,14 @@
+# 镜像构建只需要源码和锁文件；本机的依赖、构建产物、密钥都不进构建上下文
+**/node_modules
+**/.next
+**/.turbo
+**/.data
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!.env.example
+.git
+.github
+docs
+deploy
+coverage

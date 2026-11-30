@@ -1,6 +1,7 @@
 import { createAudit } from "@numen/audit";
 import { catalogOutbox, createCatalogModule } from "@numen/catalog";
 import { createOutboxRelay } from "@numen/db-kit";
+import { createEngagement, engagementOutbox } from "@numen/engagement";
 import { createIdentityModule, identityOutbox } from "@numen/identity";
 import {
   createContentScanners,
@@ -14,11 +15,11 @@ import {
   RedisRateLimiter,
   RedisTtlStore,
 } from "@numen/infra";
-import { InProcessEventBus } from "@numen/kernel";
+import { createContentDirectory, InProcessEventBus } from "@numen/kernel";
 import { createModeration, moderationOutbox } from "@numen/moderation";
 import { createNotificationModule } from "@numen/notification";
 import { createPublishing } from "@numen/publishing";
-import { LICENSES, RESOURCE_KINDS } from "./content";
+import { COMMENTABLE, CONTENT_TYPES, LICENSES, REPORT_REASONS, RESOURCE_KINDS } from "./content";
 import type { AppEvents } from "./events";
 import { DEFAULT_ROLE_KEY } from "./roles";
 import { wireEvents } from "./wiring";
@@ -66,12 +67,24 @@ export function createContainer(env: Env = loadEnv()) {
 
   const storage = createObjectStorage(env);
   const catalog = createCatalogModule({ db, kinds: RESOURCE_KINDS, store, storage, licenses: LICENSES });
+  // 自动检查（敏感词等）：审核新版本和发表评论共用
+  const scanners = createContentScanners(env);
+
+  // 站上的各种内容登记在这里，下架、举报、评论、封禁后隐藏都经由它，不直接认识拥有内容的模块
+  const contents = createContentDirectory();
+  contents.register(CONTENT_TYPES.resource, catalog.content);
+
+  const engagement = createEngagement({ db, authz, contents, commentable: COMMENTABLE, scanners, rateLimiter });
+  contents.register(CONTENT_TYPES.comment, engagement.comments.content);
 
   const moderation = createModeration({
     db,
-    source: catalog,
-    scanners: createContentScanners(env),
     authz,
+    contents,
+    source: catalog,
+    scanners,
+    reasons: REPORT_REASONS,
+    rateLimiter,
     // 站点官方账号发布的直接公开
     isExempt: async (authorId) => (await identity.accounts.authorsByIds([authorId])).get(authorId)?.official ?? false,
   });
@@ -79,19 +92,19 @@ export function createContainer(env: Env = loadEnv()) {
   const publishing = createPublishing({
     catalog,
     storage,
-    reviewPolicy: (submission) => moderation.policy(submission),
+    reviewPolicy: (submission) => moderation.review.policy(submission),
     authz,
     rateLimiter,
   });
 
   const audit = createAudit({ db, authz });
 
-  wireEvents(bus, { catalog, moderation, audit });
+  wireEvents(bus, { catalog, moderation, audit, contents });
 
   /** 发件箱分发器，由 worker 进程运行；网站进程只写事件不分发 */
   const relay = createOutboxRelay({
     db,
-    outboxes: [identityOutbox, catalogOutbox, moderationOutbox],
+    outboxes: [identityOutbox, catalogOutbox, moderationOutbox, engagementOutbox],
     bus,
     onError: (error, event) => console.error(`[outbox] ${event.type} ${event.id} 分发失败，稍后重试`, error),
   });
@@ -106,6 +119,8 @@ export function createContainer(env: Env = loadEnv()) {
     catalog,
     publishing,
     moderation,
+    engagement,
+    contents,
     audit,
     async close() {
       await Promise.allSettled([database.close(), redis.quit()]);

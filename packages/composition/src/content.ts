@@ -6,6 +6,7 @@ import {
   skillKind,
   type TagDefinition,
 } from "@numen/catalog";
+import type { ReportReason } from "@numen/moderation";
 
 /**
  * 站上启用的资源类型。加新类型：在 catalog 里写一个实现，再加到这里。
@@ -53,3 +54,26 @@ export const OFFICIAL_ACCOUNT = {
   displayName: "Numen 官方",
   bio: "言出法随官方维护的技能和人设，和模组内置的保持一致。",
 };
+
+/** 站上的内容种类（ContentRef.type）。下架、举报、封禁后隐藏都按种类登记的实现处理，见 index.ts */
+export const CONTENT_TYPES = { resource: "resource", comment: "comment" } as const;
+
+/** 内容种类的中文名，后台显示用 */
+export const CONTENT_LABELS: Readonly<Record<string, string>> = {
+  [CONTENT_TYPES.resource]: "资源",
+  [CONTENT_TYPES.comment]: "评论",
+};
+
+/** 可以评论的内容 */
+export const COMMENTABLE: readonly string[] = [CONTENT_TYPES.resource];
+
+/** 举报原因的选项，顺序就是页面上的顺序 */
+export const REPORT_REASONS: readonly ReportReason[] = [
+  { key: "illegal", label: "违法违规" },
+  { key: "porn", label: "色情低俗" },
+  { key: "abuse", label: "辱骂、人身攻击" },
+  { key: "spam", label: "广告、刷屏" },
+  { key: "infringement", label: "侵犯版权或抄袭" },
+  { key: "malicious", label: "恶意内容（外挂、破坏存档、诱导下载）" },
+  { key: "other", label: "其他" },
+];

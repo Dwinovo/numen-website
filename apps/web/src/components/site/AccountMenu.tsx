@@ -67,37 +67,35 @@ export function AccountMenu() {
   }
 
   return (
-    <>
-      <details className="account-menu" ref={menuRef}>
-        <summary className="btn btn-ghost btn-sm">
-          <span className="account-name">{viewer.displayName}</span>
-        </summary>
-        <ul>
+    <details className="account-menu" ref={menuRef}>
+      <summary className="btn btn-ghost btn-sm">
+        <span className="account-name">{viewer.displayName}</span>
+      </summary>
+      <ul>
+        <li>
+          <Link href={`/u/${encodeURIComponent(viewer.username)}`}>我的主页</Link>
+        </li>
+        <li>
+          <Link href="/me/resources">我的发布</Link>
+        </li>
+        {viewer.admin && (
           <li>
-            <Link href={`/u/${encodeURIComponent(viewer.username)}`}>我的主页</Link>
+            <Link href="/admin">管理后台</Link>
           </li>
-          <li>
-            <Link href="/me/resources">我的发布</Link>
-          </li>
-          {viewer.admin && (
-            <li>
-              <Link href="/admin">管理后台</Link>
-            </li>
-          )}
-          <li>
-            <button
-              type="button"
-              onClick={async () => {
-                await authClient.signOut();
-                setViewer(null);
-                router.refresh();
-              }}
-            >
-              退出
-            </button>
-          </li>
-        </ul>
-      </details>
-    </>
+        )}
+        <li>
+          <button
+            type="button"
+            onClick={async () => {
+              await authClient.signOut();
+              setViewer(null);
+              router.refresh();
+            }}
+          >
+            退出
+          </button>
+        </li>
+      </ul>
+    </details>
   );
 }

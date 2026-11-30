@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { allKinds } from "@/server/kinds";
 import { Brand } from "./Brand";
-import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, kindNav, QQ_GROUP } from "./links";
+import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, ICP_NUMBER, kindNav, MIIT_URL, QQ_GROUP } from "./links";
 
 function External({ href, children }: { href: string; children: string }) {
   return (
@@ -61,8 +61,7 @@ export function Footer() {
         </div>
         <div className="legal">
           <span>© 2026 北流市炬行软件开发工作室</span>
-          {/* 取得 ICP 备案号后替换这一行 */}
-          <span>ICP 备案号（取得后在此显示）</span>
+          <External href={MIIT_URL}>{ICP_NUMBER}</External>
           <Link href="/terms">用户协议</Link>
           <Link href="/privacy">隐私政策</Link>
           <Link href="/guidelines">社区规范</Link>

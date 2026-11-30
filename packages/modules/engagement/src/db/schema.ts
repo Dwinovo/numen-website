@@ -1,0 +1,36 @@
+/**
+ * engagement 模块的表，全部在 PostgreSQL 的 `engagement` schema 里。
+ * 评论挂在哪条内容下用「类型 + ID」指代，不建跨模块外键。
+ */
+import { createdAt, outboxTable, updatedAt } from "@numen/db-kit";
+import { type AnyPgColumn, boolean, index, pgSchema, text, uuid } from "drizzle-orm/pg-core";
+
+export const engagement = pgSchema("engagement");
+
+/** visible：正常显示；deleted：作者或管理员删了；taken_down：举报成立被下架 */
+export const commentStatus = ["visible", "deleted", "taken_down"] as const;
+
+export const comment = engagement.table(
+  "comment",
+  {
+    id: uuid("id").primaryKey(),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    authorId: uuid("author_id").notNull(),
+    /** 回复哪条评论；只有一层回复，回复的回复也挂在顶层评论下 */
+    parentId: uuid("parent_id").references((): AnyPgColumn => comment.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    status: text("status", { enum: commentStatus }).notNull().default("visible"),
+    /** 作者被封禁时为 true，解封后恢复；和 status 分开存 */
+    authorHidden: boolean("author_hidden").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("comment_target_idx").on(t.targetType, t.targetId, t.createdAt),
+    index("comment_parent_idx").on(t.parentId),
+    index("comment_author_idx").on(t.authorId),
+  ],
+);
+
+export const outbox = outboxTable(engagement);
