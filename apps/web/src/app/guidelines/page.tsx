@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
+import { CONTACT_EMAIL, QQ_GROUP } from "@/components/site/links";
 
 export const metadata: Metadata = { title: "社区规范 · 言出法随" };
 
@@ -37,11 +38,24 @@ export default function GuidelinesPage() {
         <li>不要发与资源无关的内容，不要刷屏。</li>
       </ul>
 
-      <h2>四、举报</h2>
-      <p>
-        看到违规内容，点资源页或评论旁的「举报」，选一个原因并补充说明。审核员会尽快处理：举报成立的内容会被下架，
-        不成立的会被驳回。请不要恶意举报。
-      </p>
+      <h2 id="report">四、投诉与举报</h2>
+      <ul>
+        <li>
+          看到违规内容，点资源页或评论旁的「举报」，选一个原因并补充说明。审核员会尽快处理：举报成立的内容会被下架，
+          不成立的会被驳回。请不要恶意举报。
+        </li>
+        <li>
+          其他投诉（账号、侵权、个人信息等）请发邮件到 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>，我们会在
+          15 个工作日内处理；也可以在 QQ 群 <span className="mono">{QQ_GROUP}</span> 联系管理员。
+        </li>
+        <li>
+          也可以向{" "}
+          <a href="https://www.12377.cn/" target="_blank" rel="noopener">
+            违法和不良信息举报中心
+          </a>
+          （电话 12377）举报。
+        </li>
+      </ul>
 
       <p>
         另见<Link href="/terms">用户协议</Link>和<Link href="/privacy">隐私政策</Link>。

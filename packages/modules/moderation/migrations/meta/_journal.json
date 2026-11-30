@@ -22,6 +22,20 @@
       "when": 1796010747869,
       "tag": "0002_sanction_targets_required",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796032325592,
+      "tag": "0003_outbox_actor_client",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796032348795,
+      "tag": "0004_outbox_drop_actor_ip",
+      "breakpoints": true
     }
   ]
 }

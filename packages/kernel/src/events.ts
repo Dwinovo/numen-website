@@ -1,15 +1,17 @@
+import type { ClientInfo } from "./client";
 import { newId } from "./ids";
 
 /**
- * 谁做的：登录用户的 ID 和请求来源 IP。userId 为空表示系统自己（部署脚本、后台任务）。
+ * 谁做的：登录用户的 ID 和发起请求的客户端。userId 为空表示系统自己（部署脚本、后台任务），
+ * client 为空表示不是由网页请求触发的（命令行、后台任务）。
  * 跟着事件一起走，操作日志据此记录「谁、从哪里、做了什么」。
  */
 export interface Actor {
   readonly userId: string | null;
-  readonly ip: string | null;
+  readonly client: ClientInfo | null;
 }
 
-export const SYSTEM_ACTOR: Actor = { userId: null, ip: null };
+export const SYSTEM_ACTOR: Actor = { userId: null, client: null };
 
 /**
  * 领域事件：模块之间传递副作用的唯一方式（同步调用走对方的公开接口）。

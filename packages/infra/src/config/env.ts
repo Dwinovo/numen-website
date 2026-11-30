@@ -14,8 +14,9 @@ const schema = z
     REDIS_URL: z.url(),
     /** 站点对外地址，用在邮件链接和 Cookie 校验里，如 https://numenai.cn */
     SITE_URL: z.url().default("http://localhost:3000"),
-    /** 读取客户端真实 IP 的请求头，必须由我们自己的代理设置（会覆盖客户端传来的值） */
+    /** 读取客户端真实 IP、源端口的请求头，必须由我们自己的代理设置（会覆盖客户端传来的值）。不配端口就不记 */
     CLIENT_IP_HEADER: z.string().default("x-forwarded-for"),
+    CLIENT_PORT_HEADER: optional,
     VERIFICATION_CODE_SECRET: z.string().min(32, "至少 32 个字符，用 openssl rand -base64 48 生成"),
     AUTH_SECRET: z.string().min(32, "至少 32 个字符，用 openssl rand -base64 48 生成"),
 

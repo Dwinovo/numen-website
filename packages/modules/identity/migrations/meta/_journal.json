@@ -22,6 +22,20 @@
       "when": 1795972681915,
       "tag": "0002_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796032323120,
+      "tag": "0003_outbox_actor_client",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796032346539,
+      "tag": "0004_outbox_drop_actor_ip",
+      "breakpoints": true
     }
   ]
 }

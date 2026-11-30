@@ -65,6 +65,7 @@ export function Footer() {
           <Link href="/terms">用户协议</Link>
           <Link href="/privacy">隐私政策</Link>
           <Link href="/guidelines">社区规范</Link>
+          <Link href="/guidelines#report">投诉举报</Link>
           <span>模组代码 LGPL-3.0</span>
         </div>
         <div className="footer-word" aria-hidden="true">

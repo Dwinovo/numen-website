@@ -19,21 +19,27 @@ const MODULE_LABELS: Record<string, string> = {
 const EVENT_TYPES = Object.keys(EVENT_LABELS);
 const MODULES = [...new Set(EVENT_TYPES.map((t) => t.split(".")[0]!))];
 
-/** 操作日志：谁、从哪里、什么时候、做了什么。按模块或事件、操作人、内容（如某个 ID）筛选 */
+/** 操作日志：谁、从哪里、什么时候、做了什么。按模块或事件、操作人、IP、内容（如某个 ID）筛选 */
 export default async function AdminAuditPage({ searchParams }: Props) {
   const { actor } = await requireSection("/admin/audit");
   const sp = await searchParams;
   const type = [...MODULES, ...EVENT_TYPES].find((t) => t === first(sp.type));
   const actorId = first(sp.actor);
   const q = first(sp.q)?.trim().slice(0, 64) || undefined;
+  const ip = first(sp.ip)?.trim().slice(0, 64) || undefined;
   const page = Math.max(1, Number.parseInt(first(sp.page) ?? "", 10) || 1);
   const result = await container().audit.query(
-    { type, actorId: actorId && isId(actorId) ? actorId : undefined, q, page },
+    { type, actorId: actorId && isId(actorId) ? actorId : undefined, ip, q, page },
     actor,
   );
   const users = await usersByIds([...result.items.map((e) => e.actorId), actorId && isId(actorId) ? actorId : null]);
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
-  const params = { ...(type ? { type } : {}), ...(actorId ? { actor: actorId } : {}), ...(q ? { q } : {}) };
+  const params = {
+    ...(type ? { type } : {}),
+    ...(actorId ? { actor: actorId } : {}),
+    ...(ip ? { ip } : {}),
+    ...(q ? { q } : {}),
+  };
   const href = (p: number) =>
     `/admin/audit?${new URLSearchParams({ ...params, ...(p > 1 ? { page: String(p) } : {}) })}`;
   const filteredActor = actorId ? users.get(actorId) : undefined;
@@ -50,11 +56,17 @@ export default async function AdminAuditPage({ searchParams }: Props) {
                 {" · "}只看 @{filteredActor.username}（<Link href="/admin/audit">看全部</Link>）
               </>
             )}
+            {ip && (
+              <>
+                {" · "}只看 IP {ip}（<Link href="/admin/audit">看全部</Link>）
+              </>
+            )}
           </p>
         </div>
         <search className={styles.toolbar}>
           <form action="/admin/audit">
             {actorId && <input type="hidden" name="actor" value={actorId} />}
+            {ip && <input type="hidden" name="ip" value={ip} />}
             <select name="type" defaultValue={type ?? ""} aria-label="类型">
               <option value="">全部类型</option>
               {MODULES.map((m) => (
@@ -105,7 +117,12 @@ export default async function AdminAuditPage({ searchParams }: Props) {
                       ) : (
                         "系统"
                       )}
-                      {e.ip && <div className={styles.muted}>{e.ip}</div>}
+                      {e.ip && (
+                        <div className={styles.muted} title={e.userAgent ?? undefined}>
+                          <Link href={`/admin/audit?ip=${encodeURIComponent(e.ip)}`}>{e.ip}</Link>
+                          {e.port !== null && `:${e.port}`}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <code className={styles.payload}>{JSON.stringify(e.payload)}</code>

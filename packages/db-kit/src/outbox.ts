@@ -1,4 +1,4 @@
-import { type Actor, type Clock, type DomainEvent, type EventBus, systemClock } from "@numen/kernel";
+import { type Actor, type ClientInfo, type Clock, type DomainEvent, type EventBus, systemClock } from "@numen/kernel";
 import { asc, eq, lte, sql } from "drizzle-orm";
 import { index, integer, jsonb, type PgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "./db";
@@ -18,7 +18,8 @@ export const outboxTable = (schema: PgSchema) =>
       type: text("type").notNull(),
       payload: jsonb("payload").notNull(),
       actorId: uuid("actor_id"),
-      actorIp: text("actor_ip"),
+      /** 发起请求的客户端（IP、端口、浏览器标识），系统操作为空 */
+      actorClient: jsonb("actor_client").$type<ClientInfo>(),
       occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
       /** 分发失败的次数；成功后整行删除 */
       attempts: integer("attempts").notNull().default(0),
@@ -42,7 +43,7 @@ export async function appendEvents(tx: Db | Tx, table: OutboxTable, events: read
       type: e.type,
       payload: e.payload,
       actorId: e.actor.userId,
-      actorIp: e.actor.ip,
+      actorClient: e.actor.client,
       occurredAt: e.occurredAt,
       // 用事件自己的时间而不是数据库的 now()，时钟只有一个来源
       nextAttemptAt: e.occurredAt,
@@ -85,7 +86,7 @@ export function createOutboxRelay(options: OutboxRelayOptions) {
         .limit(batchSize)
         .for("update", { skipLocked: true });
       for (const row of rows) {
-        const actor: Actor = { userId: row.actorId, ip: row.actorIp };
+        const actor: Actor = { userId: row.actorId, client: row.actorClient };
         const event: DomainEvent = {
           id: row.id,
           type: row.type,

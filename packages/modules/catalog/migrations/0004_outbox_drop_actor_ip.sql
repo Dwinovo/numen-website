@@ -1,0 +1,1 @@
+ALTER TABLE "catalog"."outbox" DROP COLUMN "actor_ip";

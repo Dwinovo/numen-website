@@ -1,0 +1,1 @@
+ALTER TABLE "moderation"."outbox" DROP COLUMN "actor_ip";

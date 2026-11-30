@@ -1,5 +1,16 @@
 import { type Db, escapeLike, uniqueViolation } from "@numen/db-kit";
-import { type Actor, AppError, type Clock, isId, newId, type RateLimiter, systemClock } from "@numen/kernel";
+import {
+  type Actor,
+  AppError,
+  type ClientInfo,
+  type Clock,
+  type ContentScanner,
+  isId,
+  newId,
+  type RateLimiter,
+  type ScanText,
+  systemClock,
+} from "@numen/kernel";
 import { asc, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import type { Auth } from "./auth";
 import { profile, role, user, userRole } from "./db/schema";
@@ -16,6 +27,8 @@ export interface AccountsDeps {
   phoneVerification: PhoneVerification;
   authorization: Authorization;
   rateLimiter: RateLimiter;
+  /** 用户名等公开显示的资料要过的自动检查（敏感词等），和内容审核共用 */
+  scanners: readonly ContentScanner[];
   /** 新用户自动获得的角色 */
   defaultRoleKey: string;
   clock?: Clock;
@@ -102,6 +115,18 @@ export function createAccounts(deps: AccountsDeps) {
     }
   }
 
+  /**
+   * 公开显示的资料（用户名等）没有人工审核环节，所以比评论严：检查器拒绝或标记都不让用。
+   * 原因不告诉用户，免得被用来试探词表。
+   */
+  async function assertProfileAllowed(texts: readonly ScanText[]) {
+    for (const scanner of deps.scanners) {
+      const { verdict } = await scanner.scan(texts);
+      if (verdict !== "pass")
+        throw new AppError("invalid", "identity.profile_rejected", "包含不允许使用的内容，请换一个");
+    }
+  }
+
   return {
     /** 发注册验证码前先查手机号有没有被占用，免得用户收到验证码才发现注册不了。 */
     async assertPhoneAvailable(phoneInput: string) {
@@ -112,8 +137,8 @@ export function createAccounts(deps: AccountsDeps) {
      * 注册：校验 → 消耗手机验证码 → 建账号（Better Auth）→ 写资料和默认角色 → 登录。
      * 返回的 headers 里有登录 Cookie，接口层原样带回给浏览器。
      */
-    async register(input: RegisterInput, context: { headers: Headers; ip: string }) {
-      const limit = await deps.rateLimiter.consume(`identity:register-ip:${context.ip}`, {
+    async register(input: RegisterInput, context: { headers: Headers; client: ClientInfo }) {
+      const limit = await deps.rateLimiter.consume(`identity:register-ip:${context.client.ip ?? "unknown"}`, {
         limit: 10,
         windowSeconds: 3600,
       });
@@ -129,6 +154,7 @@ export function createAccounts(deps: AccountsDeps) {
       if (input.password.length < 8 || input.password.length > 72) {
         throw new AppError("invalid", "identity.password_invalid", "密码需要 8–72 位");
       }
+      await assertProfileAllowed([{ source: "用户名", text: username }]);
       await assertAvailable({ email, username, phone });
       await deps.phoneVerification.verifyCode(phone, "register", input.code);
 
@@ -154,13 +180,13 @@ export function createAccounts(deps: AccountsDeps) {
           // 默认角色是系统授予的（不检查授权人的权限），注册事件记在本人名下
           await deps.authorization.grantRole(
             { userId, roleKey: deps.defaultRoleKey },
-            { userId: null, ip: context.ip },
+            { userId: null, client: context.client },
             tx,
           );
           await emitIdentity(
             tx,
             clock,
-            { userId, ip: context.ip },
+            { userId, client: context.client },
             { type: "identity.user_registered", payload: { userId, username } },
           );
         });

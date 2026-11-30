@@ -56,12 +56,13 @@ services:
   web:
     <<: *app
     image: ${IMAGE_REGISTRY:?missing}/numen-web:${IMAGE_TAG:?missing}
-    volumes: [storage:/data/storage]
+    # private：不进仓库的配置（敏感词表），只读
+    volumes: [storage:/data/storage, ./private:/run/numen-private:ro]
 
   worker:
     <<: *app
     image: ${IMAGE_REGISTRY:?missing}/numen-worker:${IMAGE_TAG:?missing}
-    volumes: [storage:/data/storage]
+    volumes: [storage:/data/storage, ./private:/run/numen-private:ro]
 
   # 只接受带回源密钥的请求（EdgeOne 回源时加），直接访问服务器 IP 的一律 403
   caddy:

@@ -20,7 +20,7 @@ import type { ReviewMaterial, Submission } from "./review";
 
 const reviewer = newId();
 const stranger = newId();
-const reviewerActor: Actor = { userId: reviewer, ip: "1.1.1.1" };
+const reviewerActor: Actor = { userId: reviewer, client: { ip: "1.1.1.1", port: null, userAgent: null } };
 
 /** 只认一个词的检查器：出现 flagWord 标记，出现 rejectWord 拒绝 */
 const scanner = (key: string, words: { flag?: string; reject?: string }): ContentScanner => ({
@@ -155,7 +155,7 @@ describe("moderation", () => {
 
     expect(
       await code(
-        ctx.moderation.review.decide({ caseId: first!, approve: true, reason: "" }, { userId: stranger, ip: null }),
+        ctx.moderation.review.decide({ caseId: first!, approve: true, reason: "" }, { userId: stranger, client: null }),
       ),
     ).toBe("identity.forbidden");
     expect(
@@ -246,14 +246,14 @@ describe("moderation", () => {
   it("举报：只能举报别人的、看得见的内容，处理完之前同一人只能举报一次", async () => {
     const owner = newId();
     const target = ctx.note(owner);
-    const alice: Actor = { userId: newId(), ip: null };
+    const alice: Actor = { userId: newId(), client: null };
     const code = (p: Promise<unknown>) => p.then(() => "ok").catch((e: unknown) => (isAppError(e) ? e.code : "other"));
     const { reports } = ctx.moderation;
 
     expect(await code(reports.create({ target, reason: "spam" }, alice))).toBe("ok");
     expect(await code(reports.create({ target, reason: "other" }, alice))).toBe("moderation.report_duplicate");
     expect(await code(reports.create({ target, reason: "nope" }, alice))).toBe("moderation.report_reason");
-    expect(await code(reports.create({ target, reason: "spam" }, { userId: owner, ip: null }))).toBe(
+    expect(await code(reports.create({ target, reason: "spam" }, { userId: owner, client: null }))).toBe(
       "moderation.report_own",
     );
     expect(await code(reports.create({ target: ctx.note(owner, false), reason: "spam" }, alice))).toBe(
@@ -265,7 +265,7 @@ describe("moderation", () => {
     const { reports } = ctx.moderation;
     const a = ctx.note();
     const b = ctx.note();
-    const [u1, u2, u3] = [newId(), newId(), newId()].map((userId): Actor => ({ userId, ip: null }));
+    const [u1, u2, u3] = [newId(), newId(), newId()].map((userId): Actor => ({ userId, client: null }));
     await reports.create({ target: a, reason: "spam", detail: "刷屏" }, u1!);
     await reports.create({ target: a, reason: "spam" }, u2!);
     await reports.create({ target: a, reason: "other" }, u3!);

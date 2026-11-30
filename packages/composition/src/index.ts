@@ -15,7 +15,7 @@ import {
   RedisRateLimiter,
   RedisTtlStore,
 } from "@numen/infra";
-import { createContentDirectory, InProcessEventBus } from "@numen/kernel";
+import { type ClientHeaderNames, createContentDirectory, InProcessEventBus } from "@numen/kernel";
 import { createModeration, moderationOutbox } from "@numen/moderation";
 import { createNotificationModule } from "@numen/notification";
 import { createPublishing } from "@numen/publishing";
@@ -39,6 +39,8 @@ export function createContainer(env: Env = loadEnv()) {
   const store = new RedisTtlStore(redis);
   const rateLimiter = new RedisRateLimiter(redis);
   const bus = new InProcessEventBus<AppEvents>();
+  // 访客的 IP、端口从哪些请求头读：登录日志（identity）和网站接口共用这一份
+  const clientHeaders: ClientHeaderNames = { ip: env.CLIENT_IP_HEADER, port: env.CLIENT_PORT_HEADER };
 
   const notification = createNotificationModule({
     sms: createSmsSender(env),
@@ -46,16 +48,20 @@ export function createContainer(env: Env = loadEnv()) {
     siteName: SITE_NAME,
   });
 
+  // 自动检查（敏感词等）：审核新版本、发表评论、注册用户名共用
+  const scanners = createContentScanners(env);
+
   const identity = createIdentityModule({
     db,
     store,
     rateLimiter,
+    scanners,
     verificationSecret: env.VERIFICATION_CODE_SECRET,
     sendCode: (phone, code, ttl) => notification.sendVerificationCode(phone, code, ttl),
     auth: {
       secret: env.AUTH_SECRET,
       siteUrl: env.SITE_URL,
-      clientIpHeader: env.CLIENT_IP_HEADER,
+      clientHeaders,
       secureCookies: env.SITE_URL.startsWith("https://"),
     },
     sendPasswordResetLink: (email, link, ttl) => notification.sendPasswordResetLink(email, link, ttl),
@@ -67,8 +73,6 @@ export function createContainer(env: Env = loadEnv()) {
 
   const storage = createObjectStorage(env);
   const catalog = createCatalogModule({ db, kinds: RESOURCE_KINDS, store, storage, licenses: LICENSES });
-  // 自动检查（敏感词等）：审核新版本和发表评论共用
-  const scanners = createContentScanners(env);
 
   // 站上的各种内容登记在这里，下架、举报、评论、封禁后隐藏都经由它，不直接认识拥有内容的模块
   const contents = createContentDirectory();
@@ -111,6 +115,7 @@ export function createContainer(env: Env = loadEnv()) {
 
   return {
     env,
+    clientHeaders,
     database,
     redis,
     relay,

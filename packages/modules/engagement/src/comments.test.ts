@@ -18,7 +18,7 @@ import { engagementMigrations } from "./migrations";
 
 const moderator = newId();
 const banned = newId();
-const act = (userId: string): Actor => ({ userId, ip: null });
+const act = (userId: string): Actor => ({ userId, client: null });
 
 /** 出现「外挂」就拒绝的检查器 */
 const scanner: ContentScanner = {

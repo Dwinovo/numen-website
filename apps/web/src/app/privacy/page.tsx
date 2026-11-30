@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { QQ_GROUP } from "@/components/site/links";
+import { CONTACT_EMAIL, QQ_GROUP } from "@/components/site/links";
 
 export const metadata: Metadata = { title: "隐私政策 · 言出法随" };
 
@@ -94,7 +94,8 @@ export default function PrivacyPage() {
 
       <h2>八、联系我们</h2>
       <p>
-        运营者：北流市炬行软件开发工作室（个体工商户），经营者伍万圣。联系方式：QQ 群 {QQ_GROUP}。 另见
+        运营者：北流市炬行软件开发工作室（个体工商户），经营者伍万圣。联系邮箱：
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>；也可以在 QQ 群 {QQ_GROUP} 联系管理员。 另见
         <Link href="/terms">用户协议</Link>和<Link href="/guidelines">社区规范</Link>。
       </p>
     </LegalPage>

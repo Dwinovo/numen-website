@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { container } from "@/server/container";
-import { clientIp, errorResponse } from "@/server/http";
+import { errorResponse, requestClient } from "@/server/http";
 
 /**
  * 下载某个公开版本的压缩包。经过这里是为了计数（同一访客一天只算一次），
@@ -11,7 +11,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ vers
   try {
     const { versionId } = await params;
     // 只存 IP 的摘要，24 小时后过期
-    const fingerprint = createHash("sha256").update(clientIp(request)).digest("hex").slice(0, 24);
+    const fingerprint = createHash("sha256")
+      .update(requestClient(request).ip ?? "unknown")
+      .digest("hex")
+      .slice(0, 24);
     const target = await container().catalog.download(versionId, fingerprint);
     if (!target) return NextResponse.json({ error: { code: "not_found", message: "没有这个版本" } }, { status: 404 });
     if (target.type === "redirect") return NextResponse.redirect(target.url, 302);

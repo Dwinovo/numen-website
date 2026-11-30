@@ -14,7 +14,7 @@ async function setup() {
   await client.exec(`
     create schema demo;
     create table demo.outbox (
-      id uuid primary key, type text not null, payload jsonb not null, actor_id uuid, actor_ip text,
+      id uuid primary key, type text not null, payload jsonb not null, actor_id uuid, actor_client jsonb,
       occurred_at timestamptz not null, attempts integer not null default 0,
       next_attempt_at timestamptz not null default now(), last_error text
     );`);
@@ -40,14 +40,15 @@ describe("outbox", () => {
       }
     });
 
-    const actor = { userId: null, ip: "10.0.0.1" };
+    const client = { ip: "10.0.0.1", port: 52011, userAgent: "Mozilla/5.0" };
+    const actor = { userId: null, client };
     await appendEvents(db, table, [
       createEvent("demo.b", { n: 1 }, SYSTEM_ACTOR, new Date(clock.now().getTime() - 1000)),
       createEvent("demo.a", { n: 2 }, actor, clock.now()),
     ]);
 
     expect(await relay.drain()).toBe(2);
-    expect(received.map((e) => [e.payload, e.actor.ip])).toEqual([[{ n: 2 }, "10.0.0.1"]]);
+    expect(received.map((e) => [e.payload, e.actor.client])).toEqual([[{ n: 2 }, client]]);
     const [failed] = await db.select().from(table);
     expect([failed?.type, failed?.attempts, failed?.lastError]).toEqual([
       "demo.b",

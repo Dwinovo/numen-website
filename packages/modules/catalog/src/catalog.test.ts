@@ -39,7 +39,7 @@ async function setup() {
 }
 
 const author = newId();
-const actor: Actor = { userId: author, ip: "1.2.3.4" };
+const actor: Actor = { userId: author, client: { ip: "1.2.3.4", port: null, userAgent: null } };
 
 function skill(overrides: Partial<SubmitVersionInput> = {}): SubmitVersionInput {
   return {

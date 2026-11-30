@@ -1,0 +1,1 @@
+ALTER TABLE "engagement"."outbox" DROP COLUMN "actor_ip";

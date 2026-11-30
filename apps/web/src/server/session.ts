@@ -23,5 +23,5 @@ export async function requireViewer(next: string): Promise<Viewer> {
   return viewer;
 }
 
-/** 页面里读数据时的操作人；页面不改数据，不记 IP */
-export const readerActor = (viewer: Viewer): Actor => ({ userId: viewer.userId, ip: null });
+/** 页面里读数据时的操作人；页面不改数据，不记客户端 */
+export const readerActor = (viewer: Viewer): Actor => ({ userId: viewer.userId, client: null });

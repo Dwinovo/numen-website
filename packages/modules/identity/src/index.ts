@@ -4,7 +4,7 @@
  */
 
 import type { Db } from "@numen/db-kit";
-import type { RateLimiter, TtlStore } from "@numen/kernel";
+import type { ClientHeaderNames, ContentScanner, RateLimiter, TtlStore } from "@numen/kernel";
 import { createAccounts } from "./accounts";
 import { createAuth, type EmailLink } from "./auth";
 import { createPhoneVerification, type VerificationCodeSender } from "./phone-verification";
@@ -29,13 +29,15 @@ export interface IdentityDeps {
   db: Db;
   store: TtlStore;
   rateLimiter: RateLimiter;
+  /** 用户名等公开资料要过的自动检查（敏感词等） */
+  scanners: readonly ContentScanner[];
   /** 验证码摘要密钥 */
   verificationSecret: string;
   sendCode: VerificationCodeSender;
   auth: {
     secret: string;
     siteUrl: string;
-    clientIpHeader: string;
+    clientHeaders: ClientHeaderNames;
     secureCookies: boolean;
   };
   sendPasswordResetLink: (email: string, link: EmailLink, ttlMinutes: number) => Promise<void>;
@@ -65,6 +67,7 @@ export function createIdentityModule(deps: IdentityDeps) {
     phoneVerification,
     authorization,
     rateLimiter: deps.rateLimiter,
+    scanners: deps.scanners,
     defaultRoleKey: deps.defaultRoleKey,
   });
 

@@ -1,5 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { AppError, type RateLimiter, type RateLimitRule, type TtlStore } from "@numen/kernel";
+import { AppError, type ClientInfo, type RateLimiter, type RateLimitRule, type TtlStore } from "@numen/kernel";
 import { normalizePhone } from "./phone";
 
 /** 验证码用在哪：不同用途的验证码互不通用。 */
@@ -54,9 +54,9 @@ export function createPhoneVerification(deps: PhoneVerificationDeps) {
   }
 
   return {
-    async sendCode(phoneInput: string, purpose: VerificationPurpose, context: { ip: string }): Promise<SendCodeResult> {
+    async sendCode(phoneInput: string, purpose: VerificationPurpose, client: ClientInfo): Promise<SendCodeResult> {
       const phone = normalizePhone(phoneInput);
-      await limit(`identity:sms-ip:${context.ip}`, IP_RULE);
+      await limit(`identity:sms-ip:${client.ip ?? "unknown"}`, IP_RULE);
       for (const rule of PHONE_RULES) await limit(`identity:sms-phone:${rule.name}:${phone}`, rule);
 
       const code = generate();

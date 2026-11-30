@@ -1,3 +1,4 @@
+export * from "./client";
 export * from "./clock";
 export * from "./content";
 export * from "./errors";

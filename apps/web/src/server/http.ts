@@ -1,6 +1,6 @@
 import "server-only";
 import type { Viewer } from "@numen/identity";
-import { type Actor, AppError, type ErrorKind, isAppError } from "@numen/kernel";
+import { type Actor, AppError, type ClientInfo, clientFromHeaders, type ErrorKind, isAppError } from "@numen/kernel";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { container } from "./container";
@@ -38,12 +38,11 @@ export function errorResponse(error: unknown): NextResponse {
 }
 
 /**
- * 客户端真实 IP。只在请求经过我们自己的代理（EdgeOne → Caddy）时才可信，
- * 读哪个请求头由 CLIENT_IP_HEADER 配置，默认取 X-Forwarded-For 的第一个地址。
+ * 发起请求的客户端（IP、源端口、浏览器标识）。只在请求经过我们自己的代理（EdgeOne → Caddy）时才可信，
+ * 读哪些请求头由 CLIENT_IP_HEADER、CLIENT_PORT_HEADER 配置。
  */
-export function clientIp(request: Request): string {
-  const value = request.headers.get(container().env.CLIENT_IP_HEADER);
-  return value?.split(",")[0]?.trim() || "unknown";
+export function requestClient(request: Request): ClientInfo {
+  return clientFromHeaders(request.headers, container().clientHeaders);
 }
 
 /**
@@ -70,7 +69,7 @@ export function mutation<P = Record<string, never>>(
       assertSameOrigin(request);
       const viewer = await container().identity.accounts.viewer(request.headers);
       if (!viewer) throw new AppError("unauthorized", "request.unauthorized", "请先登录");
-      const actor: Actor = { userId: viewer.userId, ip: clientIp(request) };
+      const actor: Actor = { userId: viewer.userId, client: requestClient(request) };
       const result = await handler({ request, params: await params, viewer, actor });
       return NextResponse.json(result ?? { ok: true }, { headers: { "Cache-Control": "private, no-store" } });
     } catch (error) {

@@ -4,6 +4,8 @@ export const CURSEFORGE_URL = "https://www.curseforge.com/projects/1581109";
 export const GITHUB_URL = "https://github.com/Dwinovo/minecraft-numen";
 export const DISCORD_URL = "https://discord.gg/FpDCV327vX";
 export const QQ_GROUP = "1121662678";
+/** 站务联系和投诉举报的邮箱，协议、隐私政策、社区规范共用；以后换成本站域名的邮箱只改这里 */
+export const CONTACT_EMAIL = "2328703107@qq.com";
 
 /** ICP 备案号，页脚悬挂并链接到工信部备案系统（管局要求） */
 export const ICP_NUMBER = "桂ICP备2026028036号-1";

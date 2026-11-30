@@ -87,7 +87,7 @@ describe("publishing", () => {
     });
     return { publishing, submitted, submittedBy, storage };
   }
-  const author: Actor = { userId: "a1", ip: null };
+  const author: Actor = { userId: "a1", client: null };
   const common = { authorId: "a1", license: "CC-BY-4.0", tags: [], version: "1.0.0", input: {} };
 
   it("技能：打包存进对象存储，按审核策略决定是否直接公开", async () => {
@@ -150,7 +150,9 @@ describe("publishing", () => {
     });
     const code = (p: Promise<unknown>) => p.then(() => "ok").catch((e: unknown) => (isAppError(e) ? e.code : "other"));
     expect(await code(publishing.publishPackage(persona("someone-else"), author))).toBe("publishing.not_author");
-    expect(await code(publishing.publishPackage(persona("b2"), { userId: "b2", ip: null }))).toBe("identity.forbidden");
+    expect(await code(publishing.publishPackage(persona("b2"), { userId: "b2", client: null }))).toBe(
+      "identity.forbidden",
+    );
     expect(await code(publishing.publishPackage(persona("official"), SYSTEM_ACTOR))).toBe("ok");
     expect(submitted.map((s) => s.authorId)).toEqual(["official"]);
   });

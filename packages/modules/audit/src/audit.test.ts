@@ -20,14 +20,15 @@ describe("audit", () => {
       },
     });
     const resourceId = newId();
-    const ban = createEvent("identity.user_banned", { userId: newId() }, { userId: admin, ip: "10.0.0.1" });
+    const client = { ip: "10.0.0.1", port: 52011, userAgent: "Mozilla/5.0" };
+    const ban = createEvent("identity.user_banned", { userId: newId() }, { userId: admin, client });
     await audit.record(ban);
     await audit.record(ban);
-    await audit.record(createEvent("moderation.resource_taken_down", { resourceId }, { userId: admin, ip: null }));
+    await audit.record(createEvent("moderation.resource_taken_down", { resourceId }, { userId: admin, client: null }));
     await audit.record(createEvent("catalog.version_submitted", { resourceId }, SYSTEM_ACTOR));
 
     const types = async (q: Parameters<typeof audit.query>[0]) =>
-      (await audit.query(q, { userId: admin, ip: null })).items.map((e) => e.type);
+      (await audit.query(q, { userId: admin, client: null })).items.map((e) => e.type);
     expect(await types({})).toHaveLength(3);
     expect(await types({ type: "identity" })).toEqual(["identity.user_banned"]);
     expect(await types({ type: "moderation.resource_taken_down" })).toEqual(["moderation.resource_taken_down"]);
@@ -36,8 +37,16 @@ describe("audit", () => {
       "moderation.resource_taken_down",
     ]);
     expect(await types({ actorId: admin })).toHaveLength(2);
+    const [fromIp, ...others] = (await audit.query({ ip: "10.0.0.1" }, SYSTEM_ACTOR)).items;
+    expect(others).toEqual([]);
+    expect(fromIp).toMatchObject({
+      type: "identity.user_banned",
+      ip: "10.0.0.1",
+      port: 52011,
+      userAgent: "Mozilla/5.0",
+    });
 
-    const denied = await audit.query({}, { userId: newId(), ip: null }).catch((e: unknown) => e);
+    const denied = await audit.query({}, { userId: newId(), client: null }).catch((e: unknown) => e);
     expect(denied).toBeInstanceOf(AppError);
   });
 });
