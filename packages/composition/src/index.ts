@@ -22,7 +22,15 @@ import { type ClientHeaderNames, createContentDirectory, InProcessEventBus } fro
 import { createModeration, moderationOutbox } from "@numen/moderation";
 import { createNotificationModule } from "@numen/notification";
 import { createPublishing } from "@numen/publishing";
-import { COMMENTABLE, CONTENT_TYPES, LICENSES, REPORT_REASONS, RESOURCE_KINDS } from "./content";
+import {
+  COMMENTABLE,
+  CONTENT_TYPES,
+  LICENSES,
+  LIKE_REACTION,
+  REACTIONS,
+  REPORT_REASONS,
+  RESOURCE_KINDS,
+} from "./content";
 import type { AppEvents } from "./events";
 import { DEFAULT_ROLE_KEY } from "./roles";
 import { wireEvents } from "./wiring";
@@ -76,13 +84,28 @@ export function createContainer(env: Env = loadEnv()) {
   const authz = identity.authorization;
 
   const storage = createObjectStorage(env);
-  const catalog = createCatalogModule({ db, kinds: RESOURCE_KINDS, store, storage, licenses: LICENSES });
+  const catalog = createCatalogModule({
+    db,
+    kinds: RESOURCE_KINDS,
+    store,
+    storage,
+    licenses: LICENSES,
+    likeReaction: LIKE_REACTION,
+  });
 
   // 站上的各种内容登记在这里，下架、举报、评论、封禁后隐藏都经由它，不直接认识拥有内容的模块
   const contents = createContentDirectory();
   contents.register(CONTENT_TYPES.resource, catalog.content);
 
-  const engagement = createEngagement({ db, authz, contents, commentable: COMMENTABLE, scanners, rateLimiter });
+  const engagement = createEngagement({
+    db,
+    authz,
+    contents,
+    commentable: COMMENTABLE,
+    reactionKinds: REACTIONS,
+    scanners,
+    rateLimiter,
+  });
   contents.register(CONTENT_TYPES.comment, engagement.comments.content);
 
   const moderation = createModeration({
@@ -107,7 +130,7 @@ export function createContainer(env: Env = loadEnv()) {
 
   const audit = createAudit({ db, authz });
 
-  wireEvents(bus, { catalog, moderation, audit, contents });
+  wireEvents(bus, { catalog, moderation, engagement, audit, contents });
 
   /** 发件箱分发器，由 worker 进程运行；网站进程只写事件不分发 */
   const relay = createOutboxRelay({

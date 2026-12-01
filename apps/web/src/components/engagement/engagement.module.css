@@ -148,3 +148,31 @@
 .reasons input {
   accent-color: var(--accent);
 }
+
+/* 点赞、收藏 */
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reactions :global(.btn) {
+  flex: 1 1 0;
+  gap: 8px;
+}
+
+.reactionActive {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.reactionCount {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.reactionError {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 13px;
+}

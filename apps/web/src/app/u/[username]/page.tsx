@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { OfficialBadge } from "@/components/catalog/OfficialBadge";
 import { ResourceList } from "@/components/catalog/ResourceList";
-import { listResources, listTags } from "@/server/catalog";
+import { favoritesOf, listResources, listTags } from "@/server/catalog";
 import { container } from "@/server/container";
 import { allKinds, kindByKey } from "@/server/kinds";
 import styles from "./profile.module.css";
@@ -38,8 +38,9 @@ export default async function ProfilePage({ params }: Props) {
   if (!profile) notFound();
 
   const joined = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" }).format(profile.joinedAt);
-  const [published, tags] = await Promise.all([
+  const [published, favorites, tags] = await Promise.all([
     listResources({ authorId: profile.userId, pageSize: MAX_SHOWN }),
+    favoritesOf(profile.userId, MAX_SHOWN),
     listTags(),
   ]);
   const tagLabels = new Map(tags.map((t) => [t.key, t.label]));
@@ -89,6 +90,20 @@ export default async function ProfilePage({ params }: Props) {
             共 {published.total} 个，这里只列出最近更新的 {published.items.length} 个。
           </p>
         )}
+        <section className={styles.section}>
+          <h2>
+            收藏
+            {favorites.items.length > 0 && <span className={styles.count}>{favorites.items.length}</span>}
+          </h2>
+          {favorites.items.length === 0 ? (
+            <p className={styles.empty}>还没有收藏。</p>
+          ) : (
+            <div className={styles.cards}>
+              <ResourceList kindOf={kindByKey} cards={favorites.items} tagLabels={tagLabels} now={now} />
+            </div>
+          )}
+          {favorites.more && <p className={styles.more}>这里只列出最近收藏的 {favorites.items.length} 个。</p>}
+        </section>
       </div>
     </main>
   );

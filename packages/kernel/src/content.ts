@@ -21,7 +21,7 @@ export interface ContentInfo {
   parent: ContentRef | null;
 }
 
-/** 拥有某种内容的模块实现它。三个方法都要幂等（事件会重投） */
+/** 拥有某种内容的模块实现它。方法都要幂等（事件会重投） */
 export interface ContentProvider {
   /** 不存在返回 null */
   info(id: string): Promise<ContentInfo | null>;
@@ -29,6 +29,11 @@ export interface ContentProvider {
   setTakenDown(id: string, takenDown: boolean): Promise<void>;
   /** 作者被封禁时隐藏他的这类内容，解封后恢复 */
   setAuthorHidden(authorId: string, hidden: boolean): Promise<void>;
+  /**
+   * 某种互动（点赞、收藏……）的数量变了，传来的是当前总数。需要按它排序或展示的内容才实现，
+   * 存哪些种类由内容自己决定，不存的忽略即可
+   */
+  setReactionCount?(id: string, kind: string, count: number): Promise<void>;
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { Audit } from "@numen/audit";
 import type { Catalog } from "@numen/catalog";
+import type { Engagement } from "@numen/engagement";
 import type { ContentDirectory, EventBus } from "@numen/kernel";
 import type { Moderation } from "@numen/moderation";
 import type { AppEvents } from "./events";
@@ -11,7 +12,7 @@ import type { AppEvents } from "./events";
  */
 export function wireEvents(
   bus: EventBus<AppEvents>,
-  m: { catalog: Catalog; moderation: Moderation; audit: Audit; contents: ContentDirectory },
+  m: { catalog: Catalog; moderation: Moderation; engagement: Engagement; audit: Audit; contents: ContentDirectory },
 ) {
   const { review } = m.moderation;
 
@@ -42,6 +43,14 @@ export function wireEvents(
   bus.subscribe("identity.user_unbanned", ({ payload }) =>
     m.contents.forAll((provider) => provider.setAuthorHidden(payload.userId, false)),
   );
+
+  // 点赞、收藏的数量变了：现数一遍交给拥有内容的模块（需要的才存，比如资源按点赞数排序）。
+  // 不用事件里的增减量，重投或乱序都会收敛到正确的数
+  bus.subscribe("engagement.reaction_changed", async ({ payload: { target, kind } }) => {
+    const provider = m.contents.provider(target.type);
+    if (!provider.setReactionCount) return;
+    await provider.setReactionCount(target.id, kind, await m.engagement.reactions.count(target, kind));
+  });
 
   // 所有事件都进操作日志
   bus.subscribeAll((event) => m.audit.record(event));

@@ -6,6 +6,7 @@ import {
   skillKind,
   type TagDefinition,
 } from "@numen/catalog";
+import type { ReactionKind } from "@numen/engagement";
 import type { ReportReason } from "@numen/moderation";
 
 /**
@@ -66,6 +67,23 @@ export const CONTENT_LABELS: Readonly<Record<string, string>> = {
 
 /** 可以评论的内容 */
 export const COMMENTABLE: readonly string[] = [CONTENT_TYPES.resource];
+
+/**
+ * 互动的种类：键存进数据库，label 是按钮上的字，targets 是能对哪些内容做。
+ * 加一种（比如给评论点赞）只改这里。
+ */
+export const REACTIONS = {
+  like: { label: "点赞", targets: [CONTENT_TYPES.resource] },
+  favorite: { label: "收藏", targets: [CONTENT_TYPES.resource] },
+} as const satisfies Record<string, ReactionKind>;
+
+export type ReactionKey = keyof typeof REACTIONS;
+
+/** 算「点赞」的那种互动：资源存它的数量，用于「点赞最多」排序 */
+export const LIKE_REACTION: ReactionKey = "like";
+
+/** 个人主页上「收藏」列出的那种互动 */
+export const FAVORITE_REACTION: ReactionKey = "favorite";
 
 /** 举报原因的选项，顺序就是页面上的顺序 */
 export const REPORT_REASONS: readonly ReportReason[] = [

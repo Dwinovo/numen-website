@@ -1,5 +1,5 @@
 import type { ResourceKind, VersionSummary } from "@numen/catalog";
-import { CONTENT_TYPES, LICENSES, REPORT_REASONS } from "@numen/composition/content";
+import { CONTENT_TYPES, LICENSES, REACTIONS, REPORT_REASONS } from "@numen/composition/content";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +13,7 @@ import { formatBytes, formatCount, formatDate, iconOf } from "@/components/catal
 import { Markdown } from "@/components/catalog/Markdown";
 import { OfficialBadge } from "@/components/catalog/OfficialBadge";
 import { Comments } from "@/components/engagement/Comments";
+import { Reactions } from "@/components/engagement/Reactions";
 import { ReportButton } from "@/components/engagement/ReportButton";
 import { type Detail, findResource, listTags } from "@/server/catalog";
 import { kindBySegment } from "@/server/kinds";
@@ -143,6 +144,7 @@ export default async function ResourceDetailPage({ params }: Props) {
 
           <aside className={`side ${styles.layoutSide}`}>
             <GetPanel kind={kind} detail={detail} latest={latest} />
+            <Reactions target={asContent} buttons={reactionButtons(asContent.type)} />
             <section className="panel">
               <h2 className={styles.panelTitle}>信息</h2>
               <dl className="stat-list">
@@ -280,4 +282,11 @@ function Versions({ versions }: { versions: readonly VersionSummary[] }) {
       ))}
     </ol>
   );
+}
+
+/** 这种内容能做的互动（点赞、收藏），按钮文字来自配置 */
+function reactionButtons(contentType: string) {
+  return Object.entries(REACTIONS)
+    .filter(([, r]) => (r.targets as readonly string[]).includes(contentType))
+    .map(([kind, r]) => ({ kind, label: r.label, activeLabel: `已${r.label}` }));
 }

@@ -48,6 +48,8 @@ export interface CatalogDeps {
   store: TtlStore;
   storage: ObjectStorage;
   licenses: readonly License[];
+  /** 哪种互动算「点赞」：它的数量存进 likeCount，用于「点赞最多」排序和卡片展示。由组装入口配置 */
+  likeReaction: string;
   clock?: Clock;
 }
 
@@ -557,7 +559,25 @@ export function createCatalog(deps: CatalogDeps) {
       async setAuthorHidden(authorId: string, hidden: boolean): Promise<void> {
         await db.update(resource).set({ authorHidden: hidden }).where(eq(resource.authorId, authorId));
       },
+
+      /** 资源只存点赞数（列表按它排「点赞最多」）；收藏数等其他互动由 engagement 自己数 */
+      async setReactionCount(resourceId: string, kind: string, value: number): Promise<void> {
+        if (kind !== deps.likeReaction || !isId(resourceId)) return;
+        await db.update(resource).set({ likeCount: value }).where(eq(resource.id, resourceId));
+      },
     } satisfies ContentProvider,
+
+    /** 按 ID 取公开的资源卡片（收藏夹等），不公开的不返回 */
+    async cardsByIds(ids: readonly string[]): Promise<Map<string, ResourceCard>> {
+      const valid = [...new Set(ids)].filter(isId);
+      if (valid.length === 0) return new Map();
+      const rows = await db
+        .select(cardColumns)
+        .from(resource)
+        .innerJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
+        .where(listed(inArray(resource.id, valid)));
+      return new Map((await toCards(rows)).map((c) => [c.id, c]));
+    },
 
     async list(query: ListQuery): Promise<Page<ResourceCard>> {
       const { page, pageSize, offset } = pageOf(query, 24);

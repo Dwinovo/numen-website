@@ -3,7 +3,7 @@
  * 评论挂在哪条内容下用「类型 + ID」指代，不建跨模块外键。
  */
 import { createdAt, outboxTable, updatedAt } from "@numen/db-kit";
-import { type AnyPgColumn, boolean, index, pgSchema, text, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, boolean, index, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const engagement = pgSchema("engagement");
 
@@ -30,6 +30,26 @@ export const comment = engagement.table(
     index("comment_target_idx").on(t.targetType, t.targetId, t.createdAt),
     index("comment_parent_idx").on(t.parentId),
     index("comment_author_idx").on(t.authorId),
+  ],
+);
+
+/**
+ * 互动（点赞、收藏……）：某人对某条内容做了某种操作。种类由组装入口配置，这里只存字符串。
+ * 同一人对同一内容同一种互动只有一行，取消就删掉。
+ */
+export const reaction = engagement.table(
+  "reaction",
+  {
+    kind: text("kind").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.kind, t.targetType, t.targetId, t.userId] }),
+    // 某人的收藏夹，最近的在前
+    index("reaction_user_idx").on(t.userId, t.kind, t.createdAt),
   ],
 );
 

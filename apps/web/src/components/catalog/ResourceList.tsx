@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Card } from "@/server/catalog";
 import styles from "./catalog.module.css";
 import { formatCount, formatDate, formatRelative, iconOf, resourceHref } from "./format";
-import { ClockIcon, DownloadIcon } from "./icons";
+import { ClockIcon, DownloadIcon, HeartIcon } from "./icons";
 import { OfficialBadge } from "./OfficialBadge";
 
 type Props = {
@@ -75,6 +75,13 @@ function ResourceRow({
             <DownloadIcon />
             <b>{formatCount(card.downloadCount)}</b>
             <span className="vh">次下载</span>
+          </span>
+        )}
+        {card.likeCount > 0 && (
+          <span title={`${card.likeCount} 个赞`}>
+            <HeartIcon />
+            <b>{formatCount(card.likeCount)}</b>
+            <span className="vh">个赞</span>
           </span>
         )}
         <span title={`更新于 ${formatDate(card.lastReleasedAt)}`}>

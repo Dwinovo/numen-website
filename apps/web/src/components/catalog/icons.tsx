@@ -22,6 +22,12 @@ export const DownloadIcon = () => (
   </svg>
 );
 
+export const HeartIcon = () => (
+  <svg {...stroke} aria-hidden="true">
+    <path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3c0 3.9-5.5 7.2-5.5 7.2Z" />
+  </svg>
+);
+
 export const ClockIcon = () => (
   <svg {...stroke} aria-hidden="true">
     <circle cx="8" cy="8" r="6" />

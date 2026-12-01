@@ -26,6 +26,7 @@ async function setup() {
     store: new MemoryTtlStore(clock),
     storage,
     licenses: [{ key: "MIT", label: "MIT" }],
+    likeReaction: "like",
     clock,
   });
   await catalog.syncTags([
@@ -81,6 +82,25 @@ describe("catalog", () => {
     const detail = await ctx.catalog.find("skill", author, "mining");
     expect(detail?.readme).toContain("# 挖矿");
     expect(detail?.files).toEqual([{ path: "SKILL.md", size: 5 }]);
+  });
+
+  it("点赞数只认配置的那种互动，按它排序；按 ID 取卡片只给公开的", async () => {
+    const { resourceId: mining } = await ctx.submit(skill());
+    const { resourceId: house } = await ctx.submit(
+      skill({ meta: { name: "house", title: "盖房", summary: "盖房子" } }),
+    );
+    const { resourceId: draft } = await ctx.submit(
+      skill({ meta: { name: "draft", title: "草稿", summary: "没公开" }, publish: false }),
+    );
+    await ctx.catalog.content.setReactionCount(house, "like", 3);
+    await ctx.catalog.content.setReactionCount(mining, "favorite", 9); // 收藏数资源不存
+    const page = await ctx.catalog.list({ sort: "likes" });
+    expect(page.items.map((i) => [i.name, i.likeCount])).toEqual([
+      ["house", 3],
+      ["mining", 0],
+    ]);
+    const cards = await ctx.catalog.cardsByIds([mining, draft, "not-an-id"]);
+    expect([...cards.keys()]).toEqual([mining]);
   });
 
   it("多个标签取交集", async () => {
