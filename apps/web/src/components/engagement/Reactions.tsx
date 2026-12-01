@@ -2,7 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { postJson } from "@/lib/api";
-import { onAuthChanged } from "@/lib/auth-events";
+import { onViewerChanged } from "@/lib/viewer-events";
 import styles from "./engagement.module.css";
 
 interface ReactionButton {
@@ -38,7 +38,7 @@ export function Reactions({ target, buttons }: { target: { type: string; id: str
         .then((s) => alive && s && setState(s))
         .catch(() => {});
     load();
-    const off = onAuthChanged(load);
+    const off = onViewerChanged(load);
     return () => {
       alive = false;
       off();

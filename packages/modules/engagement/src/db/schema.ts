@@ -17,8 +17,10 @@ export const comment = engagement.table(
     targetType: text("target_type").notNull(),
     targetId: uuid("target_id").notNull(),
     authorId: uuid("author_id").notNull(),
-    /** 回复哪条评论；只有一层回复，回复的回复也挂在顶层评论下 */
+    /** 属于哪条顶层评论。只有两层：回复的回复也挂在顶层评论下 */
     parentId: uuid("parent_id").references((): AnyPgColumn => comment.id, { onDelete: "cascade" }),
+    /** 直接回复的是哪条评论（顶层评论或它下面的某条回复），用来显示「回复 @谁」和通知被回复的人 */
+    replyToId: uuid("reply_to_id").references((): AnyPgColumn => comment.id, { onDelete: "set null" }),
     body: text("body").notNull(),
     status: text("status", { enum: commentStatus }).notNull().default("visible"),
     /** 作者被封禁时为 true，解封后恢复；和 status 分开存 */

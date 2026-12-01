@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePhoneCode } from "@/components/auth/usePhoneCode";
 import { useSubmit } from "@/components/auth/useSubmit";
 import { postJson } from "@/lib/api";
-import { notifyAuthChanged } from "@/lib/auth-events";
+import { notifyViewerChanged } from "@/lib/viewer-events";
 import styles from "./settings.module.css";
 
 /** 保存成功后在按钮旁边短暂显示「已保存」 */
@@ -42,7 +42,7 @@ export function ProfileForm(props: { displayName: string; bio: string; limits: {
     () => postJson("/api/identity/me/profile", form),
     () => {
       flash();
-      notifyAuthChanged(); // 页头的显示名跟着变
+      notifyViewerChanged(); // 页头的显示名跟着变
       router.refresh();
     },
   );

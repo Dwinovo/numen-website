@@ -25,7 +25,8 @@
 }
 
 .list,
-.replies {
+.replies,
+.replyList {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -38,11 +39,45 @@
   gap: 12px;
 }
 
+/* 回复缩进在顶层评论下面，和抖音一样不画竖线 */
 .replies {
-  gap: 12px;
+  gap: 10px;
   margin-left: 20px;
-  padding-left: 16px;
-  border-left: 2px solid var(--line);
+}
+
+.replyList {
+  gap: 12px;
+}
+
+/* 「展开 N 条回复」：前面一道短横线 */
+.expand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.expand::before {
+  content: "";
+  width: 20px;
+  height: 1px;
+  background: currentColor;
+}
+
+.expand:hover {
+  color: var(--fg);
+}
+
+.replyArrow {
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .item {

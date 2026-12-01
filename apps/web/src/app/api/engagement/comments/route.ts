@@ -26,9 +26,12 @@ export async function GET(request: Request) {
       ? await identity.authorization.can(viewer.userId, engagementPermissions.commentModerate.key)
       : false;
     const all = result.items.flatMap((t) => [t, ...t.replies]);
-    const authors = await identity.accounts.authorsByIds(all.map((c) => c.authorId));
+    const authors = await identity.accounts.authorsByIds(
+      all.flatMap((c) => (c.replyToAuthorId ? [c.authorId, c.replyToAuthorId] : [c.authorId])),
+    );
     const present = (c: CommentView) => {
       const author = authors.get(c.authorId);
+      const replyTo = c.replyToAuthorId ? authors.get(c.replyToAuthorId) : undefined;
       return {
         id: c.id,
         // 评论自己在举报等流程里的引用
@@ -40,6 +43,7 @@ export async function GET(request: Request) {
           ? { username: author.username, displayName: author.displayName, official: author.official }
           : null,
         mine: viewer?.userId === c.authorId,
+        replyTo: replyTo ? { username: replyTo.username, displayName: replyTo.displayName } : null,
       };
     };
     return NextResponse.json(
@@ -57,9 +61,9 @@ export async function GET(request: Request) {
   }
 }
 
-const body = z.object({ target, body: z.string().max(4000), parentId: z.string().max(64).optional() });
+const body = z.object({ target, body: z.string().max(4000), replyToId: z.string().max(64).optional() });
 
-/** 发表评论或回复 */
+/** 发表评论，或回复 replyToId 那条评论 */
 export const POST = mutation(async ({ request, actor }) => {
   const input = body.parse(await request.json());
   const created = await container().engagement.comments.create(input, actor);

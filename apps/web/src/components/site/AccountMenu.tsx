@@ -3,13 +3,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { onAuthChanged } from "@/lib/auth-events";
+import { onViewerChanged } from "@/lib/viewer-events";
 
 interface ViewerSummary {
   username: string;
   displayName: string;
   /** 能进管理后台 */
   admin: boolean;
+  /** 未读通知数 */
+  unread: number;
 }
 
 /**
@@ -30,7 +32,7 @@ export function AccountMenu() {
         .then((d: { viewer: ViewerSummary | null }) => alive && setViewer(d.viewer))
         .catch(() => alive && setViewer(null));
     load();
-    const off = onAuthChanged(load);
+    const off = onViewerChanged(load);
     return () => {
       alive = false;
       off();
@@ -70,8 +72,19 @@ export function AccountMenu() {
     <details className="account-menu" ref={menuRef}>
       <summary className="btn btn-ghost btn-sm">
         <span className="account-name">{viewer.displayName}</span>
+        {viewer.unread > 0 && (
+          <span className="unread-badge" title={`${viewer.unread} 条未读通知`}>
+            {viewer.unread > 99 ? "99+" : viewer.unread}
+          </span>
+        )}
       </summary>
       <ul>
+        <li>
+          <Link href="/notifications">
+            通知
+            {viewer.unread > 0 && <span className="unread-count">{viewer.unread}</span>}
+          </Link>
+        </li>
         <li>
           <Link href={`/u/${encodeURIComponent(viewer.username)}`}>我的主页</Link>
         </li>

@@ -41,6 +41,8 @@ export interface CommentView {
   removed: boolean;
   body: string;
   createdAt: Date;
+  /** 回复的是同一楼里的另一条回复时，那条回复的作者（显示成「A ▸ B」）；直接回复顶层评论或本身是顶层评论时为 null */
+  replyToAuthorId: string | null;
 }
 
 export interface CommentThread extends CommentView {
@@ -57,7 +59,7 @@ type Event = { [K in keyof EngagementEvents]: { type: K; payload: EngagementEven
 
 const notFound = () => new AppError("not_found", "engagement.comment_not_found", "评论不存在");
 
-/** 评论：挂在任意一种可评论的内容下，只有一层回复 */
+/** 评论：挂在任意一种可评论的内容下，只有两层：顶层评论和它下面的回复（回复的回复也在这一层，记着回复的是谁） */
 export function createComments(deps: CommentsDeps) {
   const { db } = deps;
   const clock = deps.clock ?? systemClock;
@@ -73,9 +75,16 @@ export function createComments(deps: CommentsDeps) {
   const shown = and(eq(comment.status, "visible"), eq(comment.authorHidden, false));
   const onTarget = (target: ContentRef) => and(eq(comment.targetType, target.type), eq(comment.targetId, target.id));
 
-  const view = (c: typeof comment.$inferSelect): CommentView => {
+  const view = (c: typeof comment.$inferSelect, replyToAuthorId: string | null = null): CommentView => {
     const removed = c.status !== "visible" || c.authorHidden;
-    return { id: c.id, authorId: c.authorId, removed, body: removed ? "" : c.body, createdAt: c.createdAt };
+    return {
+      id: c.id,
+      authorId: c.authorId,
+      removed,
+      body: removed ? "" : c.body,
+      createdAt: c.createdAt,
+      replyToAuthorId,
+    };
   };
 
   async function assertTarget(target: ContentRef) {
@@ -121,9 +130,9 @@ export function createComments(deps: CommentsDeps) {
     /** 评论作为站上的一种内容：举报、下架、封禁后隐藏都经由它 */
     content,
 
-    /** 发表评论或回复。回复的回复挂在同一条顶层评论下 */
+    /** 发表评论，或回复 replyToId 那条评论。回复的回复挂在同一条顶层评论下 */
     async create(
-      input: { target: ContentRef; body: string; parentId?: string | undefined },
+      input: { target: ContentRef; body: string; replyToId?: string | undefined },
       actor: Actor,
     ): Promise<CommentView> {
       if (actor.userId === null) throw new Error("评论要指明是谁");
@@ -137,15 +146,17 @@ export function createComments(deps: CommentsDeps) {
       await assertTarget(target);
 
       let parentId: string | null = null;
-      if (input.parentId) {
-        const [parent] = isId(input.parentId)
+      let replyToId: string | null = null;
+      if (input.replyToId) {
+        const [replied] = isId(input.replyToId)
           ? await db
               .select({ id: comment.id, parentId: comment.parentId })
               .from(comment)
-              .where(and(eq(comment.id, input.parentId), onTarget(target), shown))
+              .where(and(eq(comment.id, input.replyToId), onTarget(target), shown))
           : [];
-        if (!parent) throw new AppError("not_found", "engagement.parent_not_found", "要回复的评论不存在或已被删除");
-        parentId = parent.parentId ?? parent.id;
+        if (!replied) throw new AppError("not_found", "engagement.parent_not_found", "要回复的评论不存在或已被删除");
+        parentId = replied.parentId ?? replied.id;
+        replyToId = replied.id;
       }
 
       const limit = await deps.rateLimiter.consume(`engagement:comment:${actor.userId}`, POST_LIMIT);
@@ -162,12 +173,16 @@ export function createComments(deps: CommentsDeps) {
         targetId: target.id,
         authorId: actor.userId,
         parentId,
+        replyToId,
         body,
         createdAt: clock.now(),
       };
       const created = await db.transaction(async (tx) => {
         const [c] = await tx.insert(comment).values(row).returning();
-        await emit(tx, actor, { type: "engagement.comment_created", payload: { commentId: row.id, target, parentId } });
+        await emit(tx, actor, {
+          type: "engagement.comment_created",
+          payload: { commentId: row.id, target, parentId, replyToId },
+        });
         return c!;
       });
       return view(created);
@@ -218,12 +233,15 @@ export function createComments(deps: CommentsDeps) {
           .offset((page - 1) * PAGE_SIZE),
         db.select({ total: count() }).from(comment).where(where),
       ]);
+      // 回复带上被回复的那条（只在它不是顶层评论时需要它的作者）
+      const replied = alias(comment, "replied");
       const replies =
         tops.length === 0
           ? []
           : await db
-              .select()
+              .select({ reply: comment, repliedAuthorId: replied.authorId, repliedParentId: replied.parentId })
               .from(comment)
+              .leftJoin(replied, eq(replied.id, comment.replyToId))
               .where(
                 and(
                   inArray(
@@ -234,8 +252,13 @@ export function createComments(deps: CommentsDeps) {
                 ),
               )
               .orderBy(asc(comment.createdAt), asc(comment.id));
+      const replyView = (r: (typeof replies)[number]) =>
+        view(r.reply, r.repliedParentId !== null ? r.repliedAuthorId : null);
       return {
-        items: tops.map((t) => ({ ...view(t), replies: replies.filter((r) => r.parentId === t.id).map(view) })),
+        items: tops.map((t) => ({
+          ...view(t),
+          replies: replies.filter((r) => r.reply.parentId === t.id).map(replyView),
+        })),
         total: totalRow?.total ?? 0,
         page,
         pageSize: PAGE_SIZE,

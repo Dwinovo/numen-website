@@ -1,9 +1,12 @@
 import type { Audit } from "@numen/audit";
 import type { Catalog } from "@numen/catalog";
 import type { Engagement } from "@numen/engagement";
+import type { IdentityModule } from "@numen/identity";
 import type { ContentDirectory, EventBus } from "@numen/kernel";
 import type { Moderation } from "@numen/moderation";
+import type { Inbox } from "@numen/notification";
 import type { AppEvents } from "./events";
+import { NOTICE_EVENT_TYPES, noticesFor } from "./notices";
 
 /**
  * 模块之间靠事件衔接的地方，全站只有这一处。每条订阅只是把一个模块的事件转成另一个模块的公开调用，
@@ -12,7 +15,15 @@ import type { AppEvents } from "./events";
  */
 export function wireEvents(
   bus: EventBus<AppEvents>,
-  m: { catalog: Catalog; moderation: Moderation; engagement: Engagement; audit: Audit; contents: ContentDirectory },
+  m: {
+    catalog: Catalog;
+    moderation: Moderation;
+    engagement: Engagement;
+    identity: IdentityModule;
+    inbox: Inbox;
+    audit: Audit;
+    contents: ContentDirectory;
+  },
 ) {
   const { review } = m.moderation;
 
@@ -51,6 +62,12 @@ export function wireEvents(
     if (!provider.setReactionCount) return;
     await provider.setReactionCount(target.id, kind, await m.engagement.reactions.count(target, kind));
   });
+
+  // 站内通知：按规则把事件转成发给相关的人的通知（规则见 notices.ts），模块们不知道通知的存在
+  const ctx = { contents: m.contents, authors: (ids: readonly string[]) => m.identity.accounts.authorsByIds(ids) };
+  for (const type of NOTICE_EVENT_TYPES) {
+    bus.subscribe(type, async (event) => m.inbox.deliver(event.id, await noticesFor(event, ctx)));
+  }
 
   // 所有事件都进操作日志
   bus.subscribeAll((event) => m.audit.record(event));

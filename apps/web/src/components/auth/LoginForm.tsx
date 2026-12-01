@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import styles from "@/app/(auth)/auth.module.css";
 import { postJson } from "@/lib/api";
-import { notifyAuthChanged } from "@/lib/auth-events";
 import { safeNext } from "@/lib/safe-next";
+import { notifyViewerChanged } from "@/lib/viewer-events";
 import { useSubmit } from "./useSubmit";
 
 export function LoginForm() {
@@ -16,7 +16,7 @@ export function LoginForm() {
   const { pending, error, submit } = useSubmit(
     () => postJson("/api/auth/sign-in/email", { email: email.trim(), password }),
     () => {
-      notifyAuthChanged();
+      notifyViewerChanged();
       router.replace(next);
       router.refresh();
     },

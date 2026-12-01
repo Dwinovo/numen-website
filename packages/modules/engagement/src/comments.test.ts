@@ -14,6 +14,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createComments } from "./comments";
 import { outbox } from "./db/schema";
+import type { EngagementEvents } from "./events";
 import { engagementMigrations } from "./migrations";
 
 const moderator = newId();
@@ -67,7 +68,11 @@ async function setup() {
     return { type: "page", id };
   };
   const events = async () => (await db.select().from(outbox)).map((e) => e.type);
-  return { comments, page, events, clock };
+  const created = async () =>
+    (await db.select().from(outbox).orderBy(outbox.occurredAt))
+      .filter((e) => e.type === "engagement.comment_created")
+      .map((e) => e.payload as EngagementEvents["engagement.comment_created"]);
+  return { comments, page, events, created, clock };
 }
 
 const code = (p: Promise<unknown>) => p.then(() => "ok").catch((e: unknown) => (isAppError(e) ? e.code : "other"));
@@ -78,16 +83,16 @@ describe("comments", () => {
     ctx = await setup();
   });
 
-  it("发表、回复：回复的回复挂在顶层评论下；最新的顶层评论在前，回复先发的在前", async () => {
+  it("发表、回复：只有两层，回复的回复挂在顶层评论下并记着回复的是谁；最新的顶层评论在前，回复先发的在前", async () => {
     const target = ctx.page();
     const alice = newId();
     const bob = newId();
     const first = await ctx.comments.create({ target, body: "  很好用  " }, act(alice));
     expect(first.body).toBe("很好用");
     ctx.clock.advance(1);
-    const reply = await ctx.comments.create({ target, body: "同意", parentId: first.id }, act(bob));
+    const reply = await ctx.comments.create({ target, body: "同意", replyToId: first.id }, act(bob));
     ctx.clock.advance(1);
-    await ctx.comments.create({ target, body: "回复同意", parentId: reply.id }, act(alice));
+    await ctx.comments.create({ target, body: "回复同意", replyToId: reply.id }, act(alice));
     ctx.clock.advance(1);
     await ctx.comments.create({ target, body: "第二条" }, act(bob));
 
@@ -97,7 +102,15 @@ describe("comments", () => {
       ["第二条", []],
       ["很好用", ["同意", "回复同意"]],
     ]);
+    // 直接回复顶层评论的不标「回复谁」，回复楼里另一条回复的标出被回复的人
+    expect(page.items[1]?.replies.map((r) => r.replyToAuthorId)).toEqual([null, bob]);
     expect(await ctx.events()).toHaveLength(4);
+    expect((await ctx.created()).map((p) => [p.parentId, p.replyToId])).toEqual([
+      [null, null],
+      [first.id, first.id],
+      [first.id, reply.id],
+      [null, null],
+    ]);
   });
 
   it("不能评论的情况：内容不可评论、不存在或不可见、空的、敏感词、没有权限、回复别处的评论", async () => {
@@ -113,7 +126,7 @@ describe("comments", () => {
     expect(await code(ctx.comments.create({ target, body: "求个外挂" }, user))).toBe("engagement.comment_rejected");
     expect(await code(ctx.comments.create({ target, body: "你好" }, act(banned)))).toBe("identity.forbidden");
     const elsewhere = await ctx.comments.create({ target: ctx.page(), body: "别处" }, user);
-    expect(await code(ctx.comments.create({ target, body: "x", parentId: elsewhere.id }, user))).toBe(
+    expect(await code(ctx.comments.create({ target, body: "x", replyToId: elsewhere.id }, user))).toBe(
       "engagement.parent_not_found",
     );
   });
@@ -124,7 +137,7 @@ describe("comments", () => {
     const top = await ctx.comments.create({ target, body: "原评论" }, act(alice));
     await ctx.comments.create({ target, body: "回复" }, act(newId()));
     const lonely = await ctx.comments.create({ target, body: "没人回" }, act(alice));
-    await ctx.comments.create({ target, body: "楼下", parentId: top.id }, act(newId()));
+    await ctx.comments.create({ target, body: "楼下", replyToId: top.id }, act(newId()));
 
     expect(await code(ctx.comments.remove(top.id, act(newId())))).toBe("identity.forbidden");
     await ctx.comments.remove(top.id, act(moderator));

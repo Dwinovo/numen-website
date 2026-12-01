@@ -320,9 +320,15 @@ importers:
 
   packages/modules/notification:
     dependencies:
+      '@numen/db-kit':
+        specifier: workspace:*
+        version: link:../../db-kit
       '@numen/kernel':
         specifier: workspace:*
         version: link:../../kernel
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
     devDependencies:
       '@numen/tsconfig':
         specifier: workspace:*

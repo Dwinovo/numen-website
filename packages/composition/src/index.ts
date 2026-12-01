@@ -54,6 +54,7 @@ export function createContainer(env: Env = loadEnv()) {
   const clientHeaders: ClientHeaderNames = { ip: env.CLIENT_IP_HEADER, port: env.CLIENT_PORT_HEADER };
 
   const notification = createNotificationModule({
+    db,
     sms: createSmsSender(env),
     email: createEmailSender(env),
     siteName: SITE_NAME,
@@ -130,7 +131,7 @@ export function createContainer(env: Env = loadEnv()) {
 
   const audit = createAudit({ db, authz });
 
-  wireEvents(bus, { catalog, moderation, engagement, audit, contents });
+  wireEvents(bus, { catalog, moderation, engagement, identity, inbox: notification.inbox, audit, contents });
 
   /** 发件箱分发器，由 worker 进程运行；网站进程只写事件不分发 */
   const relay = createOutboxRelay({

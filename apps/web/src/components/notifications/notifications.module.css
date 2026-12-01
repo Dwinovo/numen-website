@@ -1,0 +1,88 @@
+/* 通知列表：一行一条，未读的左边有一个点 */
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 0 80px;
+  display: grid;
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.head h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.item:first-child {
+  border-top: 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+}
+
+.unread .dot {
+  background: var(--danger);
+}
+
+.text {
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.text a {
+  color: var(--fg);
+}
+
+.time {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.more {
+  text-align: center;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-top: 24px;
+  }
+
+  .item {
+    padding: 14px 16px;
+  }
+}
+
+.empty {
+  color: var(--muted);
+}

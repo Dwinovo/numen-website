@@ -2,7 +2,11 @@
  * notification：站内通知、邮件、短信。
  * 别的模块不直接碰短信和邮件服务商，统一经由这里；渠道（短信、邮件……）是注入的端口。
  */
+import type { Db } from "@numen/db-kit";
 import type { EmailSender, SmsSender } from "@numen/kernel";
+import { createInbox } from "./inbox";
+
+export type { Inbox, InboxPage, Notice, NoticeView } from "./inbox";
 
 /** 邮件里的一次性链接：完整网址给纯文本版，令牌给服务商模板 */
 export interface EmailLink {
@@ -11,6 +15,7 @@ export interface EmailLink {
 }
 
 export interface NotificationDeps {
+  db: Db;
   sms: SmsSender;
   email: EmailSender;
   siteName: string;
@@ -19,6 +24,9 @@ export interface NotificationDeps {
 export function createNotificationModule(deps: NotificationDeps) {
   const { siteName } = deps;
   return {
+    /** 站内通知 */
+    inbox: createInbox({ db: deps.db }),
+
     /** 发送验证码短信。签名和模板 ID 由短信适配器按配置决定。 */
     async sendVerificationCode(phoneE164: string, code: string, ttlMinutes: number): Promise<void> {
       await deps.sms.send({ to: phoneE164, template: "verification_code", params: [code, String(ttlMinutes)] });

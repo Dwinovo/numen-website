@@ -269,6 +269,27 @@ select {
 .account-menu li button:hover {
   background: var(--raised);
 }
+/* 未读通知：账号名旁边的红点数字，菜单里「通知」后面的数字 */
+.unread-badge {
+  margin-left: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.unread-count {
+  margin-left: 6px;
+  color: var(--danger);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 @media (max-width: 640px) {
   .account-name {
     max-width: 6em;

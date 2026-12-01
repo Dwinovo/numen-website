@@ -95,3 +95,24 @@ export const REPORT_REASONS: readonly ReportReason[] = [
   { key: "malicious", label: "恶意内容（外挂、破坏存档、诱导下载）" },
   { key: "other", label: "其他" },
 ];
+
+/**
+ * 站内通知的种类：怎么显示（文字）、点了去哪（关于的那条内容，或固定页面，或不跳转）。
+ * 谁、因为什么收到哪种通知见 notices.ts 的规则。通知里只存种类和参数，改这里的文案旧通知也跟着变。
+ */
+export interface NoticeKind {
+  text: (p: Readonly<Record<string, string>>) => string;
+  /** subject：去通知关于的那条内容；以 / 开头：固定页面；null：不跳转 */
+  link: "subject" | `/${string}` | null;
+}
+
+export const NOTICE_KINDS = {
+  version_approved: { text: (p) => `「${p.title}」的新版本通过审核，已经公开`, link: "subject" },
+  version_rejected: { text: (p) => `「${p.title}」的新版本没有通过审核：${p.reason}`, link: "/me/resources" },
+  content_taken_down: { text: (p) => `你的${p.what}「${p.summary}」已被下架：${p.reason}`, link: null },
+  content_restored: { text: (p) => `你的${p.what}「${p.summary}」已恢复显示`, link: "subject" },
+  resource_commented: { text: (p) => `${p.who} 评论了「${p.title}」：${p.excerpt}`, link: "subject" },
+  comment_replied: { text: (p) => `${p.who} 回复了你：${p.excerpt}`, link: "subject" },
+} as const satisfies Record<string, NoticeKind>;
+
+export type NoticeKindKey = keyof typeof NOTICE_KINDS;

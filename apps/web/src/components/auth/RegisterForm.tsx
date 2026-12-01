@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "@/app/(auth)/auth.module.css";
 import { type ApiError, postJson } from "@/lib/api";
-import { notifyAuthChanged } from "@/lib/auth-events";
+import { notifyViewerChanged } from "@/lib/viewer-events";
 import { usePhoneCode } from "./usePhoneCode";
 import { useSubmit } from "./useSubmit";
 
@@ -46,7 +46,7 @@ export function RegisterForm() {
         code: form.code.trim(),
       }),
     (data) => {
-      notifyAuthChanged();
+      notifyViewerChanged();
       router.replace(`/u/${data.username}`);
       router.refresh();
     },
