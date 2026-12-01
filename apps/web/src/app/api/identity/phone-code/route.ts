@@ -7,7 +7,7 @@ const body = z.object({
   phone: z.string().min(5).max(20),
   purpose: z.enum(["register", "change_phone"]),
   /** 人机验证凭证：浏览器按服务端给的挑战做完验证后带上，内容由服务商决定 */
-  human: z.record(z.string(), z.string().max(4096)).optional(),
+  human: z.record(z.string(), z.string().max(8192)).optional(),
 });
 
 /**

@@ -11,6 +11,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@alicloud/captcha20230305": "1.1.4",
+    "@alicloud/openapi-core": "^1.0.10",
     "@numen/kernel": "workspace:*",
     "cos-nodejs-sdk-v5": "3.0.0",
     "drizzle-orm": "^0.45.4",

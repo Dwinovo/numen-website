@@ -3,7 +3,7 @@ import { EdgeOneCdnPurger, NoopCdnPurger } from "./cdn";
 import { edgeOneTypeASigner } from "./cdn/url-sign";
 import type { Env } from "./config/env";
 import { ConsoleEmailSender, TencentEmailSender } from "./email";
-import { NoHumanVerifier, TencentHumanVerifier } from "./human-check";
+import { AliyunHumanVerifier, NoHumanVerifier, TencentHumanVerifier } from "./human-check";
 import { KeywordScanner } from "./moderation/keywords";
 import { ConsoleSmsSender, TencentSmsSender } from "./sms";
 import { LocalObjectStorage } from "./storage";
@@ -13,7 +13,7 @@ export { EdgeOneCdnPurger, NoopCdnPurger } from "./cdn";
 export { type Env, loadEnv } from "./config/env";
 export { createDatabase, type Database, type ModuleMigrations, runMigrations } from "./db";
 export { ConsoleEmailSender, TencentEmailSender } from "./email";
-export { NoHumanVerifier, TencentHumanVerifier } from "./human-check";
+export { AliyunHumanVerifier, NoHumanVerifier, TencentHumanVerifier } from "./human-check";
 export { KeywordScanner } from "./moderation/keywords";
 export { createRedis, RedisRateLimiter, RedisTtlStore } from "./redis";
 export { ConsoleSmsSender, TencentSmsSender } from "./sms";
@@ -80,6 +80,14 @@ export function createCdnPurger(env: Env): CdnPurger {
 
 export function createHumanVerifier(env: Env): HumanVerifier {
   if (env.HUMAN_CHECK_PROVIDER === "none") return new NoHumanVerifier();
+  if (env.HUMAN_CHECK_PROVIDER === "aliyun") {
+    return new AliyunHumanVerifier({
+      accessKeyId: env.ALIYUN_ACCESS_KEY_ID!,
+      accessKeySecret: env.ALIYUN_ACCESS_KEY_SECRET!,
+      sceneId: env.ALIYUN_CAPTCHA_SCENE_ID!,
+      prefix: env.ALIYUN_CAPTCHA_PREFIX!,
+    });
+  }
   return new TencentHumanVerifier({
     secretId: env.TENCENT_SECRET_ID!,
     secretKey: env.TENCENT_SECRET_KEY!,

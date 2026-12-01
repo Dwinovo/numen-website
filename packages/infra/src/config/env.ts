@@ -60,10 +60,16 @@ const schema = z
     BACKUP_DIR: z.string().default("/backups"),
     COS_BACKUP_BUCKET: optional,
 
-    /** 发短信前的人机验证：none 是不验证（本地开发），tencent 是腾讯云验证码 */
-    HUMAN_CHECK_PROVIDER: z.enum(["none", "tencent"]).default("none"),
+    /** 发短信前的人机验证：none 是不验证（本地开发），tencent 是腾讯云验证码，aliyun 是阿里云验证码 2.0 */
+    HUMAN_CHECK_PROVIDER: z.enum(["none", "tencent", "aliyun"]).default("none"),
     TENCENT_CAPTCHA_APP_ID: optional,
     TENCENT_CAPTCHA_APP_SECRET_KEY: optional,
+    /** 阿里云 RAM 用户的 AccessKey（只给验证码校验权限） */
+    ALIYUN_ACCESS_KEY_ID: optional,
+    ALIYUN_ACCESS_KEY_SECRET: optional,
+    /** 阿里云验证码 2.0：场景 ID、身份标（控制台「场景管理」「概览」里） */
+    ALIYUN_CAPTCHA_SCENE_ID: optional,
+    ALIYUN_CAPTCHA_PREFIX: optional,
 
     /** 发布后刷新哪个 CDN：none 是没有 CDN（本地开发），edgeone 是腾讯云 EdgeOne */
     CDN_PROVIDER: z.enum(["none", "edgeone"]).default("none"),
@@ -97,6 +103,10 @@ const schema = z
       [env.BACKUP_UPLOAD_PROVIDER === "cos", ["COS_BACKUP_BUCKET"]],
       [env.CDN_PROVIDER === "edgeone", ["EDGEONE_ZONE_ID", "CDN_PURGE_HOSTS"]],
       [env.HUMAN_CHECK_PROVIDER === "tencent", ["TENCENT_CAPTCHA_APP_ID", "TENCENT_CAPTCHA_APP_SECRET_KEY"]],
+      [
+        env.HUMAN_CHECK_PROVIDER === "aliyun",
+        ["ALIYUN_ACCESS_KEY_ID", "ALIYUN_ACCESS_KEY_SECRET", "ALIYUN_CAPTCHA_SCENE_ID", "ALIYUN_CAPTCHA_PREFIX"],
+      ],
     ];
     if (env.STORAGE_PROVIDER === "local" && env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
       ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "必须是绝对路径" });

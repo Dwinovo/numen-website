@@ -11,6 +11,7 @@ const config: NextConfig = {
     "tencentcloud-sdk-nodejs-sms",
     "tencentcloud-sdk-nodejs-ses",
     "cos-nodejs-sdk-v5",
+    "@alicloud/captcha20230305",
   ],
   poweredByHeader: false,
 };

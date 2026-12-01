@@ -26,4 +26,19 @@ describe("loadEnv", () => {
     });
     expect(env.CDN_PURGE_HOSTS).toBe("a.cn,www.a.cn");
   });
+
+  it("requires the Aliyun key, scene and prefix when Aliyun captcha is chosen, without Tencent keys", () => {
+    expect(() => loadEnv({ ...base, HUMAN_CHECK_PROVIDER: "aliyun" })).toThrow(
+      /ALIYUN_ACCESS_KEY_ID[\s\S]*ALIYUN_CAPTCHA_PREFIX/,
+    );
+    const env = loadEnv({
+      ...base,
+      HUMAN_CHECK_PROVIDER: "aliyun",
+      ALIYUN_ACCESS_KEY_ID: "id",
+      ALIYUN_ACCESS_KEY_SECRET: "secret",
+      ALIYUN_CAPTCHA_SCENE_ID: "scene",
+      ALIYUN_CAPTCHA_PREFIX: "prefix",
+    });
+    expect(env.HUMAN_CHECK_PROVIDER).toBe("aliyun");
+  });
 });

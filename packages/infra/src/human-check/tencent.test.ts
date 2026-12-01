@@ -1,6 +1,6 @@
 import { createDecipheriv } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { TencentHumanVerifier } from ".";
+import { TencentHumanVerifier } from "./tencent";
 
 const appSecretKey = "abcdefghijklmnopqrstuvwxy"; // 25 个字符，要循环补足到 32 字节
 
