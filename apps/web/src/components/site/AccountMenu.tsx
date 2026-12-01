@@ -78,6 +78,9 @@ export function AccountMenu() {
         <li>
           <Link href="/me/resources">我的发布</Link>
         </li>
+        <li>
+          <Link href="/settings">账号设置</Link>
+        </li>
         {viewer.admin && (
           <li>
             <Link href="/admin">管理后台</Link>

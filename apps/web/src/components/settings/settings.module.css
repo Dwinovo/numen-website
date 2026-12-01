@@ -1,0 +1,86 @@
+/* 账号设置页：一列卡片，每张一个设置项 */
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 0 80px;
+  display: grid;
+  gap: 24px;
+}
+
+.head h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.lead {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+
+.card h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.saved {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.current,
+.readonly {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.readonly b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-top: 24px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}

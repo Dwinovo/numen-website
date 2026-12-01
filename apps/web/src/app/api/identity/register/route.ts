@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { container } from "@/server/container";
-import { assertSameOrigin, errorResponse, requestClient } from "@/server/http";
+import { assertSameOrigin, errorResponse, jsonWithCookies, requestClient } from "@/server/http";
 
 const body = z.object({
   email: z.email().max(254),
@@ -20,9 +19,7 @@ export async function POST(request: Request) {
       headers: request.headers,
       client: requestClient(request),
     });
-    const response = NextResponse.json({ userId: result.userId, username: result.username }, { status: 201 });
-    for (const cookie of result.headers.getSetCookie()) response.headers.append("Set-Cookie", cookie);
-    return response;
+    return jsonWithCookies({ userId: result.userId, username: result.username }, result.headers, { status: 201 });
   } catch (error) {
     return errorResponse(error);
   }

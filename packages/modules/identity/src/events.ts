@@ -6,6 +6,9 @@ export interface IdentityEvents {
   "identity.user_unbanned": { userId: string };
   "identity.role_granted": { userId: string; roleKey: string };
   "identity.role_revoked": { userId: string; roleKey: string };
+  "identity.profile_updated": { userId: string; displayName: string; bio: string };
+  "identity.password_changed": { userId: string };
+  "identity.phone_changed": { userId: string };
 }
 
 export const identityEventLabels: Record<keyof IdentityEvents, string> = {
@@ -15,6 +18,9 @@ export const identityEventLabels: Record<keyof IdentityEvents, string> = {
   "identity.user_unbanned": "解封用户",
   "identity.role_granted": "授予角色",
   "identity.role_revoked": "撤销角色",
+  "identity.profile_updated": "修改资料",
+  "identity.password_changed": "修改密码",
+  "identity.phone_changed": "更换手机号",
 };
 
 type Event = { [K in keyof IdentityEvents]: { type: K; payload: IdentityEvents[K] } }[keyof IdentityEvents];

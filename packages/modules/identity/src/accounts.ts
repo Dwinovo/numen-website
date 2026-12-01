@@ -5,6 +5,7 @@ import {
   type ClientInfo,
   type Clock,
   type ContentScanner,
+  type HumanProof,
   isId,
   newId,
   type RateLimiter,
@@ -16,7 +17,7 @@ import type { Auth } from "./auth";
 import { profile, role, user, userRole } from "./db/schema";
 import { emitIdentity } from "./emit";
 import { maskPhone, normalizePhone } from "./phone";
-import type { PhoneVerification } from "./phone-verification";
+import type { PhoneVerification, VerificationPurpose } from "./phone-verification";
 import type { Authorization } from "./rbac/authorization";
 import { identityPermissions } from "./rbac/permissions";
 import { normalizeUsername } from "./username";
@@ -51,6 +52,25 @@ export interface Viewer {
   emailVerified: boolean;
 }
 
+/** 账号设置页：自己的资料和绑定信息 */
+export interface AccountSettings {
+  username: string;
+  displayName: string;
+  bio: string;
+  email: string;
+  emailVerified: boolean;
+  /** 脱敏后的手机号 */
+  phone: string | null;
+}
+
+export interface ProfileInput {
+  displayName: string;
+  bio: string;
+}
+
+export const DISPLAY_NAME_MAX = 30;
+export const BIO_MAX = 200;
+
 /** 列表、详情里显示作者用的最少信息 */
 export interface AuthorSummary {
   userId: string;
@@ -84,6 +104,21 @@ export interface UserAdminRow {
   banReason: string | null;
   roles: { key: string; name: string }[];
 }
+
+/** 能自己发起的验证码用途：注册、换绑手机号 */
+export type PhoneCodePurpose = Extract<VerificationPurpose, "register" | "change_phone">;
+
+const WRONG_PASSWORD = new AppError("invalid", "identity.password_incorrect", "当前密码不正确");
+const isAuthError = (error: unknown, code: string) => (error as { body?: { code?: string } }).body?.code === code;
+const requireUser = (actor: Actor) => {
+  if (!actor.userId) throw new AppError("unauthorized", "request.unauthorized", "请先登录");
+  return actor.userId;
+};
+const assertPasswordShape = (password: string) => {
+  if (password.length < 8 || password.length > 72) {
+    throw new AppError("invalid", "identity.password_invalid", "密码需要 8–72 位");
+  }
+};
 
 const MAX_PAGE_SIZE = 50;
 const userNotFound = () => new AppError("not_found", "identity.user_not_found", "用户不存在");
@@ -127,10 +162,114 @@ export function createAccounts(deps: AccountsDeps) {
     }
   }
 
+  /** 需要本人再输一次密码的操作（换手机号）先过这一关 */
+  async function assertPassword(password: string, headers: Headers) {
+    await auth.api.verifyPassword({ body: { password }, headers }).catch((error: unknown) => {
+      if (isAuthError(error, "INVALID_PASSWORD")) throw WRONG_PASSWORD;
+      throw error;
+    });
+  }
+
   return {
-    /** 发注册验证码前先查手机号有没有被占用，免得用户收到验证码才发现注册不了。 */
-    async assertPhoneAvailable(phoneInput: string) {
-      await assertAvailable({ phone: normalizePhone(phoneInput) });
+    /**
+     * 发手机验证码。按用途决定前置条件：注册和换绑都要求号码还没被用过（免得收到验证码才发现用不了），
+     * 换绑还要求已登录；人机验证和限频在 phoneVerification 里。
+     */
+    async requestPhoneCode(
+      input: { phone: string; purpose: PhoneCodePurpose },
+      context: { client: ClientInfo; viewer: Viewer | null; proof?: HumanProof | undefined },
+    ) {
+      if (input.purpose === "change_phone" && !context.viewer) {
+        throw new AppError("unauthorized", "request.unauthorized", "请先登录");
+      }
+      await assertAvailable({ phone: normalizePhone(input.phone) });
+      return deps.phoneVerification.sendCode(input.phone, input.purpose, context.client, context.proof);
+    },
+
+    /** 账号设置页要显示的本人资料 */
+    async settings(userId: string): Promise<AccountSettings | null> {
+      if (!isId(userId)) return null;
+      const [row] = await db
+        .select({
+          username: profile.username,
+          displayName: profile.displayName,
+          bio: profile.bio,
+          phone: profile.phone,
+          email: user.email,
+          emailVerified: user.emailVerified,
+        })
+        .from(profile)
+        .innerJoin(user, eq(user.id, profile.userId))
+        .where(eq(profile.userId, userId));
+      if (!row) return null;
+      return { ...row, phone: row.phone ? maskPhone(row.phone) : null };
+    },
+
+    /** 改显示名和简介。它们公开显示、没有人工审核，所以和用户名一样要过自动检查 */
+    async updateProfile(input: ProfileInput, actor: Actor) {
+      const userId = requireUser(actor);
+      const displayName = input.displayName.trim();
+      const bio = input.bio.trim();
+      if (displayName.length < 1 || displayName.length > DISPLAY_NAME_MAX) {
+        throw new AppError("invalid", "identity.display_name_invalid", `显示名需要 1–${DISPLAY_NAME_MAX} 个字`);
+      }
+      if (bio.length > BIO_MAX) throw new AppError("invalid", "identity.bio_too_long", `简介最多 ${BIO_MAX} 个字`);
+      await assertProfileAllowed([
+        { source: "显示名", text: displayName },
+        ...(bio ? [{ source: "简介", text: bio }] : []),
+      ]);
+      await db.transaction(async (tx) => {
+        await tx.update(profile).set({ displayName, bio }).where(eq(profile.userId, userId));
+        await emitIdentity(tx, clock, actor, {
+          type: "identity.profile_updated",
+          payload: { userId, displayName, bio },
+        });
+      });
+    },
+
+    /** 改密码：要输入当前密码；改完其他设备上的登录全部失效，返回的 headers 里是本设备的新登录 Cookie */
+    async changePassword(
+      input: { currentPassword: string; newPassword: string },
+      context: { headers: Headers },
+      actor: Actor,
+    ) {
+      const userId = requireUser(actor);
+      assertPasswordShape(input.newPassword);
+      const result = await auth.api
+        .changePassword({
+          body: { currentPassword: input.currentPassword, newPassword: input.newPassword, revokeOtherSessions: true },
+          headers: context.headers,
+          returnHeaders: true,
+        })
+        .catch((error: unknown) => {
+          if (isAuthError(error, "INVALID_PASSWORD")) throw WRONG_PASSWORD;
+          throw error;
+        });
+      await emitIdentity(db, clock, actor, { type: "identity.password_changed", payload: { userId } });
+      return { headers: result.headers };
+    },
+
+    /** 换绑手机号：要输入当前密码和新号码收到的验证码。新号码不能已被别的账号绑定 */
+    async changePhone(
+      input: { password: string; phone: string; code: string },
+      context: { headers: Headers },
+      actor: Actor,
+    ) {
+      const userId = requireUser(actor);
+      const phone = normalizePhone(input.phone);
+      await assertPassword(input.password, context.headers);
+      await assertAvailable({ phone });
+      await deps.phoneVerification.verifyCode(phone, "change_phone", input.code);
+      try {
+        await db.transaction(async (tx) => {
+          await tx.update(profile).set({ phone, phoneVerifiedAt: clock.now() }).where(eq(profile.userId, userId));
+          await emitIdentity(tx, clock, actor, { type: "identity.phone_changed", payload: { userId } });
+        });
+      } catch (error) {
+        const constraint = uniqueViolation(error);
+        throw (constraint && CONFLICTS[constraint]) || error;
+      }
+      return { phone: maskPhone(phone) };
     },
 
     /**
@@ -151,9 +290,7 @@ export function createAccounts(deps: AccountsDeps) {
       const email = input.email.trim().toLowerCase();
       const username = normalizeUsername(input.username);
       const phone = normalizePhone(input.phone);
-      if (input.password.length < 8 || input.password.length > 72) {
-        throw new AppError("invalid", "identity.password_invalid", "密码需要 8–72 位");
-      }
+      assertPasswordShape(input.password);
       await assertProfileAllowed([{ source: "用户名", text: username }]);
       await assertAvailable({ email, username, phone });
       await deps.phoneVerification.verifyCode(phone, "register", input.code);

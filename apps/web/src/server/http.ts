@@ -59,7 +59,8 @@ export function assertSameOrigin(request: Request): void {
 
 /**
  * 登录用户发起的修改类接口共用的外壳：检查来源、取当前用户、把错误转成统一的 JSON。
- * handler 只做参数解析和调用模块；权限由模块自己检查。返回值原样作为 JSON 响应（没有就是 { ok: true }）。
+ * handler 只做参数解析和调用模块；权限由模块自己检查。返回值原样作为 JSON 响应（没有就是 { ok: true }）；
+ * 要带 Cookie 的（改密码后换新的登录 Cookie）用 jsonWithCookies 自己组好响应返回。
  */
 export function mutation<P = Record<string, never>>(
   handler: (ctx: { request: Request; params: P; viewer: Viewer; actor: Actor }) => Promise<unknown>,
@@ -71,9 +72,17 @@ export function mutation<P = Record<string, never>>(
       if (!viewer) throw new AppError("unauthorized", "request.unauthorized", "请先登录");
       const actor: Actor = { userId: viewer.userId, client: requestClient(request) };
       const result = await handler({ request, params: await params, viewer, actor });
+      if (result instanceof NextResponse) return result;
       return NextResponse.json(result ?? { ok: true }, { headers: { "Cache-Control": "private, no-store" } });
     } catch (error) {
       return errorResponse(error);
     }
   };
+}
+
+/** JSON 响应，并把模块给的 Set-Cookie（如登录 Cookie）原样带回浏览器 */
+export function jsonWithCookies(body: unknown, cookies: Headers, init?: ResponseInit): NextResponse {
+  const response = NextResponse.json(body, { ...init, headers: { "Cache-Control": "private, no-store" } });
+  for (const cookie of cookies.getSetCookie()) response.headers.append("Set-Cookie", cookie);
+  return response;
 }

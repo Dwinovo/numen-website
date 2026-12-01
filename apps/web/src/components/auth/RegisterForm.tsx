@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import styles from "@/app/(auth)/auth.module.css";
 import { type ApiError, postJson } from "@/lib/api";
 import { notifyAuthChanged } from "@/lib/auth-events";
-import { postWithHumanCheck } from "@/lib/human-check";
+import { usePhoneCode } from "./usePhoneCode";
 import { useSubmit } from "./useSubmit";
 
 type Field = "username" | "email" | "password" | "phone" | "code";
@@ -32,34 +32,9 @@ export function RegisterForm() {
   const [agreed, setAgreed] = useState(false);
   const set = (key: Field) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
 
-  // 获取验证码
-  const [cooldown, setCooldown] = useState(0);
-  const [sending, setSending] = useState(false);
-  const [codeError, setCodeError] = useState<ApiError | null>(null);
-  const [codeSent, setCodeSent] = useState(false);
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
-
-  async function sendCode() {
-    setSending(true);
-    setCodeError(null);
-    // 服务端要求人机验证时会先弹出验证，做完自动重发
-    const result = await postWithHumanCheck<{ resendAfterSeconds: number }>("/api/identity/phone-code", {
-      phone: form.phone.trim(),
-      purpose: "register",
-    });
-    setSending(false);
-    if (result.ok) {
-      setCodeSent(true);
-      setCooldown(result.data.resendAfterSeconds);
-    } else {
-      setCodeError(result.error);
-      if (result.error.retryAfterSeconds) setCooldown(result.error.retryAfterSeconds);
-    }
-  }
+  // 获取验证码（服务端要求时先弹人机验证）
+  const phoneCode = usePhoneCode("register");
+  const codeError = phoneCode.error;
 
   const { pending, error, submit } = useSubmit(
     () =>
@@ -156,17 +131,17 @@ export function RegisterForm() {
           <button
             className="btn"
             type="button"
-            onClick={sendCode}
-            disabled={sending || cooldown > 0 || form.phone.trim().length < 11}
+            onClick={() => void phoneCode.send(form.phone)}
+            disabled={!phoneCode.canSend(form.phone)}
           >
-            {cooldown > 0 ? `${cooldown} 秒后重发` : codeSent ? "重新获取" : "获取验证码"}
+            {phoneCode.label}
           </button>
         </div>
         {errorFor("phone") ? (
           <span className="err">{errorFor("phone")}</span>
         ) : (
           <span className="hint">
-            {codeSent ? "验证码已发送，5 分钟内有效" : "根据《网络安全法》，发布内容需要验证手机号。号码不会公开"}
+            {phoneCode.sent ? "验证码已发送，5 分钟内有效" : "根据《网络安全法》，发布内容需要验证手机号。号码不会公开"}
           </span>
         )}
       </div>
