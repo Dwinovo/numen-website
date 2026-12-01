@@ -11,18 +11,19 @@ WORKDIR /repo
 COPY package.json ./
 RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 
-# 依赖只看锁文件，源码改动不会让这一层失效
+# 依赖只看锁文件，源码改动不会让这一层失效。
+# 下载的包就放在这一层里（/pnpm/store），不用 --mount=type=cache：构建机每次都是新的，层缓存经镜像仓库带到下一次构建，
+# cache mount 里的东西带不过去；锁文件没变时这一层命中缓存、里面却是空的，后面的离线安装就会失败
 FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --frozen-lockfile
+RUN pnpm fetch --frozen-lockfile
 
 FROM deps AS build
 COPY . .
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --offline --frozen-lockfile
+RUN pnpm install --offline --frozen-lockfile
 RUN pnpm --filter @numen/web build
 # worker 直接用 tsx 跑 TypeScript 源码：只取它和它依赖的内部包、生产依赖
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @numen/worker deploy --prod --legacy /out/worker
+RUN pnpm --filter @numen/worker deploy --prod --legacy /out/worker
 
 FROM node:${NODE_VERSION}-alpine AS web
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1

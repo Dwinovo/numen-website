@@ -2,6 +2,9 @@
 # 由 .github/workflows/deploy.yml 同步到这里，推送即触发：在国内构建 web、worker 镜像，推到 CNB 制品库。
 # CNB 只负责构建，不连服务器、不碰任何密钥；发布由 GitHub 在构建成功后经 SSH 通知服务器。
 # 换别的构建平台时，打包配方（Dockerfile）和发布脚本（deploy/production）都不用改。
+#
+# 构建机每次都是新的，本机没有层缓存，所以用 BuildKit 的镜像仓库缓存（CNB 文档「推送 buildx 构建缓存」）：
+# 先从 numen-cache 取上次的层，没变的层（基础镜像、pnpm、按锁文件下载的依赖）直接复用，构建完把新的层写回去。
 main:
   push:
     - services:
@@ -10,11 +13,15 @@ main:
         - name: build
           script: |
             repo=${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}
-            docker build --target web -t "$repo/numen-web:${CNB_COMMIT}" .
-            docker build --target worker -t "$repo/numen-worker:${CNB_COMMIT}" .
+            echo "${CNB_TOKEN}" | docker login -u "${CNB_TOKEN_USER_NAME}" --password-stdin "${CNB_DOCKER_REGISTRY}"
+            for target in web worker; do
+              cache="type=registry,ref=$repo/numen-cache:$target"
+              docker buildx build --target "$target" -t "$repo/numen-$target:${CNB_COMMIT}" \
+                --cache-from "$cache" \
+                --cache-to "$cache,mode=max,image-manifest=true,oci-mediatypes=true" .
+            done
         - name: push
           script: |
             repo=${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}
-            echo "${CNB_TOKEN}" | docker login -u "${CNB_TOKEN_USER_NAME}" --password-stdin "${CNB_DOCKER_REGISTRY}"
             docker push -q "$repo/numen-web:${CNB_COMMIT}"
             docker push -q "$repo/numen-worker:${CNB_COMMIT}"
