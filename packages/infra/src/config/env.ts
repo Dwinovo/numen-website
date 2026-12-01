@@ -49,6 +49,8 @@ const schema = z
     COS_REGION: z.string().default("ap-shanghai"),
     /** 文件对外的地址前缀（CDN），如 https://files.numenai.cn；不填就由应用转发 */
     STORAGE_PUBLIC_BASE_URL: z.url().optional(),
+    /** CDN 鉴权密钥（EdgeOne 鉴权方式 A）：填了就给公开地址加有时效的签名，下架的内容过了时效就下载不到 */
+    STORAGE_URL_SIGN_KEY: optional,
 
     /**
      * 数据库备份的异地副本：none 是只留在服务器上（本地开发），cos 是 worker 把 BACKUP_DIR 里新导出的备份传到 COS_BACKUP_BUCKET。

@@ -1,5 +1,6 @@
 import type { CdnPurger, ContentScanner, EmailSender, HumanVerifier, ObjectStorage, SmsSender } from "@numen/kernel";
 import { EdgeOneCdnPurger, NoopCdnPurger } from "./cdn";
+import { edgeOneTypeASigner } from "./cdn/url-sign";
 import type { Env } from "./config/env";
 import { ConsoleEmailSender, TencentEmailSender } from "./email";
 import { NoHumanVerifier, TencentHumanVerifier } from "./human-check";
@@ -55,6 +56,7 @@ export function createObjectStorage(env: Env): ObjectStorage {
     bucket: env.COS_BUCKET!,
     region: env.COS_REGION,
     publicBaseUrl: env.STORAGE_PUBLIC_BASE_URL,
+    signUrl: env.STORAGE_URL_SIGN_KEY ? edgeOneTypeASigner(env.STORAGE_URL_SIGN_KEY) : undefined,
   });
 }
 

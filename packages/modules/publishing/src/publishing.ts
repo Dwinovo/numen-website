@@ -117,7 +117,11 @@ export function createPublishing(deps: PublishingDeps) {
         digest,
       );
       // 按内容寻址：同一个压缩包重复上传只会覆盖成同样的内容
-      await deps.storage.put(objectKey, archive, { contentType: "application/zip", immutable: true });
+      await deps.storage.put(objectKey, archive, {
+        contentType: "application/zip",
+        immutable: true,
+        downloadName: `${meta.name}-${common.version.trim()}.zip`,
+      });
 
       const files = checked.files.map((f) => {
         const bytes = encoder.encode(f.text);

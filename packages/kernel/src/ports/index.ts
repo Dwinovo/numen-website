@@ -79,10 +79,20 @@ export interface StoredObject {
 }
 
 export interface ObjectStorage {
-  /** immutable：内容永不改变（如带哈希的资源包），CDN 可以永久缓存 */
-  put(key: string, body: Uint8Array, options: { contentType: string; immutable?: boolean }): Promise<void>;
+  /**
+   * immutable：内容永不改变（如带哈希的资源包），CDN 可以永久缓存；
+   * downloadName：浏览器下载时保存成的文件名（对象 key 是哈希，不适合直接当文件名）
+   */
+  put(
+    key: string,
+    body: Uint8Array,
+    options: { contentType: string; immutable?: boolean; downloadName?: string },
+  ): Promise<void>;
   get(key: string): Promise<StoredObject | null>;
-  /** 浏览器能直接访问的地址（CDN）；返回 null 表示没有公开地址，由应用自己读出来转发 */
+  /**
+   * 浏览器能直接访问的地址（CDN），可能带有时效的签名，每次下载现取；
+   * 返回 null 表示没有公开地址，由应用自己读出来转发
+   */
   publicUrl(key: string): string | null;
 }
 

@@ -1,5 +1,6 @@
 import type { ObjectStorage, StoredObject } from "@numen/kernel";
 import COS from "cos-nodejs-sdk-v5";
+import type { UrlSigner } from "../cdn/url-sign";
 
 export interface CosStorageOptions {
   secretId: string;
@@ -10,6 +11,8 @@ export interface CosStorageOptions {
   region: string;
   /** 浏览器访问用的地址前缀（CDN / EdgeOne），如 https://files.numenai.cn；不给就由应用读出来转发 */
   publicBaseUrl?: string | undefined;
+  /** CDN 开了鉴权时，给公开地址加签名 */
+  signUrl?: UrlSigner | undefined;
 }
 
 const YEAR = 365 * 86400;
@@ -26,7 +29,11 @@ export class CosObjectStorage implements ObjectStorage {
     return { Bucket: this.options.bucket, Region: this.options.region, Key: key };
   }
 
-  async put(key: string, body: Uint8Array, options: { contentType: string; immutable?: boolean }) {
+  async put(
+    key: string,
+    body: Uint8Array,
+    options: { contentType: string; immutable?: boolean; downloadName?: string },
+  ) {
     await this.cos.putObject({
       ...this.target(key),
       Body: Buffer.from(body),
@@ -34,6 +41,9 @@ export class CosObjectStorage implements ObjectStorage {
       ContentType: options.contentType,
       // 内容永不改变的（带哈希的资源包）让 CDN 和浏览器永久缓存
       ...(options.immutable ? { CacheControl: `public, max-age=${YEAR}, immutable` } : {}),
+      ...(options.downloadName
+        ? { ContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(options.downloadName)}` }
+        : {}),
     });
   }
 
@@ -53,6 +63,8 @@ export class CosObjectStorage implements ObjectStorage {
 
   publicUrl(key: string): string | null {
     const base = this.options.publicBaseUrl?.replace(/\/+$/, "");
-    return base ? `${base}/${key.split("/").map(encodeURIComponent).join("/")}` : null;
+    if (!base) return null;
+    const url = `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+    return this.options.signUrl ? this.options.signUrl(url) : url;
   }
 }
