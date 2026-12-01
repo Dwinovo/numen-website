@@ -69,6 +69,10 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     ports: ["80:80"]
+    # 挂进来的配置文件改了，Compose 自己看不出来、不会重建容器；把文件的校验和写进标签，内容一变容器就重建
+    # （和 Helm 的 checksum/config 注解同一个做法）。校验和由 deploy.sh 算好传进来
+    labels:
+      numen.config-checksum: ${CADDYFILE_SHA256:-}
     environment:
       ORIGIN_SECRET: ${ORIGIN_SECRET:?missing}
     volumes:
@@ -77,17 +81,19 @@ services:
     networks: [internal]
     depends_on: [web]
 
-  # 每天凌晨 4 点备份数据库到 ./backups，保留 14 天；worker 再传一份到 COS，那边保留 30 天
+  # 每小时整点备份数据库到 ./backups，本地留 48 小时；worker 再传一份到 COS，那边保留 30 天
   backup:
     image: postgres:18-alpine
     restart: unless-stopped
+    labels:
+      numen.config-checksum: ${BACKUP_SH_SHA256:-}
     environment:
       PGHOST: postgres
       PGUSER: numen
       PGDATABASE: numen
       PGPASSWORD: ${POSTGRES_PASSWORD:?missing}
       TZ: Asia/Shanghai
-      KEEP_DAYS: "14"
+      KEEP_HOURS: "48"
     volumes:
       - ./backup.sh:/backup.sh:ro
       - ./backups:/backups

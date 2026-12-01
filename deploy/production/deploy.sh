@@ -43,6 +43,11 @@ fi
 exec 9>.deploy.lock
 flock 9
 
+# 挂进容器的配置文件的校验和，compose.yaml 把它写进对应服务的标签：文件内容变了，那个服务才会重建
+CADDYFILE_SHA256=$(sha256sum Caddyfile | cut -d' ' -f1)
+BACKUP_SH_SHA256=$(sha256sum backup.sh | cut -d' ' -f1)
+export CADDYFILE_SHA256 BACKUP_SH_SHA256
+
 previous=$(sed -n 's/^IMAGE_TAG=//p' .env)
 set_tag() { sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$1|" .env; }
 fail() {
