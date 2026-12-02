@@ -1,5 +1,5 @@
 /**
- * catalog：资源类型注册（技能、人设、插件链接）、资源与版本的记录和查询、标签、下载。
+ * catalog：资源类型注册（技能、人设、插件链接）、资源与版本的记录和查询、下载。
  * 这是模块唯一的公开入口。
  */
 import { type CatalogDeps, createCatalog } from "./catalog";
@@ -19,13 +19,11 @@ export type {
   ResourceRef,
   ResourceStatus,
   SubmitVersionInput,
-  TagDefinition,
   VersionFileRecord,
   VersionForReview,
   VersionStatus,
   VersionSummary,
 } from "./catalog";
-export { MAX_TAGS } from "./catalog";
 export { outbox as catalogOutbox, type VersionPayload } from "./db/schema";
 export { type CatalogEvents, catalogEventLabels } from "./events";
 export { checkLinks } from "./kinds/links";

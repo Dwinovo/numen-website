@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { OfficialBadge } from "@/components/catalog/OfficialBadge";
 import { ResourceList } from "@/components/catalog/ResourceList";
-import { favoritesOf, listResources, listTags } from "@/server/catalog";
+import { favoritesOf, listResources } from "@/server/catalog";
 import { container } from "@/server/container";
 import { allKinds, kindByKey } from "@/server/kinds";
 import styles from "./profile.module.css";
@@ -38,12 +37,10 @@ export default async function ProfilePage({ params }: Props) {
   if (!profile) notFound();
 
   const joined = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" }).format(profile.joinedAt);
-  const [published, favorites, tags] = await Promise.all([
+  const [published, favorites] = await Promise.all([
     listResources({ authorId: profile.userId, pageSize: MAX_SHOWN }),
     favoritesOf(profile.userId, MAX_SHOWN),
-    listTags(),
   ]);
-  const tagLabels = new Map(tags.map((t) => [t.key, t.label]));
   const now = new Date();
   // 按资源类型分组，顺序和注册顺序一致；没有内容的类型不显示
   const groups = allKinds()
@@ -57,10 +54,7 @@ export default async function ProfilePage({ params }: Props) {
             {profile.displayName.slice(0, 1).toUpperCase()}
           </div>
           <div>
-            <h1 className={styles.name}>
-              {profile.displayName}
-              {profile.official && <OfficialBadge className={styles.badge} />}
-            </h1>
+            <h1 className={styles.name}>{profile.displayName}</h1>
             <p className={styles.meta}>
               <span className="mono">@{profile.username}</span> · {joined}加入
             </p>
@@ -80,7 +74,7 @@ export default async function ProfilePage({ params }: Props) {
                 <span className={styles.count}>{items.length}</span>
               </h2>
               <div className={styles.cards}>
-                <ResourceList kindOf={kindByKey} cards={items} tagLabels={tagLabels} now={now} />
+                <ResourceList kindOf={kindByKey} cards={items} now={now} />
               </div>
             </section>
           ))
@@ -99,7 +93,7 @@ export default async function ProfilePage({ params }: Props) {
             <p className={styles.empty}>还没有收藏。</p>
           ) : (
             <div className={styles.cards}>
-              <ResourceList kindOf={kindByKey} cards={favorites.items} tagLabels={tagLabels} now={now} />
+              <ResourceList kindOf={kindByKey} cards={favorites.items} now={now} />
             </div>
           )}
           {favorites.more && <p className={styles.more}>这里只列出最近收藏的 {favorites.items.length} 个。</p>}

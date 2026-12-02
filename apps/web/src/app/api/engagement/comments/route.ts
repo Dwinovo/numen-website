@@ -39,9 +39,7 @@ export async function GET(request: Request) {
         removed: c.removed,
         body: c.body,
         createdAt: c.createdAt.toISOString(),
-        author: author
-          ? { username: author.username, displayName: author.displayName, official: author.official }
-          : null,
+        author: author ? { username: author.username, displayName: author.displayName } : null,
         mine: viewer?.userId === c.authorId,
         replyTo: replyTo ? { username: replyTo.username, displayName: replyTo.displayName } : null,
       };

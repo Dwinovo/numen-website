@@ -5,6 +5,7 @@ import { AuthDialogHost } from "@/components/auth/AuthDialogHost";
 import { MarkSprite } from "@/components/site/Brand";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { MotionPreferences } from "@/components/site/MotionPreferences";
 import "./globals.css";
 import "@/styles/site.css";
 import "@/styles/ngui.css";
@@ -34,11 +35,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN" className={`${inter.variable} ${mono.variable} ${notoSc.variable}`}>
       <body className="min-h-dvh">
-        <MarkSprite />
-        <Header />
-        {children}
-        <Footer />
-        <AuthDialogHost />
+        <MotionPreferences>
+          <MarkSprite />
+          <Header />
+          {children}
+          <Footer />
+          <AuthDialogHost />
+        </MotionPreferences>
       </body>
     </html>
   );

@@ -12,7 +12,6 @@ const fields = z.object({
   title: z.string().max(80).optional(),
   summary: z.string().max(400).optional(),
   license: z.string().min(1).max(64),
-  tags: z.array(z.string().max(40)).max(10),
   version: z.string().min(1).max(32),
   notes: z.string().max(4000).optional(),
 });
@@ -36,7 +35,6 @@ export const POST = mutation(async ({ request, viewer, actor }) => {
     title: text("title"),
     summary: text("summary"),
     license: text("license"),
-    tags: form.getAll("tags").filter((t) => typeof t === "string"),
     version: text("version"),
     notes: text("notes"),
   });
@@ -57,7 +55,6 @@ export const POST = mutation(async ({ request, viewer, actor }) => {
       authorId: viewer.userId,
       input: { name: input.name, title: input.title, summary: input.summary },
       license: input.license,
-      tags: input.tags,
       version: input.version,
       notes: input.notes ?? "",
       files,

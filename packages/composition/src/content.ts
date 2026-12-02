@@ -1,11 +1,4 @@
-import {
-  createKindRegistry,
-  type License,
-  personaKind,
-  pluginKind,
-  skillKind,
-  type TagDefinition,
-} from "@numen/catalog";
+import { createKindRegistry, type License, personaKind, pluginKind, skillKind } from "@numen/catalog";
 import type { ReactionKind } from "@numen/engagement";
 import type { ReportReason } from "@numen/moderation";
 
@@ -24,29 +17,6 @@ export const LICENSES: readonly License[] = [
   { key: "MIT", label: "MIT" },
   { key: "LGPL-3.0-or-later", label: "LGPL 3.0（和模组相同）" },
   { key: "ARR", label: "保留所有权利" },
-];
-
-// 玩法类标签用在技能和插件上，性格类标签用在人设上
-const GAMEPLAY = [skillKind.key, pluginKind.key];
-const CHARACTER = [personaKind.key];
-
-/** 标签。部署时同步进数据库，顺序就是页面上的顺序。 */
-export const TAGS: readonly TagDefinition[] = [
-  { key: "survival", label: "生存", kinds: GAMEPLAY },
-  { key: "building", label: "建筑", kinds: GAMEPLAY },
-  { key: "mining", label: "挖矿", kinds: GAMEPLAY },
-  { key: "farming", label: "农牧", kinds: GAMEPLAY },
-  { key: "crafting", label: "合成冶炼", kinds: GAMEPLAY },
-  { key: "combat", label: "战斗", kinds: GAMEPLAY },
-  { key: "exploration", label: "探索", kinds: GAMEPLAY },
-  { key: "trading", label: "交易", kinds: GAMEPLAY },
-  { key: "magic", label: "附魔酿造", kinds: GAMEPLAY },
-  { key: "redstone", label: "红石", kinds: GAMEPLAY },
-  { key: "progression", label: "游戏进程", kinds: GAMEPLAY },
-  { key: "mod-integration", label: "模组联动", kinds: GAMEPLAY },
-  { key: "utility", label: "工具", kinds: GAMEPLAY },
-  { key: "roleplay", label: "角色扮演", kinds: CHARACTER },
-  { key: "companion", label: "陪伴", kinds: CHARACTER },
 ];
 
 /** 发布官方技能和人设的系统账号 */

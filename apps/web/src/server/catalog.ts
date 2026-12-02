@@ -52,6 +52,3 @@ export async function findResource(kind: ResourceKind, username: string, name: s
     },
   };
 }
-
-/** 给出类型时只返回适用于该类型的标签 */
-export const listTags = (kindKey?: string) => container().catalog.tags(kindKey);

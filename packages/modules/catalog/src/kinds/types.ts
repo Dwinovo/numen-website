@@ -23,8 +23,12 @@ interface KindBase {
   label: string;
   /** 网址里的段，如 `skills` → /skills/作者/名称 */
   pathSegment: string;
-  /** 列表页上的一句话介绍 */
+  /** 一句话介绍（页面描述、发布表单上用） */
   description: string;
+  /** 列表页顶部的大字，用像素字体显示（只有 ASCII），如 `SKILLS` */
+  wordmark: string;
+  /** 列表页顶部的一段介绍：这类资源是什么。取自文档里对它的定义（content/docs），两边说法一致 */
+  intro: string;
   /** 发布表单上短名、显示名、简介三项各自怎么填 */
   fields: { name: FieldRule; title: FieldRule; summary: FieldRule };
 }

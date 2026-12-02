@@ -38,10 +38,6 @@
   color: var(--muted);
 }
 
-.searchBox:focus-within {
-  border-color: var(--accent);
-}
-
 .searchBox input {
   flex: 1;
   min-width: 0;
@@ -50,7 +46,6 @@
   background: transparent;
   color: var(--fg);
   font-size: 14px;
-  outline: none;
 }
 
 .results {

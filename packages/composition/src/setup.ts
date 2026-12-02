@@ -5,7 +5,7 @@ import { identityMigrations } from "@numen/identity/migrations";
 import { type ModuleMigrations, runMigrations } from "@numen/infra";
 import { moderationMigrations } from "@numen/moderation/migrations";
 import { notificationMigrations } from "@numen/notification/migrations";
-import { OFFICIAL_ACCOUNT, TAGS } from "./content";
+import { OFFICIAL_ACCOUNT } from "./content";
 import type { Container } from "./index";
 import { BUILTIN_ROLES, PERMISSIONS } from "./roles";
 
@@ -20,12 +20,11 @@ const MIGRATIONS: readonly ModuleMigrations[] = [
 ];
 
 /**
- * 部署时执行，可以重复执行：数据库迁移；同步权限、内置角色、标签；确保官方系统账号存在。
+ * 部署时执行，可以重复执行：数据库迁移；同步权限、内置角色；确保官方系统账号存在。
  */
 export async function setupDatabase(container: Container) {
   await runMigrations(container.database, MIGRATIONS);
   const rbac = await container.identity.authorization.syncCatalog(PERMISSIONS, BUILTIN_ROLES);
-  await container.catalog.syncTags(TAGS);
   await container.identity.accounts.ensureSystemAccount(OFFICIAL_ACCOUNT);
   return rbac;
 }

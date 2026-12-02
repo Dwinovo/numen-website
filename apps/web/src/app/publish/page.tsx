@@ -1,11 +1,9 @@
-import { MAX_TAGS } from "@numen/catalog";
 import { LICENSES } from "@numen/composition/content";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublishForm } from "@/components/publish/PublishForm";
 import styles from "@/components/publish/publish.module.css";
 import { toFormKind } from "@/components/publish/types";
-import { listTags } from "@/server/catalog";
 import { allKinds } from "@/server/kinds";
 import { requireViewer } from "@/server/session";
 
@@ -22,12 +20,6 @@ export default async function PublishPage({ searchParams }: Props) {
   const viewer = await requireViewer(query.size > 0 ? `/publish?${query}` : "/publish");
 
   const kinds = allKinds();
-  const tags = Object.fromEntries(
-    await Promise.all(
-      kinds.map(async (k) => [k.key, (await listTags(k.key)).map((t) => ({ key: t.key, label: t.label }))] as const),
-    ),
-  );
-
   return (
     <main className="gutter">
       <div className={`wrap ${styles.page}`}>
@@ -40,9 +32,7 @@ export default async function PublishPage({ searchParams }: Props) {
         </header>
         <PublishForm
           kinds={kinds.map(toFormKind)}
-          tags={tags}
           licenses={LICENSES.map((l) => ({ key: l.key, label: l.label }))}
-          maxTags={MAX_TAGS}
           username={viewer.username}
           initial={initial}
         />

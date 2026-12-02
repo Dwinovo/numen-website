@@ -9,7 +9,7 @@ import { SYSTEM_ACTOR } from "@numen/kernel";
  * 普通用户走网页发布（/publish），进审核队列。
  * 不是官方账号的资源会进审核队列，worker 在运行时才会开始审核。
  *
- *   publish-resource skill <文件夹> --author numen --title 建筑设计 --tags building,survival
+ *   publish-resource skill <文件夹> --author numen --title 建筑设计
  *   publish-resource persona <文件.md> --author numen --name tuanzi --summary "好奇的猫娘"
  *   publish-resource plugin --author someone --name numen-create --title 机械动力联动 --summary "…" \
  *     --link modrinth=https://modrinth.com/mod/xxx
@@ -21,7 +21,6 @@ const { positionals, values } = parseArgs({
     name: { type: "string" },
     title: { type: "string" },
     summary: { type: "string" },
-    tags: { type: "string", default: "" },
     license: { type: "string", default: "CC-BY-4.0" },
     version: { type: "string", default: "1.0.0" },
     notes: { type: "string", default: "" },
@@ -32,7 +31,7 @@ const { positionals, values } = parseArgs({
 const [kindKey, source] = positionals;
 if (!kindKey || !values.author) {
   console.error(
-    "用法：publish <类型> [文件夹或文件] --author <用户名> [--name --title --summary --tags --license --version --link 平台=网址]",
+    "用法：publish <类型> [文件夹或文件] --author <用户名> [--name --title --summary --license --version --link 平台=网址]",
   );
   process.exit(2);
 }
@@ -61,7 +60,6 @@ try {
     authorId: author.userId,
     input: { name: values.name, title: values.title, summary: values.summary },
     license: values.license,
-    tags: values.tags.split(",").filter(Boolean),
     version: values.version,
     notes: values.notes,
   };

@@ -1,0 +1,292 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 按区块分段书写，报的都是不同元素上的选择器 */
+/* 列表页的首屏介绍、左栏排行榜和整体分栏。列表本身的样式在 catalog.module.css */
+
+/* ---------- 首屏介绍（照 skills.sh）：左边大字，右边介绍 ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "brand intro";
+  /* 和 skills.sh 一样顶端对齐：大字和介绍都裁到字母顶（text-box），第一行和大字的顶齐平 */
+  align-items: start;
+  gap: 20px 64px;
+  padding-block: 16px 48px;
+}
+.wordmark {
+  grid-area: brand;
+  font-family: "NumenPixel", var(--f-mono);
+  font-weight: 700;
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  color: var(--fg);
+  /* 主题色的错位投影，像素字更立体 */
+  text-shadow: 0.05em 0.05em 0 color-mix(in oklab, var(--accent) 45%, transparent);
+}
+.intro {
+  grid-area: intro;
+  max-width: 34em;
+  font-size: clamp(16px, 1.6vw, 19px);
+  line-height: 1.6;
+  text-box: trim-start cap alphabetic;
+  color: var(--muted);
+  --rise-delay: 80ms;
+}
+/* ---------- 分栏：左边排行榜（往下滚时停住），右边搜索和列表 ---------- */
+.split {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+/* ---------- 排行榜（照 21st.dev 的 Leaderboard Card）：领奖台 + 名次列表 ---------- */
+.board {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 84px);
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.boardHead h2 {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--fg);
+}
+.boardHead p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* 前三名的颜色：金、银、铜 */
+.board [data-rank="1"] {
+  --c: var(--rank-1);
+}
+.board [data-rank="2"] {
+  --c: var(--rank-2);
+}
+.board [data-rank="3"] {
+  --c: var(--rank-3);
+}
+
+/* 领奖台：第二、第一、第三从左到右；柱子高度和底色深浅按名次，出场先第一再第二、第三 */
+.podium {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+.podium li[data-rank="1"] {
+  order: 2;
+  --h: 112px;
+  --tint: 60%;
+  --d: 0ms;
+}
+.podium li[data-rank="2"] {
+  order: 1;
+  --h: 84px;
+  --tint: 30%;
+  --d: 90ms;
+}
+.podium li[data-rank="3"] {
+  order: 3;
+  --h: 68px;
+  --tint: 50%;
+  --d: 180ms;
+}
+.podiumEntry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 76px;
+  color: inherit;
+  text-decoration: none;
+}
+.podiumIcon {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  --rise-delay: calc(var(--d) + 220ms);
+  transition:
+    scale var(--spring-hover-duration) var(--spring-hover),
+    rotate var(--spring-hover-duration) var(--spring-hover);
+}
+a.podiumEntry:hover .podiumIcon {
+  scale: 1.1;
+  rotate: 5deg;
+}
+/* 右下角的皇冠徽章 */
+.crownBadge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--c);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+.crownBadge svg {
+  width: 13px;
+  height: 13px;
+}
+.podiumName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.podiumValue {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* 柱子从底部长出来 */
+.bar {
+  width: 100%;
+  height: var(--h);
+  margin-top: 8px;
+  padding-top: 6px;
+  display: flex;
+  justify-content: center;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in oklab, var(--c) var(--tint), transparent);
+  color: var(--c);
+  font-family: "NumenPixel", var(--f-mono);
+  font-size: 18px;
+  font-weight: 700;
+  transform-origin: bottom;
+  animation: bar-grow var(--spring-enter-duration) var(--spring-enter) backwards;
+  animation-delay: var(--d);
+}
+@keyframes bar-grow {
+  from {
+    scale: 1 0;
+  }
+}
+
+/* 名次列表：前三名带皇冠，一行接一行弹上来 */
+.ranks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.ranks li {
+  --rise-delay: calc(var(--i, 0) * 40ms + 260ms);
+}
+.ranks li + li {
+  border-top: 1px solid var(--line);
+}
+.rankEntry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+a.rankEntry:hover {
+  background: var(--raised);
+}
+.rankNo {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 34px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.rankCrown {
+  width: 15px;
+  height: 15px;
+  color: var(--c);
+}
+.rankIcon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.rankText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.rankText b,
+.rankText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rankText b {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.rankText small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rankValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  /* 窄屏一栏：介绍、领奖台、列表；名次列表和下面的列表重复，只留领奖台 */
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "brand"
+      "intro";
+    /* 大字裁到了基线，投影垂在下面，留宽一点 */
+    gap: 28px;
+    padding-bottom: 32px;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .board {
+    position: static;
+  }
+  .ranks {
+    display: none;
+  }
+}

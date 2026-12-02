@@ -28,7 +28,6 @@ interface CommonInput {
   authorId: string;
   input: PublishInput;
   license: string;
-  tags: readonly string[];
   version: string;
   notes?: string;
 }
@@ -80,7 +79,6 @@ export function createPublishing(deps: PublishingDeps) {
         authorId: common.authorId,
         meta,
         license: common.license,
-        tags: common.tags,
         version: common.version.trim(),
         notes: common.notes?.trim() ?? "",
         payload,

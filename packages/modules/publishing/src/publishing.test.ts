@@ -88,7 +88,7 @@ describe("publishing", () => {
     return { publishing, submitted, submittedBy, storage };
   }
   const author: Actor = { userId: "a1", client: null };
-  const common = { authorId: "a1", license: "CC-BY-4.0", tags: [], version: "1.0.0", input: {} };
+  const common = { authorId: "a1", license: "CC-BY-4.0", version: "1.0.0", input: {} };
 
   it("技能：打包存进对象存储，按审核策略决定是否直接公开", async () => {
     const { publishing, submitted, submittedBy, storage } = setup("review");

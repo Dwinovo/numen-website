@@ -20,7 +20,7 @@ interface CommentItem {
   removed: boolean;
   body: string;
   createdAt: string;
-  author: (Person & { official: boolean }) | null;
+  author: Person | null;
   mine: boolean;
   /** 回复的是楼里另一条回复时，被回复的人（显示成「A ▸ B」） */
   replyTo: Person | null;
@@ -115,7 +115,6 @@ export function Comments({ target, reportReasons }: Props) {
         <>
           <div className={styles.meta}>
             <PersonLink person={c.author} />
-            {c.author?.official && <span className="badge badge-official">官方</span>}
             {c.replyTo && (
               <>
                 <span className={styles.replyArrow} role="img" aria-label="回复">

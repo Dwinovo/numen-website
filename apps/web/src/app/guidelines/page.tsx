@@ -26,7 +26,7 @@ export default function GuidelinesPage() {
 
       <h2>二、发布资源</h2>
       <ul>
-        <li>标题和简介要说清楚它能做什么，标签要符合实际。</li>
+        <li>标题和简介要说清楚它能做什么。</li>
         <li>技能和人设只能包含文本文件；插件只能链接到 Modrinth、CurseForge、GitHub、MC 百科上的原发布页。</li>
         <li>搬运别人的作品要得到授权，并在说明里注明原作者和出处。</li>
         <li>审核一般在一两天内完成，被拒的版本会写明原因，改好后用更大的版本号重新提交。</li>

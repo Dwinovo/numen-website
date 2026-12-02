@@ -12,14 +12,12 @@ import {
   systemClock,
   type TtlStore,
 } from "@numen/kernel";
-import { and, asc, count, desc, eq, inArray, notInArray, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import {
   outbox,
   resource,
   type resourceStatus,
-  resourceTag,
   resourceVersion,
-  tag,
   type VersionPayload,
   versionFile,
   type versionStatus,
@@ -33,13 +31,6 @@ export interface License {
   /** SPDX 标识，如 CC-BY-4.0；保留所有权利用 ARR */
   key: string;
   label: string;
-}
-
-export interface TagDefinition {
-  key: string;
-  label: string;
-  /** 适用的资源类型；不填表示所有类型都能用 */
-  kinds?: readonly string[];
 }
 
 export interface CatalogDeps {
@@ -66,7 +57,6 @@ export interface SubmitVersionInput {
   authorId: string;
   meta: ResourceMeta;
   license: string;
-  tags: readonly string[];
   version: string;
   notes: string;
   payload: VersionPayload;
@@ -80,8 +70,6 @@ export type ListSort = "recent" | "downloads" | "likes";
 export interface ListQuery {
   kind?: string | undefined;
   q?: string | undefined;
-  /** 同时带有这些标签的资源（取交集） */
-  tags?: readonly string[] | undefined;
   authorId?: string | undefined;
   sort?: ListSort | undefined;
   page?: number | undefined;
@@ -95,7 +83,6 @@ export interface ResourceCard {
   name: string;
   title: string;
   summary: string;
-  tags: string[];
   version: string;
   downloadCount: number;
   likeCount: number;
@@ -136,7 +123,6 @@ export interface VersionForReview {
   title: string;
   summary: string;
   license: string;
-  tags: string[];
   status: VersionStatus;
   statusReason: string | null;
   submittedAt: Date;
@@ -207,8 +193,6 @@ export type DownloadTarget =
 
 type Event = { [K in keyof CatalogEvents]: { type: K; payload: CatalogEvents[K] } }[keyof CatalogEvents];
 
-/** 一个资源最多几个标签 */
-export const MAX_TAGS = 5;
 const MAX_PAGE_SIZE = 48;
 const DOWNLOAD_DEDUPE_SECONDS = 86400;
 
@@ -253,19 +237,11 @@ export function createCatalog(deps: CatalogDeps) {
     return v;
   }
 
-  async function assertSubmittable(input: SubmitVersionInput) {
+  function assertSubmittable(input: SubmitVersionInput) {
     const kind = kinds.get(input.kind);
     if (kind.delivery !== input.payload.delivery) throw new Error(`${kind.key} 的交付方式是 ${kind.delivery}`);
     if (!deps.licenses.some((l) => l.key === input.license)) throw invalid("不支持这个许可证");
     if (!isValidVersion(input.version)) throw invalid("版本号要写成 主.次.修订，如 1.0.0");
-    const tags = [...new Set(input.tags)];
-    if (tags.length > MAX_TAGS) throw invalid(`最多选 ${MAX_TAGS} 个标签`);
-    if (tags.length > 0) {
-      const known = await db.select({ key: tag.key, kinds: tag.kinds }).from(tag).where(inArray(tag.key, tags));
-      const usable = known.filter((t) => t.kinds.length === 0 || t.kinds.includes(kind.key));
-      if (usable.length !== tags.length) throw invalid(`有不存在或不适用于${kind.label}的标签`);
-    }
-    return tags;
   }
 
   /** 把一个版本设为公开，并把它的元信息复制到资源上。已经公开过的不重复处理。 */
@@ -300,10 +276,6 @@ export function createCatalog(deps: CatalogDeps) {
           lastReleasedAt: now,
         })
         .where(eq(resource.id, r.id));
-      await tx.delete(resourceTag).where(eq(resourceTag.resourceId, r.id));
-      if (pending.tags.length > 0) {
-        await tx.insert(resourceTag).values(pending.tags.map((tagKey) => ({ resourceId: r.id, tagKey })));
-      }
     }
     await emit(tx, actor, {
       type: "catalog.version_published",
@@ -314,19 +286,6 @@ export function createCatalog(deps: CatalogDeps) {
   /** 对外可见：已公开、没被下架、作者没被封禁 */
   const visible = and(eq(resource.status, "listed"), eq(resource.authorHidden, false));
   const listed = (...conditions: (SQL | undefined)[]) => and(visible, ...conditions);
-
-  async function tagsOf(resourceIds: readonly string[]) {
-    const map = new Map<string, string[]>();
-    if (resourceIds.length === 0) return map;
-    const rows = await db
-      .select({ resourceId: resourceTag.resourceId, key: resourceTag.tagKey })
-      .from(resourceTag)
-      .innerJoin(tag, eq(tag.key, resourceTag.tagKey))
-      .where(inArray(resourceTag.resourceId, [...resourceIds]))
-      .orderBy(asc(tag.sort));
-    for (const row of rows) map.set(row.resourceId, [...(map.get(row.resourceId) ?? []), row.key]);
-    return map;
-  }
 
   const cardColumns = {
     id: resource.id,
@@ -341,46 +300,21 @@ export function createCatalog(deps: CatalogDeps) {
     lastReleasedAt: resource.lastReleasedAt,
   };
 
-  type CardRow = Omit<ResourceCard, "tags" | "lastReleasedAt"> & { lastReleasedAt: Date | null };
+  type CardRow = Omit<ResourceCard, "lastReleasedAt"> & { lastReleasedAt: Date | null };
 
-  async function toCards(rows: CardRow[]): Promise<ResourceCard[]> {
-    const tags = await tagsOf(rows.map((r) => r.id));
-    return rows.map((r) => ({ ...r, lastReleasedAt: r.lastReleasedAt!, tags: tags.get(r.id) ?? [] }));
-  }
+  /** 列出来的都是公开过的资源，一定有最后发布时间 */
+  const toCards = (rows: CardRow[]): ResourceCard[] => rows.map((r) => ({ ...r, lastReleasedAt: r.lastReleasedAt! }));
 
   return {
     kinds,
     licenses: deps.licenses,
-
-    /** 标签由组装入口声明，部署时同步：新的加上，改名的更新，代码里删掉的标签从数据库删除。 */
-    async syncTags(defs: readonly TagDefinition[]) {
-      await db.transaction(async (tx) => {
-        for (const [sort, def] of defs.entries()) {
-          await tx
-            .insert(tag)
-            .values({ key: def.key, label: def.label, kinds: [...(def.kinds ?? [])], sort })
-            .onConflictDoUpdate({ target: tag.key, set: { label: def.label, kinds: [...(def.kinds ?? [])], sort } });
-        }
-        const keys = defs.map((d) => d.key);
-        await tx.delete(tag).where(keys.length > 0 ? notInArray(tag.key, keys) : undefined);
-      });
-    },
-
-    /** 全部标签；给出类型时只返回适用于该类型的 */
-    async tags(kindKey?: string): Promise<TagDefinition[]> {
-      return db
-        .select({ key: tag.key, label: tag.label, kinds: tag.kinds })
-        .from(tag)
-        .where(kindKey ? sql`cardinality(${tag.kinds}) = 0 or ${kindKey} = any(${tag.kinds})` : undefined)
-        .orderBy(asc(tag.sort));
-    },
 
     /**
      * 提交一个新版本（资源不存在就先建）。校验过的文件和压缩包由发布流程准备好，这里只管记录。
      * 版本号必须比这个资源已有的所有版本都大。
      */
     async submitVersion(input: SubmitVersionInput, actor: Actor): Promise<{ resourceId: string; versionId: string }> {
-      const tags = await assertSubmittable(input);
+      assertSubmittable(input);
       try {
         return await db.transaction(async (tx) => {
           let [r] = await tx
@@ -443,7 +377,6 @@ export function createCatalog(deps: CatalogDeps) {
             title: input.meta.title,
             summary: input.meta.summary,
             license: input.license,
-            tags,
             payload: input.payload,
             submittedBy: actor.userId,
           });
@@ -576,27 +509,15 @@ export function createCatalog(deps: CatalogDeps) {
         .from(resource)
         .innerJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
         .where(listed(inArray(resource.id, valid)));
-      return new Map((await toCards(rows)).map((c) => [c.id, c]));
+      return new Map(toCards(rows).map((c) => [c.id, c]));
     },
 
     async list(query: ListQuery): Promise<Page<ResourceCard>> {
       const { page, pageSize, offset } = pageOf(query, 24);
       const q = query.q?.trim();
-      const tags = [...new Set(query.tags ?? [])];
       const where = listed(
         query.kind ? eq(resource.kind, query.kind) : undefined,
         query.authorId ? eq(resource.authorId, query.authorId) : undefined,
-        tags.length > 0
-          ? inArray(
-              resource.id,
-              db
-                .select({ id: resourceTag.resourceId })
-                .from(resourceTag)
-                .where(inArray(resourceTag.tagKey, tags))
-                .groupBy(resourceTag.resourceId)
-                .having(sql`count(distinct ${resourceTag.tagKey}) = ${tags.length}`),
-            )
-          : undefined,
         q ? matches(q) : undefined,
       );
       const order = {
@@ -616,7 +537,7 @@ export function createCatalog(deps: CatalogDeps) {
           .offset(offset),
         db.select({ total: count() }).from(resource).where(where),
       ]);
-      return { items: await toCards(rows), total: totalRow?.total ?? 0, page, pageSize };
+      return { items: toCards(rows), total: totalRow?.total ?? 0, page, pageSize };
     },
 
     /** 公开资源的详情；不存在、未公开、被下架、作者被封禁都返回 null。 */
@@ -659,7 +580,7 @@ export function createCatalog(deps: CatalogDeps) {
         readme = doc?.content ?? null;
       }
 
-      const [card] = await toCards([row]);
+      const [card] = toCards([row]);
       return {
         ...card!,
         license: row.license,
@@ -745,7 +666,6 @@ export function createCatalog(deps: CatalogDeps) {
           title: resourceVersion.title,
           summary: resourceVersion.summary,
           license: resourceVersion.license,
-          tags: resourceVersion.tags,
           status: resourceVersion.status,
           statusReason: resourceVersion.statusReason,
           submittedAt: resourceVersion.createdAt,

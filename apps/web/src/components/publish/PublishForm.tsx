@@ -9,10 +9,7 @@ import type { FormKind, Option, PublishResult } from "./types";
 
 interface Props {
   kinds: FormKind[];
-  /** 每种类型可用的标签 */
-  tags: Record<string, Option[]>;
   licenses: Option[];
-  maxTags: number;
   /** 作者的用户名，公开后拼详情页地址 */
   username: string;
   /** 发新版本时从「我的发布」带过来 */
@@ -51,12 +48,11 @@ function localProblems(kind: Extract<FormKind, { delivery: "package" }>, files: 
  * 发布表单：选类型 → 上传文件（文件包类）或填链接（外链类）→ 填信息 → 提交。
  * 哪些字段要填、文件有什么限制、有哪些平台，全都按类型的声明来，不认具体类型。
  */
-export function PublishForm({ kinds, tags, licenses, maxTags, username, initial }: Props) {
+export function PublishForm({ kinds, licenses, username, initial }: Props) {
   const [kindKey, setKindKey] = useState(kinds.find((k) => k.key === initial.kind)?.key ?? kinds[0]!.key);
   const kind = kinds.find((k) => k.key === kindKey)!;
   const [meta, setMeta] = useState<Meta>({ name: initial.name ?? "", title: "", summary: "" });
   const [license, setLicense] = useState(licenses[0]?.key ?? "");
-  const [picked, setPicked] = useState<string[]>([]);
   const [version, setVersion] = useState("1.0.0");
   const [notes, setNotes] = useState("");
   const [files, setFiles] = useState<PickedFile[]>([]);
@@ -69,7 +65,6 @@ export function PublishForm({ kinds, tags, licenses, maxTags, username, initial 
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
 
-  const kindTags = tags[kind.key] ?? [];
   const problems = kind.delivery === "package" ? localProblems(kind, files) : [];
   const ready =
     (kind.delivery === "package" ? files.length > 0 : links.some((l) => l.url.trim() !== "")) &&
@@ -81,7 +76,6 @@ export function PublishForm({ kinds, tags, licenses, maxTags, username, initial 
     setKindKey(key);
     setFiles([]);
     setIgnored(0);
-    setPicked([]);
     setLinks([]);
     setError(null);
   }
@@ -107,7 +101,6 @@ export function PublishForm({ kinds, tags, licenses, maxTags, username, initial 
           .map((k) => [k, meta[k].trim()]),
       ),
       license,
-      tags: picked,
       version: version.trim(),
       notes: notes.trim(),
     };
@@ -115,7 +108,7 @@ export function PublishForm({ kinds, tags, licenses, maxTags, username, initial 
     if (kind.delivery === "package") {
       const form = new FormData();
       for (const [key, value] of Object.entries(common)) {
-        for (const v of Array.isArray(value) ? value : [value]) form.append(key, String(v));
+        form.append(key, String(value));
       }
       for (const f of files) {
         form.append("files", f.file);
@@ -328,31 +321,6 @@ export function PublishForm({ kinds, tags, licenses, maxTags, username, initial 
             <span className="hint">别人可以怎么使用你的内容</span>
           </label>
         </div>
-
-        {kindTags.length > 0 && (
-          <fieldset className={styles.tags}>
-            <legend>
-              标签<span className="hint">（最多 {maxTags} 个）</span>
-            </legend>
-            <div className="chips">
-              {kindTags.map((t) => {
-                const on = picked.includes(t.key);
-                return (
-                  <button
-                    key={t.key}
-                    type="button"
-                    className={`chip${on ? " on" : ""}`}
-                    aria-pressed={on}
-                    disabled={!on && picked.length >= maxTags}
-                    onClick={() => setPicked(on ? picked.filter((x) => x !== t.key) : [...picked, t.key])}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        )}
 
         <label className="field">
           <span>更新说明（选填）</span>

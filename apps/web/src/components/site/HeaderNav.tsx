@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 import { useViewer } from "@/lib/viewer";
 import type { NavItem } from "./links";
+import { MenuItem, MenuPanel, useMenu } from "./Menu";
 import { NavIcon } from "./NavIcon";
-import { useDismiss } from "./useDismiss";
 
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -42,42 +42,47 @@ const HOVER_CLOSE_MS = 150;
 
 /**
  * 「发现资源」下拉：每种资源一行，图标和名字（参照 Modrinth）。能悬停的设备上鼠标移上去就展开、移开稍等一下再收起；
- * 手机和键盘照旧点按展开（<details> 本身的行为）
+ * 手机和键盘点按展开。面板、过渡和列表页的排序下拉是同一套（./Menu）。
  */
 function ResourceMenu({ resources }: { resources: readonly NavItem[] }) {
   const pathname = usePathname();
-  const ref = useRef<HTMLDetailsElement>(null);
+  const menu = useMenu();
   const closeTimer = useRef(0);
-  useDismiss(ref);
   const current = resources.some((r) => isCurrent(pathname, r.href));
   const canHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
   const hoverOpen = (open: boolean) => {
-    if (!canHover() || !ref.current) return;
+    if (!canHover()) return;
     window.clearTimeout(closeTimer.current);
-    if (open) ref.current.open = true;
-    else closeTimer.current = window.setTimeout(() => ref.current?.removeAttribute("open"), HOVER_CLOSE_MS);
+    if (open) menu.show();
+    else closeTimer.current = window.setTimeout(menu.hide, HOVER_CLOSE_MS);
   };
   return (
-    <details
-      className="nav-menu"
-      ref={ref}
+    <div
+      className="menu"
+      ref={menu.root}
       onPointerEnter={() => hoverOpen(true)}
       onPointerLeave={() => hoverOpen(false)}
     >
-      <summary className="nav-item" data-current={current || undefined}>
+      <button {...menu.triggerProps} className="nav-item" data-current={current || undefined}>
         <NavIcon name="discover" />
         发现资源
-        <ChevronDown className="nav-chevron" size={16} aria-hidden="true" />
-      </summary>
-      <div className="nav-pop">
+        <ChevronDown className="nav-chevron menu-chevron" size={16} aria-hidden="true" />
+      </button>
+      <MenuPanel {...menu.panelProps} label="发现资源">
         {resources.map((r) => (
-          <NavLink key={r.href} item={r} className="nav-pop-item" current={isCurrent(pathname, r.href)}>
-            <NavIcon name={r.icon} size={18} />
+          <MenuItem
+            key={r.href}
+            href={r.href}
+            external={r.external}
+            current={isCurrent(pathname, r.href) ? "page" : undefined}
+            onSelect={menu.hide}
+          >
+            <NavIcon name={r.icon} />
             {r.label}
-          </NavLink>
+          </MenuItem>
         ))}
-      </div>
-    </details>
+      </MenuPanel>
+    </div>
   );
 }
 

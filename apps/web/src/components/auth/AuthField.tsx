@@ -18,7 +18,7 @@ export function AuthField({ icon: Icon, label, error, trailing, ...input }: Prop
   return (
     <div className={styles.fieldWrap}>
       {/* 右侧按钮放在 label 外面，否则它的名字（「显示密码」）会混进输入框的名字里 */}
-      <div className={styles.input} data-invalid={error ? "" : undefined}>
+      <div className={`input-box ${styles.input}`} data-invalid={error ? "" : undefined}>
         <label className={styles.inputLabel}>
           <Icon size={18} aria-hidden="true" />
           <span className="vh">{label}</span>

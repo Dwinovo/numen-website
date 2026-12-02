@@ -10,12 +10,11 @@ import styles from "@/components/catalog/catalog.module.css";
 import { DetailTabs, type TabPanel } from "@/components/catalog/DetailTabs";
 import { FileBrowser } from "@/components/catalog/FileBrowser";
 import { formatBytes, formatCount, formatDate, iconOf } from "@/components/catalog/format";
-import { OfficialBadge } from "@/components/catalog/OfficialBadge";
 import { Comments } from "@/components/engagement/Comments";
 import { Reactions } from "@/components/engagement/Reactions";
 import { ReportButton } from "@/components/engagement/ReportButton";
 import { Markdown } from "@/components/markdown/Markdown";
-import { type Detail, findResource, listTags } from "@/server/catalog";
+import { type Detail, findResource } from "@/server/catalog";
 import { kindBySegment } from "@/server/kinds";
 
 // 详情对所有人一样，不读 Cookie 和请求头，交给 CDN 缓存一分钟
@@ -60,8 +59,6 @@ export default async function ResourceDetailPage({ params }: Props) {
   const found = await load(await params);
   if (!found) notFound();
   const { kind, detail } = found;
-  const tags = await listTags();
-  const tagLabels = new Map(tags.map((t) => [t.key, t.label]));
   const latest = detail.versions[0];
   const icon = iconOf(detail.title, detail.name);
   const authorHref = `/u/${encodeURIComponent(detail.author.username)}`;
@@ -125,17 +122,6 @@ export default async function ResourceDetailPage({ params }: Props) {
               </div>
             </div>
             <p className={styles.summary}>{detail.summary}</p>
-            {detail.tags.length > 0 && (
-              <ul className={styles.tagLinks} aria-label="标签">
-                {detail.tags.map((t) => (
-                  <li key={t}>
-                    <Link className="chip" href={`/${kind.pathSegment}?tag=${encodeURIComponent(t)}`}>
-                      {tagLabels.get(t) ?? t}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
           </header>
           <div className={styles.layoutBody}>
             <DetailTabs panels={panels} />
@@ -153,12 +139,6 @@ export default async function ResourceDetailPage({ params }: Props) {
                   <Link href={authorHref} className={styles.authorLink}>
                     {detail.author.displayName}
                   </Link>
-                  {detail.author.official && (
-                    <>
-                      {" "}
-                      <OfficialBadge />
-                    </>
-                  )}
                 </dd>
                 <dt>版本</dt>
                 <dd className="mono">{detail.version}</dd>

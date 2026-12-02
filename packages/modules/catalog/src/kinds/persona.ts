@@ -11,6 +11,8 @@ export const personaKind: PackageKind = {
   label: "人设",
   pathSegment: "personas",
   description: "智能体的性格、说话风格和背景",
+  wordmark: "PERSONAS",
+  intro: "人设是一段描述性格、说话风格和背景的文字，会原样写进模型的系统提示词。",
   delivery: "package",
   fields: {
     name: { use: "required" },

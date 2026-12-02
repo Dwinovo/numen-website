@@ -53,6 +53,106 @@
     var(--font-inter), var(--font-noto-sc), "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
   --f-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --f-cjk: var(--font-noto-sc), "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  /*
+   * 弹簧曲线：按质量-弹簧-阻尼的位移公式采样成 linear()，时长是停稳（偏差小于 0.1%）的时间。
+   * 参数和 Motion 的 spring 一样，CSS 动画、过渡直接用，不用 JS，服务端渲染的内容也能动。
+   * enter：stiffness 300、damping 30、mass 0.8，几乎不回弹，用于进场；
+   * hover：stiffness 400、damping 25、mass 1，回弹约 8%，用于悬停放大、抬起。
+   */
+  --spring-enter: linear(
+    0,
+    0.019,
+    0.065,
+    0.129,
+    0.202,
+    0.279,
+    0.356,
+    0.43,
+    0.499,
+    0.563,
+    0.621,
+    0.674,
+    0.72,
+    0.761,
+    0.797,
+    0.828,
+    0.855,
+    0.878,
+    0.898,
+    0.914,
+    0.929,
+    0.941,
+    0.951,
+    0.959,
+    0.967,
+    0.973,
+    0.977,
+    0.982,
+    0.985,
+    0.988,
+    0.99,
+    0.992,
+    0.994,
+    0.995,
+    0.996,
+    0.997,
+    0.997,
+    0.998,
+    0.998,
+    0.999,
+    1
+  );
+  --spring-enter-duration: 425ms;
+  --spring-hover: linear(
+    0,
+    0.03,
+    0.106,
+    0.211,
+    0.332,
+    0.457,
+    0.578,
+    0.69,
+    0.788,
+    0.871,
+    0.939,
+    0.991,
+    1.03,
+    1.056,
+    1.072,
+    1.08,
+    1.081,
+    1.077,
+    1.07,
+    1.061,
+    1.051,
+    1.041,
+    1.031,
+    1.022,
+    1.015,
+    1.008,
+    1.003,
+    1,
+    0.997,
+    0.995,
+    0.994,
+    0.993,
+    0.994,
+    0.994,
+    0.995,
+    0.995,
+    0.996,
+    0.997,
+    0.998,
+    0.998,
+    1
+  );
+  --spring-hover-duration: 514ms;
+
+  /* 排行榜前三名：金、银、铜 */
+  --rank-1: #f59e0b;
+  --rank-2: #94a3b8;
+  --rank-3: #b45309;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -149,6 +249,45 @@ select {
   border-radius: 6px;
 }
 
+/*
+ * 输入框获得焦点：边框变成主题色，外面一圈淡淡的光晕。全站的输入框都用这一套，各处不再单独写：
+ * 自己就是框的（input、textarea、select）直接生效；图标和输入框包在一个框里的（登录表单、文档搜索），
+ * 外面的框加 .input-box，里面的输入框获得焦点时整个框亮。
+ * 焦点规则的优先级要高过各处给框写的默认边框（如 .search input）；出错的红框自己写明「获得焦点时也是红的」。
+ */
+:where(input:not([type="checkbox"], [type="radio"]), textarea, select, .input-box) {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+input:not([type="checkbox"], [type="radio"], .input-box *):focus,
+textarea:not(.input-box *):focus,
+select:not(.input-box *):focus,
+.input-box:focus-within {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+/*
+ * 进场：从下面弹上来（上移 30px、从 0.95 放大）。元素加 .rise-in 类，各处只设 --rise-delay 错开先后。
+ * 做成全局类而不是在各个 CSS module 里引用这个关键帧：module 会给关键帧名加前缀，引用不到全局的。
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+    scale: 0.95;
+  }
+}
+.rise-in {
+  animation: rise-in var(--spring-enter-duration) var(--spring-enter) var(--rise-delay, 0ms) backwards;
+}
+
+/* 框里面的输入框本身不画焦点轮廓，亮的是外面的框 */
+.input-box :focus-visible {
+  outline: none;
+}
+
 .gutter {
   padding-left: max(20px, env(safe-area-inset-left, 0px));
   padding-right: max(20px, env(safe-area-inset-right, 0px));
@@ -210,6 +349,9 @@ select {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  /* 「发现资源」是按钮，去掉按钮自带的边框和底色 */
+  border: 0;
+  background: transparent;
   transition:
     color 0.15s,
     background 0.15s;
@@ -217,78 +359,111 @@ select {
 .nav-item:hover,
 .nav-item[aria-current="page"],
 .nav-item[data-current],
-.nav-menu[open] > .nav-item {
+.nav-item[data-open] {
   color: var(--fg);
   background: var(--raised);
 }
-.nav-menu {
-  position: relative;
-}
-.nav-menu > summary {
-  list-style: none;
-}
-.nav-menu > summary::-webkit-details-marker {
-  display: none;
-}
 .nav-chevron {
   margin-left: -2px;
-  transition: transform 0.2s;
 }
-.nav-menu[open] .nav-chevron {
-  transform: rotate(180deg);
+
+/*
+ * 下拉菜单（components/site/Menu）：页头的「发现资源」、列表页的排序都用这一套。
+ * 面板贴着按钮的右边、至少和按钮一样宽，顶上一个小三角指着按钮正中（--menu-anchor 是打开时量的按钮宽度）；菜单项和页头的按钮同一套尺寸（高 36、14 号字、中等粗细、16px 图标）；
+ * 当前的项用主题色的底和字；悬停的底色是一块会滑动的半透明底（.menu-hover），盖在主题色上也看得出。
+ */
+.menu {
+  position: relative;
 }
-/* 和「发现资源」按钮一样宽 */
-.nav-pop {
+.menu-chevron {
+  transition: rotate var(--spring-hover-duration) var(--spring-hover);
+}
+[data-open] > .menu-chevron {
+  rotate: 180deg;
+}
+.menu-panel {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
+  z-index: 20;
+  top: calc(100% + 12px);
   right: 0;
+  min-width: 100%;
   padding: 6px;
   display: grid;
   gap: 2px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.25);
-  animation: nav-pop-in 0.16s ease-out;
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.25);
 }
-/* 按钮和菜单之间那 8px 的缝也算在菜单里，鼠标经过时不会离开悬停区 */
-.nav-pop::before {
+/* 按钮和面板之间那道缝也算在面板里，悬停展开的菜单鼠标经过时不会离开 */
+.menu-panel::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 100%;
-  height: 10px;
+  height: 14px;
 }
-@keyframes nav-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+/* 顶上的小三角：转 45° 的方块只露出上半个角，边框和面板连成一体 */
+.menu-nub {
+  position: absolute;
+  top: 0;
+  right: calc(var(--menu-anchor, 0px) / 2);
+  width: 16px;
+  height: 16px;
+  translate: 50% -50%;
+  rotate: 45deg;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
-.nav-pop-item {
+/* isolation 让悬停底色（z-index: -1）垫在文字下面、主题色底上面 */
+.menu-item {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
   border-radius: 10px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
   text-decoration: none;
   white-space: nowrap;
-  color: var(--fg);
 }
-.nav-pop-item svg {
+/* 按钮做的项（如「退出」）去掉按钮自带的样式 */
+button.menu-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item svg {
   color: var(--muted);
 }
-.nav-pop-item:hover,
-.nav-pop-item[aria-current="page"] {
-  background: var(--raised);
-}
-.nav-pop-item:hover svg,
-.nav-pop-item[aria-current="page"] svg {
+.menu-item[aria-current] {
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
   color: var(--accent-ink);
+  font-weight: 600;
+}
+.menu-item[aria-current] svg {
+  color: var(--accent-ink);
+}
+.menu-hover {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--fg) 7%, transparent);
+}
+.menu-check {
+  margin-left: auto;
 }
 
 .header-actions {
@@ -303,15 +478,9 @@ select {
   width: 84px;
   height: 36px;
 }
-/* 登录后的账号下拉菜单 */
-.account-menu {
-  position: relative;
-}
-.account-menu summary {
-  list-style: none;
-}
-.account-menu summary::-webkit-details-marker {
-  display: none;
+/* 登录后的账号下拉菜单：面板比账号名宽，贴右边 */
+.account-pop {
+  min-width: max(100%, 148px);
 }
 .account-name {
   display: inline-block;
@@ -320,40 +489,6 @@ select {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
-}
-.account-menu ul {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 40;
-  min-width: 148px;
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  display: grid;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.3);
-}
-.account-menu li a,
-.account-menu li button {
-  display: block;
-  width: 100%;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.account-menu li a:hover,
-.account-menu li button:hover {
-  background: var(--raised);
 }
 /* 未读通知：账号名旁边的红点数字，菜单里「通知」后面的数字 */
 .unread-badge {
@@ -755,32 +890,6 @@ select {
 .hero-swap-sizer > .hero-swap-word {
   display: inline-block;
 }
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 13px;
-  background: var(--bg);
-  white-space: nowrap;
-}
-.chip.on {
-  background: var(--fg);
-  color: var(--bg);
-  border-color: var(--fg);
-}
-button.chip {
-  cursor: pointer;
-}
 .cta {
   display: flex;
   flex-wrap: wrap;
@@ -907,18 +1016,6 @@ figcaption {
 .steps .txt p {
   color: var(--muted);
   font-size: 15px;
-}
-
-/* Badges */
-.badge {
-  font-size: 12px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-}
-.badge-official {
-  color: var(--accent-ink);
-  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
 }
 
 .community {
@@ -1278,28 +1375,6 @@ tr:last-child td {
 }
 
 /* Inner pages */
-.search {
-  flex: 1 1 260px;
-  min-width: 0;
-  position: relative;
-}
-.search input {
-  width: 100%;
-  height: 44px;
-  padding: 0 16px 0 40px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-}
-.search svg {
-  position: absolute;
-  left: 15px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-}
 select {
   height: 44px;
   padding: 0 14px;
@@ -1485,9 +1560,6 @@ textarea,
   padding: 18px;
   display: grid;
   gap: 12px;
-}
-.panel .chips {
-  justify-content: flex-start;
 }
 .panel h4 {
   margin: 0;

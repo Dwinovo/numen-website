@@ -14,6 +14,9 @@ export const skillKind: PackageKind = {
   label: "技能",
   pathSegment: "skills",
   description: "教智能体把已有能力组合起来，做好一类事",
+  wordmark: "SKILLS",
+  intro:
+    "技能是写给智能体看的操作说明，教它用已有的能力完成某一类事情，比如怎样设计一栋房子、怎样打末影龙、怎样驯服和照顾女仆。技能不给智能体新的能力，它只教智能体把已有的能力组合起来用好。",
   delivery: "package",
   fields: {
     name: { use: "derived", hint: "取自 SKILL.md 的 name" },

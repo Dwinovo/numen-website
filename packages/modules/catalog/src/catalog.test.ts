@@ -29,10 +29,6 @@ async function setup() {
     likeReaction: "like",
     clock,
   });
-  await catalog.syncTags([
-    { key: "mining", label: "挖矿" },
-    { key: "building", label: "建筑" },
-  ]);
   // 测试里只关心事件和数据，提交人统一用作者自己
   const submit = (input: SubmitVersionInput) => catalog.submitVersion(input, actor);
   const events = async () => (await db.select().from(outbox)).map((e) => e.type);
@@ -48,7 +44,6 @@ function skill(overrides: Partial<SubmitVersionInput> = {}): SubmitVersionInput 
     authorId: author,
     meta: { name: "mining", title: "挖矿", summary: "找矿和下矿" },
     license: "MIT",
-    tags: ["mining"],
     version: "1.0.0",
     notes: "",
     payload: {
@@ -71,13 +66,12 @@ describe("catalog", () => {
     ctx = await setup();
   });
 
-  it("公开后出现在列表、搜索、标签筛选和详情里", async () => {
+  it("公开后出现在列表、搜索和详情里", async () => {
     await ctx.submit(skill());
     const page = await ctx.catalog.list({ kind: "skill" });
-    expect(page.items.map((i) => [i.name, i.version, i.tags])).toEqual([["mining", "1.0.0", ["mining"]]]);
+    expect(page.items.map((i) => [i.name, i.version])).toEqual([["mining", "1.0.0"]]);
     expect((await ctx.catalog.list({ q: "下矿" })).total).toBe(1);
     expect((await ctx.catalog.list({ q: "100%" })).total).toBe(0);
-    expect((await ctx.catalog.list({ tags: ["building"] })).total).toBe(0);
 
     const detail = await ctx.catalog.find("skill", author, "mining");
     expect(detail?.readme).toContain("# 挖矿");
@@ -103,17 +97,6 @@ describe("catalog", () => {
     expect([...cards.keys()]).toEqual([mining]);
   });
 
-  it("多个标签取交集", async () => {
-    await ctx.submit(skill());
-    await ctx.submit(
-      skill({ meta: { name: "house", title: "盖房", summary: "盖房子" }, tags: ["mining", "building"] }),
-    );
-    const names = async (tags: string[]) => (await ctx.catalog.list({ tags })).items.map((i) => i.name).sort();
-    expect(await names(["mining"])).toEqual(["house", "mining"]);
-    expect(await names(["mining", "building"])).toEqual(["house"]);
-    expect(await names(["mining", "mining"])).toEqual(["house", "mining"]);
-  });
-
   it("等审核的版本不出现，也不改动线上的标题；审核通过后才替换", async () => {
     await ctx.submit(skill());
     const { versionId } = await ctx.submit(
@@ -133,14 +116,13 @@ describe("catalog", () => {
     expect(await ctx.catalog.find("skill", author, "mining")).toBeNull();
   });
 
-  it("版本号必须递增，许可证和标签必须存在", async () => {
+  it("版本号必须递增，许可证必须存在", async () => {
     await ctx.submit(skill({ version: "1.2.0" }));
     const code = (p: Promise<unknown>) => p.then(() => "ok").catch((e: unknown) => (isAppError(e) ? e.code : "other"));
     expect(await code(ctx.submit(skill({ version: "1.10.0" })))).toBe("ok");
     expect(await code(ctx.submit(skill({ version: "1.9.9" })))).toBe("catalog.submission_invalid");
     expect(await code(ctx.submit(skill({ version: "v2" })))).toBe("catalog.submission_invalid");
     expect(await code(ctx.submit(skill({ version: "3.0.0", license: "GPL" })))).toBe("catalog.submission_invalid");
-    expect(await code(ctx.submit(skill({ version: "3.0.0", tags: ["nope"] })))).toBe("catalog.submission_invalid");
   });
 
   it("下载：同一访客一天只计一次，没有 CDN 地址时由应用转发内容", async () => {
@@ -152,16 +134,6 @@ describe("catalog", () => {
     await ctx.catalog.download(versionId, "visitor-b");
     expect((await ctx.catalog.find("skill", author, "mining"))?.downloadCount).toBe(2);
     expect(await ctx.catalog.download("not-an-id", "visitor-a")).toBeNull();
-  });
-
-  it("标签只能用在适用的资源类型上", async () => {
-    await ctx.catalog.syncTags([
-      { key: "mining", label: "挖矿", kinds: ["skill"] },
-      { key: "roleplay", label: "角色扮演", kinds: ["persona"] },
-    ]);
-    expect((await ctx.catalog.tags("skill")).map((t) => t.key)).toEqual(["mining"]);
-    const error = await ctx.submit(skill({ tags: ["roleplay"] })).catch((e: unknown) => e);
-    expect(isAppError(error) && error.code).toBe("catalog.submission_invalid");
   });
 
   it("提交和公开都写进发件箱，和数据在同一个事务里", async () => {

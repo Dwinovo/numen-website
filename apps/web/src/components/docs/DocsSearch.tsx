@@ -57,7 +57,7 @@ export function DocsSearch({ indexUrl, placeholder, noResults }: Props) {
 
   return (
     <div className={styles.search}>
-      <label className={styles.searchBox}>
+      <label className={`input-box ${styles.searchBox}`}>
         <Search size={16} aria-hidden="true" />
         <span className="vh">{placeholder}</span>
         <input

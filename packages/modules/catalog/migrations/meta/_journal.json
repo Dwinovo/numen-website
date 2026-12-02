@@ -36,6 +36,13 @@
       "when": 1796032347683,
       "tag": "0004_outbox_drop_actor_ip",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796198738649,
+      "tag": "0005_drop_tags",
+      "breakpoints": true
     }
   ]
 }

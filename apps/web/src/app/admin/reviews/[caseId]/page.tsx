@@ -8,7 +8,6 @@ import manage from "@/components/catalog/manage.module.css";
 import { ActionForm } from "@/components/forms/ActionForm";
 import formStyles from "@/components/forms/forms.module.css";
 import { requireSection, usersByIds } from "@/server/admin";
-import { listTags } from "@/server/catalog";
 import { container } from "@/server/container";
 import { kindByKey } from "@/server/kinds";
 
@@ -27,7 +26,6 @@ export default async function ReviewCasePage({ params }: Props) {
   const kind = kindByKey(c.kind);
   const users = await usersByIds([c.authorId, ...records.map((r) => r.actorId)]);
   const author = users.get(c.authorId);
-  const tagLabels = new Map((await listTags()).map((t) => [t.key, t.label]));
   const license = material ? (LICENSES.find((l) => l.key === material.license)?.label ?? material.license) : "";
 
   return (
@@ -130,8 +128,6 @@ export default async function ReviewCasePage({ params }: Props) {
               <dd>{material.summary}</dd>
               <dt>许可证</dt>
               <dd>{license}</dd>
-              <dt>标签</dt>
-              <dd>{material.tags.map((t) => tagLabels.get(t) ?? t).join("、") || "—"}</dd>
               <dt>更新说明</dt>
               <dd>{material.notes || "—"}</dd>
             </dl>

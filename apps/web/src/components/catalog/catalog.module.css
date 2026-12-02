@@ -1,187 +1,92 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: 和 site.css 一样按模块分段书写，报的都是不同元素上的选择器 */
-/* 资源列表、详情页的样式。通用的卡片、标签、面板沿用 site.css，这里只放资源页自己的部分 */
+/* 资源列表、详情页的样式。通用的卡片、面板沿用 site.css，这里只放资源页自己的部分 */
 
 /* ---------- 列表页 ---------- */
-/* 宽屏：左边分类筛选，右边搜索、排序和结果；窄屏筛选变成结果上方横向滑动的一行 */
+/* 右栏：搜索、排序、结果从上往下排。不分类，靠搜索找（首屏介绍和左栏排行榜在 discover.module.css） */
 .discover {
   padding-block: 28px 96px;
 }
-.discoverHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
-}
-.kindDesc {
-  color: var(--muted);
-  font-size: 14px;
-}
-.discoverBody {
+.column {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    "filters search"
-    "filters results";
-  gap: 12px 24px;
-  align-items: start;
-  margin-top: 24px;
-}
-.searchArea {
-  grid-area: search;
-}
-
-/* 资源类型切换：胶囊样式的链接 */
-.kinds {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  width: fit-content;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.kinds a {
-  padding: 6px 16px;
-  border-radius: 999px;
-  color: var(--muted);
-  text-decoration: none;
-  white-space: nowrap;
-  font-size: 14px;
-  transition: color 0.15s;
-}
-.kinds a:hover {
-  color: var(--fg);
-}
-.kinds a[aria-current="page"] {
-  background: var(--fg);
-  color: var(--bg);
-}
-
-/* 分类筛选 */
-.filters {
-  grid-area: filters;
-  position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + 88px);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 16px 12px 12px;
-}
-.filterHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 0 8px 8px;
-}
-.filterHead h2 {
-  font-size: 15px;
-  font-weight: 600;
-}
-.filterHead a {
-  font-size: 13px;
-  color: var(--accent-ink);
-  text-decoration: none;
-}
-.filterHead a:hover {
-  text-decoration: underline;
-}
-.filterList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.filterList a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  font-size: 14px;
-  color: var(--fg);
-  text-decoration: none;
-}
-.filterList a:hover {
-  background: var(--raised);
-}
-.check {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--line);
-  border-radius: 4px;
-  color: #fff;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
-}
-.check svg {
-  width: 12px;
-  height: 12px;
-}
-.filterList a[aria-current="true"] .check {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-/* 搜索、排序、页码 */
-.results {
-  grid-area: results;
-  display: grid;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 }
-.searchForm {
+/* 搜索框和排序下拉同一行 */
+/* 搜索框和排序按钮同一行，一样高、一样的圆角 */
+.searchRow {
+  --control-h: 40px;
+  --control-radius: 10px;
   display: flex;
+  gap: 10px;
 }
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
+.searchArea {
+  display: block;
+  flex: 1;
+  min-width: 0;
 }
-.sort {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
+/* 搜索框：左边放大镜 */
+.search {
+  display: block;
+  position: relative;
+}
+.search input {
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 14px 0 38px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+  border-radius: var(--control-radius);
+  background: var(--bg);
+  font-size: 14px;
 }
-.sort a {
-  padding: 4px 12px;
-  border-radius: 999px;
+.search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 16px;
+  height: 16px;
   color: var(--muted);
-  text-decoration: none;
+}
+
+/* 排序下拉的按钮（照 Modrinth 的「Sort by」）：和搜索框一样高、一样的边框和圆角（--control-*）；面板和菜单项是全站共用的 .menu-* */
+.sortMenu {
+  flex-shrink: 0;
+}
+.sortButton {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--control-h);
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--bg);
+  font-size: 14px;
+  color: var(--fg);
   white-space: nowrap;
-  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
 }
-.sort a:hover {
-  color: var(--fg);
-}
-.sort a[aria-current="true"] {
+.sortButton:hover,
+.sortButton[data-open] {
   background: var(--raised);
-  color: var(--fg);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
-.count {
-  font-size: 13px;
+.sortPrefix {
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
-.count a {
-  color: var(--accent-ink);
-  text-decoration: none;
+.sortButton b {
+  font-weight: 600;
 }
-.count a:hover {
-  text-decoration: underline;
+.sortChevron {
+  margin-left: 4px;
+  color: var(--muted);
+}
+
+/* 页码 */
+.results {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 .pager {
   display: flex;
@@ -211,7 +116,7 @@
   font-weight: 600;
 }
 .pagerTop {
-  margin-left: auto;
+  justify-self: end;
 }
 .pagerBottom {
   justify-content: center;
@@ -223,34 +128,44 @@
   justify-items: center;
 }
 
-/* 一行一个资源：图标 | 标题、简介、标签 | 下载数和更新时间 */
+/*
+ * 一张卡片一个资源（照 Modrinth 的列表卡片）：
+ *   图标 | 标题 @作者      | 下载数 点赞数
+ *   图标 | 简介（最多两行） |      更新时间
+ * 进场时一张接一张弹上来（全局 .rise-in）；悬停时卡片抬起 2px、边框加深，图标放大歪 5°（--spring-hover 弹簧）。
+ */
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .row {
+  --row-icon: 88px;
   position: relative;
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr) auto;
+  grid-template-columns: var(--row-icon) minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
-    "icon head meta"
-    "icon summary meta"
-    "icon tags meta";
-  grid-template-rows: auto auto 1fr;
-  gap: 4px 16px;
+    "icon head stats"
+    "icon summary time";
+  gap: 6px 16px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--bg);
+  /* 前 12 张依次错开，后面的一起进来，长列表不用等 */
+  --rise-delay: calc(min(var(--i, 0), 12) * 50ms + 60ms);
   transition:
-    background 0.15s,
-    border-color 0.15s;
+    translate var(--spring-hover-duration) var(--spring-hover),
+    border-color 0.15s,
+    box-shadow 0.2s;
 }
 .row:has(.rowTitle a):hover {
-  background: var(--raised);
+  translate: 0 -2px;
+  border-color: color-mix(in oklab, var(--fg) 18%, var(--line));
+  box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.3);
 }
 .row:has(.rowTitle a:focus-visible) {
   outline: 2px solid var(--accent);
@@ -258,14 +173,22 @@
 }
 .rowIcon {
   grid-area: icon;
-  width: 80px;
-  height: 80px;
-  border-radius: 18px;
+  width: var(--row-icon);
+  height: var(--row-icon);
+  border-radius: 16px;
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: 32px;
+  font-size: 36px;
   font-weight: 700;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  transition:
+    scale var(--spring-hover-duration) var(--spring-hover),
+    rotate var(--spring-hover-duration) var(--spring-hover);
+}
+.row:has(.rowTitle a):hover .rowIcon {
+  scale: 1.06;
+  rotate: 5deg;
 }
 .rowHead {
   grid-area: head;
@@ -276,10 +199,10 @@
   min-width: 0;
 }
 .rowTitle {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
   min-width: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
   overflow-wrap: anywhere;
 }
 .rowTitle a {
@@ -289,180 +212,115 @@
 .rowTitle a:focus-visible {
   outline: none;
 }
-/* 标题链接铺满整行 */
+/* 标题链接铺满整张卡片 */
 .rowTitle a::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
+/* 作者链接浮在整张卡片的链接上面，能单独点 */
 .rowBy {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--muted);
-}
-/* 作者链接浮在整行链接上面，能单独点 */
-.rowBy a {
   position: relative;
   z-index: 1;
-  color: inherit;
+  font-size: 15px;
+  color: var(--muted);
   text-decoration: none;
 }
-.rowBy a:hover {
+a.rowBy:hover {
   color: var(--fg);
   text-decoration: underline;
 }
 .rowSummary {
   grid-area: summary;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.55;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.rowTags {
-  grid-area: tags;
-  align-self: end;
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
+/* 右上：下载数、点赞数；右下：更新时间 */
+.rowStats {
+  grid-area: stats;
+  justify-self: end;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.rowTags li {
-  font-size: 12px;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 1px 10px;
-}
-.rowMeta {
-  grid-area: meta;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--muted);
+  gap: 18px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fg);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.rowMeta > span {
+.rowStats > span,
+.rowTime {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.rowMeta svg {
+.rowStats svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.rowTime {
+  grid-area: time;
+  justify-self: end;
+  align-self: start;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rowTime svg {
   width: 16px;
   height: 16px;
-}
-.rowMeta b {
-  color: var(--fg);
-  font-weight: 600;
-}
-
-@media (max-width: 900px) {
-  /* 窄屏按阅读顺序排：搜索、筛选、结果 */
-  .discoverBody {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      "search"
-      "filters"
-      "results";
-    gap: 12px;
-  }
-  /* 筛选变成一行可横向滑动的标签 */
-  .filters {
-    position: static;
-    border: 0;
-    border-radius: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-inline: -20px;
-    padding: 0 20px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  /* 「清除」和已选的分类排在最前面，不用滑动就能看到 */
-  .filterHead {
-    padding: 0;
-    flex-shrink: 0;
-    order: -1;
-  }
-  .filterHead h2 {
-    display: none;
-  }
-  .filterList {
-    display: flex;
-    gap: 8px;
-  }
-  .filterList a {
-    padding: 4px 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-size: 13px;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .filterList li:has(a[aria-current="true"]) {
-    order: -1;
-  }
-  .filterList a[aria-current="true"] {
-    background: var(--fg);
-    border-color: var(--fg);
-    color: var(--bg);
-  }
-  .check {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
   .pagerTop {
     display: none;
   }
+  /* 窄屏：图标和标题一行，简介占整行，下载数、点赞数和更新时间放到最下面 */
   .row {
-    grid-template-columns: 52px minmax(0, 1fr);
-    grid-template-areas:
-      "icon head"
-      "summary summary"
-      "tags tags"
-      "meta meta";
+    --row-icon: 48px;
     grid-template-rows: auto;
-    gap: 8px 12px;
+    grid-template-areas:
+      "icon head head"
+      "summary summary summary"
+      "stats stats time";
+    gap: 10px 12px;
     padding: 14px;
+    border-radius: 16px;
   }
   .rowIcon {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    font-size: 22px;
+    border-radius: 12px;
+    font-size: 20px;
   }
   .rowHead {
     align-self: center;
-    flex-direction: column;
-    align-items: flex-start;
   }
   .rowTitle {
-    font-size: 16px;
+    font-size: 17px;
+    line-height: 24px;
   }
   .rowBy {
     font-size: 13px;
   }
-  .rowTags {
-    margin: 0;
+  .rowSummary {
+    font-size: 14px;
+    -webkit-line-clamp: 3;
   }
-  .rowMeta {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 16px;
+  .rowStats {
+    justify-self: start;
+    font-size: 14px;
+  }
+  .rowStats svg {
+    width: 16px;
+    height: 16px;
+  }
+  .rowTime {
+    align-self: center;
     font-size: 13px;
   }
 }
@@ -519,22 +377,6 @@
   font-size: 17px;
   max-width: 44rem;
 }
-.tagLinks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tagLinks a {
-  text-decoration: none;
-  transition: color 0.15s;
-}
-.tagLinks a:hover {
-  color: var(--fg);
-}
-
 .tabs button {
   display: inline-flex;
   align-items: center;
