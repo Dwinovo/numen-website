@@ -34,9 +34,13 @@
 /* ---------- 分栏：左边排行榜（往下滚时停住），右边搜索和列表 ---------- */
 .split {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
   align-items: start;
+}
+/* 还没有资源时不放排行榜，右栏占满整行 */
+.split:has(> .board) {
+  grid-template-columns: 300px minmax(0, 1fr);
 }
 
 /* ---------- 排行榜（照 21st.dev 的 Leaderboard Card）：领奖台 + 名次列表 ---------- */
@@ -279,7 +283,8 @@ a.rankEntry:hover {
     gap: 28px;
     padding-bottom: 32px;
   }
-  .split {
+  .split,
+  .split:has(> .board) {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
