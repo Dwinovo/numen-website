@@ -2,34 +2,59 @@ import type { ResourceKind } from "@numen/catalog";
 import { Crown } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { Tabs } from "@/components/site/Tabs";
 import type { Card } from "@/server/catalog";
 import styles from "./discover.module.css";
 import { formatCount, iconOf, resourceHref } from "./format";
 import type { Ranking } from "./ranking";
 
-type Props = {
-  kind: ResourceKind;
+/** 一个榜：按什么排，和已经按它排好序的前几名 */
+export interface Board {
   ranking: Ranking;
-  /** 已经按榜单排好序的前几名 */
   cards: readonly Card[];
-};
+}
+
+type Props = { kind: ResourceKind; boards: readonly Board[] };
 
 /** 前三名的名次（领奖台上金、银、铜） */
 const PODIUM = 3;
 
 /**
- * 排行榜卡片（照 21st.dev 的 Leaderboard Card）：上面是前三名的领奖台（第二、第一、第三从左到右，柱子一个比一个高），
- * 下面是完整名次列表，前三名带皇冠。领奖台的柱子从下往上长出来，名次列表一行接一行弹上来。
+ * 排行榜卡片（照 21st.dev 的 Leaderboard Card）。有几个榜（下载榜、点赞榜）顶上就是一排切换标签，只有一个榜时直接写榜名。
+ * 每个榜：上面是前三名的领奖台（第二、第一、第三从左到右，柱子一个比一个高），下面是完整名次列表，前三名带皇冠。
+ * 领奖台的柱子从下往上长出来，名次列表一行接一行弹上来；切到另一个榜时重新播一遍。
  */
-export function Leaderboard({ kind, ranking, cards }: Props) {
+export function Leaderboard({ kind, boards }: Props) {
+  const [only] = boards;
+  return (
+    <section className={styles.board} aria-label="排行榜">
+      {boards.length > 1 ? (
+        <Tabs
+          label="排行榜"
+          className={`tabs-line ${styles.boardTabs}`}
+          tabs={boards.map((b) => ({
+            key: b.ranking.sort,
+            tab: b.ranking.title,
+            content: <BoardBody kind={kind} board={b} />,
+          }))}
+        />
+      ) : (
+        only && (
+          <>
+            <h2 className={styles.boardTitle}>{only.ranking.title}</h2>
+            <BoardBody kind={kind} board={only} />
+          </>
+        )
+      )}
+    </section>
+  );
+}
+
+/** 一个榜的内容：领奖台、名次列表 */
+function BoardBody({ kind, board: { ranking, cards } }: { kind: ResourceKind; board: Board }) {
   const ranked = cards.map((card, i) => ({ card, rank: i + 1 }));
   return (
-    <section className={styles.board} aria-labelledby="leaderboard-title">
-      <header className={styles.boardHead}>
-        <h2 id="leaderboard-title">{ranking.title}</h2>
-        <p>{ranking.hint}</p>
-      </header>
-
+    <div className={styles.boardBody}>
       {/* 按名次排的列表，第二名靠 CSS 挪到左边 */}
       <ol className={styles.podium} aria-label="前三名">
         {ranked.slice(0, PODIUM).map(({ card, rank }) => {
@@ -79,7 +104,7 @@ export function Leaderboard({ kind, ranking, cards }: Props) {
           );
         })}
       </ol>
-    </section>
+    </div>
   );
 }
 

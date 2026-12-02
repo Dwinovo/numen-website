@@ -204,6 +204,7 @@
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
+  background: var(--bg);
   font-weight: 600;
   text-decoration: none;
   transition: border-color 0.15s;

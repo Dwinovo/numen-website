@@ -480,6 +480,7 @@ a.rowBy:hover {
 .readme {
   border: 1px solid var(--line);
   border-radius: 20px;
+  background: var(--bg);
   padding: 24px 28px;
 }
 @media (max-width: 560px) {

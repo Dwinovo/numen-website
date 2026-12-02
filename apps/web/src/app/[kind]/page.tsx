@@ -9,7 +9,7 @@ import { KindHero } from "@/components/catalog/KindHero";
 import { Leaderboard } from "@/components/catalog/Leaderboard";
 import { Pagination } from "@/components/catalog/Pagination";
 import { ResourceList } from "@/components/catalog/ResourceList";
-import { rankingOf } from "@/components/catalog/ranking";
+import { rankingsOf } from "@/components/catalog/ranking";
 import { SortMenu } from "@/components/catalog/SortMenu";
 import { listResources } from "@/server/catalog";
 import { allKinds, kindByKey, kindBySegment } from "@/server/kinds";
@@ -54,11 +54,14 @@ export default async function KindListPage({ params, searchParams }: Props) {
     page: Math.max(1, Number.parseInt(first(sp.page) ?? "", 10) || 1),
   };
 
-  const ranking = rankingOf(kind);
-  const [result, leaders] = await Promise.all([
+  // 列表和每个排行榜的前几名一起查
+  const [result, ...ranked] = await Promise.all([
     listResources({ kind: kind.key, pageSize: PAGE_SIZE, ...state }),
-    listResources({ kind: kind.key, sort: ranking.sort, pageSize: LEADERBOARD_SIZE }),
+    ...rankingsOf(kind).map((ranking) =>
+      listResources({ kind: kind.key, sort: ranking.sort, pageSize: LEADERBOARD_SIZE }),
+    ),
   ]);
+  const boards = rankingsOf(kind).map((ranking, i) => ({ ranking, cards: ranked[i]?.items ?? [] }));
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const base = `/${kind.pathSegment}`;
 
@@ -80,7 +83,7 @@ export default async function KindListPage({ params, searchParams }: Props) {
         <KindHero kind={kind} />
         <div className={discover.split}>
           {/* 还没有资源时不放排行榜 */}
-          {leaders.items.length > 0 && <Leaderboard kind={kind} ranking={ranking} cards={leaders.items} />}
+          {boards.some((b) => b.cards.length > 0) && <Leaderboard kind={kind} boards={boards} />}
           <div className={styles.column}>
             {/* 搜索框和排序下拉同一行（照 Modrinth） */}
             <div className={styles.searchRow}>

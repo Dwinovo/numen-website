@@ -48,24 +48,32 @@
   position: sticky;
   top: calc(env(safe-area-inset-top, 0px) + 84px);
   display: grid;
-  gap: 20px;
+  gap: 16px;
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--bg);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  /* 里面的东西（顶上的标签那一排）按卡片自己的圆角裁 */
+  overflow: clip;
 }
-.boardHead h2 {
+/* 顶上切换下载榜、点赞榜（全站 .tabs 的下划线样式）：顶住卡片上沿、横跨整张卡片；只有一个榜时是榜名 */
+.boardTabs {
+  margin: -20px -20px 4px;
+}
+.boardTabs button {
+  font-size: 14px;
+}
+.boardTitle {
   font-family: var(--f-mono);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   color: var(--fg);
 }
-.boardHead p {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--muted);
+.boardBody {
+  display: grid;
+  gap: 20px;
 }
 /* 前三名的颜色：金、银、铜 */
 .board [data-rank="1"] {
