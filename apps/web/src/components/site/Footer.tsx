@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { allKinds } from "@/server/kinds";
 import { Brand } from "./Brand";
-import { CURSEFORGE_URL, DISCORD_URL, DOCS_URL, GITHUB_URL, ICP_NUMBER, kindNav, MIIT_URL } from "./links";
+import { CURSEFORGE_URL, DISCORD_URL, DOCS, GITHUB_URL, ICP_NUMBER, kindNav, MIIT_URL } from "./links";
 
 function External({ href, children }: { href: string; children: string }) {
   return (
@@ -43,7 +43,7 @@ export function Footer() {
                 <External href={GITHUB_URL}>GitHub</External>
               </li>
               <li>
-                <External href={DOCS_URL}>开发者文档</External>
+                <Link href={DOCS.href}>开发者文档</Link>
               </li>
             </ul>
           </div>

@@ -86,3 +86,10 @@ export function jsonWithCookies(body: unknown, cookies: Headers, init?: Response
   for (const cookie of cookies.getSetCookie()) response.headers.append("Set-Cookie", cookie);
   return response;
 }
+
+/** 公开的纯文本（llms.txt 这类）：对所有人一样，允许 CDN 缓存一小时 */
+export function textResponse(text: string): Response {
+  return new Response(text, {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+  });
+}

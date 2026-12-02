@@ -14,6 +14,11 @@ const config: NextConfig = {
     "@alicloud/captcha20230305",
   ],
   poweredByHeader: false,
+  // 文档页在构建时生成；llms.txt、llms-full.txt 在运行时读正文（要用 SITE_URL），standalone 包里要带上正文
+  outputFileTracingIncludes: {
+    "/llms.txt": ["./content/docs/**/*"],
+    "/llms-full.txt": ["./content/docs/**/*"],
+  },
 };
 
 export default config;

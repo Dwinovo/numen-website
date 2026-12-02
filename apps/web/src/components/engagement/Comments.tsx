@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { openAuth } from "@/components/auth/auth-dialog";
 import { formatRelative } from "@/components/catalog/format";
 import { type ApiError, postJson } from "@/lib/api";
 import { onViewerChanged } from "@/lib/viewer-events";
@@ -59,7 +59,6 @@ const anchorOf = (id: string) => `comment-${id}`;
  * 页面本身被 CDN 缓存，评论和「我能不能删」都在浏览器里取，所以对任意一种可评论的内容都能直接放上来。
  */
 export function Comments({ target, reportReasons }: Props) {
-  const pathname = usePathname();
   const [data, setData] = useState<CommentsPage | null>(null);
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
@@ -162,7 +161,10 @@ export function Comments({ target, reportReasons }: Props) {
             <CommentForm target={target} placeholder="说点什么……" onDone={load} />
           ) : (
             <p className={styles.note}>
-              <Link href={`/login?next=${encodeURIComponent(pathname)}`}>登录</Link>后参与评论
+              <button type="button" className={styles.textLink} onClick={() => openAuth()}>
+                登录
+              </button>
+              后参与评论
             </p>
           )}
 

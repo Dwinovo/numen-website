@@ -1,8 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
+import { Markdown } from "@/components/markdown/Markdown";
 import styles from "./catalog.module.css";
 import { formatBytes } from "./format";
-import { Markdown } from "./Markdown";
 
 interface FileEntry {
   path: string;

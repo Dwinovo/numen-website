@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { LoginForm } from "@/components/auth/LoginForm";
-import styles from "../auth.module.css";
+import { AuthSwitchPage } from "@/components/auth/AuthSwitchPage";
 
 export const metadata: Metadata = { title: "登录 · 言出法随" };
 
+/** 直接打开或刷新 /login 时的完整页面；站内点「登录」弹出的是同一张卡片（AuthDialogHost） */
 export default function LoginPage() {
   return (
     <>
-      <header>
-        <h1 className={styles.title}>登录</h1>
-        <p className={styles.lead}>浏览和下载不用登录；发布、评论、收藏需要账号。</p>
-      </header>
+      <h1 className="vh">登录</h1>
+      {/* 卡片读地址里的参数（登录后去哪），要包在 Suspense 里，页面其余部分才能静态生成 */}
       <Suspense>
-        <LoginForm />
+        <AuthSwitchPage initial="login" />
       </Suspense>
-      <p className={styles.alt}>
-        还没有账号？<Link href="/register">注册</Link>
-      </p>
     </>
   );
 }

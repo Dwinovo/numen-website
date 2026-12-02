@@ -69,7 +69,11 @@ export function createContainer(env: Env = loadEnv()) {
     rateLimiter,
     scanners,
     verificationSecret: env.VERIFICATION_CODE_SECRET,
-    sendCode: (phone, code, ttl) => notification.sendVerificationCode(phone, code, ttl),
+    // 验证码发到每种联系方式：手机号发短信、邮箱发邮件
+    sendCode: {
+      phone: (phone, code, ttl) => notification.sendSmsCode(phone, code, ttl),
+      email: (email, code, ttl) => notification.sendEmailCode(email, code, ttl),
+    },
     human: createHumanVerifier(env),
     auth: {
       secret: env.AUTH_SECRET,
@@ -77,7 +81,6 @@ export function createContainer(env: Env = loadEnv()) {
       clientHeaders,
       secureCookies: env.SITE_URL.startsWith("https://"),
     },
-    sendPasswordResetLink: (email, link, ttl) => notification.sendPasswordResetLink(email, link, ttl),
     sendEmailVerificationLink: (email, link) => notification.sendEmailVerificationLink(email, link),
     defaultRoleKey: DEFAULT_ROLE_KEY,
   });

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" font-family="'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3A3F45"/>
+    </marker>
+  </defs>
+  <rect width="820" height="340" fill="#FFFFFF"/>
+
+  <!-- 原版客户端:玩家操作 -->
+  <rect x="30" y="40" width="220" height="92" rx="8" fill="#FBEBDD" stroke="#C0712C" stroke-width="1.5"/>
+  <text x="140" y="78" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2328">原版客户端</text>
+  <text x="140" y="102" text-anchor="middle" font-size="12.5" fill="#555B62">有画面，你用键盘鼠标操作</text>
+
+  <!-- mineflayer:程序 -->
+  <rect x="30" y="208" width="220" height="92" rx="8" fill="#EEE8F5" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text x="140" y="246" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2328">mineflayer</text>
+  <text x="140" y="270" text-anchor="middle" font-size="12.5" fill="#555B62">Node 程序，没有画面</text>
+
+  <!-- 原版客户端 ⇄ 服务端 -->
+  <line x1="254" y1="74" x2="536" y2="74" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="536" y1="98" x2="254" y2="98" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="395" y="64" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1F2328">发包：走路、挖方块、开箱子…</text>
+  <text x="395" y="118" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1F2328">收包：周围的方块、实体、背包…</text>
+
+  <!-- mineflayer ⇄ 服务端 -->
+  <line x1="254" y1="242" x2="536" y2="242" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="536" y1="266" x2="254" y2="266" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="395" y="232" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1F2328">一模一样的网络包</text>
+  <text x="395" y="286" text-anchor="middle" font-size="12.5" fill="#555B62">（照着原版的格式逆向出来的）</text>
+
+  <!-- 服务端 -->
+  <rect x="540" y="24" width="250" height="292" rx="8" fill="#E7F0E3" stroke="#5E8F55" stroke-width="1.5"/>
+  <text x="665" y="56" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2328">服务端</text>
+
+  <!-- 两个玩家实体 -->
+  <rect x="566" y="80" width="198" height="56" rx="6" fill="#E3EDF7" stroke="#3E6FA8" stroke-width="1.2"/>
+  <circle cx="598" cy="99" r="8" fill="#3E6FA8"/>
+  <rect x="588" y="110" width="20" height="18" rx="4" fill="#3E6FA8"/>
+  <text x="624" y="113" font-size="14" font-weight="700" fill="#1F2328">玩家 A</text>
+
+  <rect x="566" y="214" width="198" height="56" rx="6" fill="#E3EDF7" stroke="#3E6FA8" stroke-width="1.2"/>
+  <circle cx="598" cy="233" r="8" fill="#3E6FA8"/>
+  <rect x="588" y="244" width="20" height="18" rx="4" fill="#3E6FA8"/>
+  <text x="624" y="247" font-size="14" font-weight="700" fill="#1F2328">玩家 B</text>
+
+  <text x="665" y="168" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1F2328">分不出谁是真人：</text>
+  <text x="665" y="188" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1F2328">两个都是"真实玩家"</text>
+</svg>

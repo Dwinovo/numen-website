@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Noto_Sans_SC } from "next/font/google";
 import type { ReactNode } from "react";
+import { AuthDialogHost } from "@/components/auth/AuthDialogHost";
 import { MarkSprite } from "@/components/site/Brand";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Header />
         {children}
         <Footer />
+        <AuthDialogHost />
       </body>
     </html>
   );

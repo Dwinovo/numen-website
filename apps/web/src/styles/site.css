@@ -27,6 +27,12 @@
   --line: #e5e7ea;
   --accent: #3e9f33;
   --accent-ink: #2c7a24;
+  /* 方形品牌图标的底色（同 minecraft-numen 的品牌定稿：浅色暖白、深色近黑） */
+  --mark-tile: #fbf8f3;
+  /* 主按钮：品牌绿底。浅色主题用压暗一点的绿配白字（对比度 4.6），深色主题用亮绿配黑字 */
+  --primary: #2d8526;
+  --primary-hover: #26721f;
+  --on-primary: #ffffff;
   --dirt: #94603a;
   --danger: #c2412d;
   --bubble: color-mix(in oklab, var(--fg) 6%, var(--bg));
@@ -58,6 +64,10 @@
     --line: #232327;
     --accent: #5dbb48;
     --accent-ink: #7fd467;
+    --mark-tile: #0e0e10;
+    --primary: #5dbb48;
+    --primary-hover: #6fca5a;
+    --on-primary: #070708;
     --dirt: #c08a5c;
     --danger: #e5806e;
     --bubble: color-mix(in oklab, var(--fg) 9%, var(--bg));
@@ -72,6 +82,10 @@
   --line: #232327;
   --accent: #5dbb48;
   --accent-ink: #7fd467;
+  --mark-tile: #0e0e10;
+  --primary: #5dbb48;
+  --primary-hover: #6fca5a;
+  --on-primary: #070708;
   --dirt: #c08a5c;
   --danger: #e5806e;
   --bubble: color-mix(in oklab, var(--fg) 9%, var(--bg));
@@ -173,32 +187,110 @@ select {
 .brand b {
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
 }
-.brand small {
-  font-size: 13px;
-  color: var(--muted);
-}
+/* 主导航（参照 Modrinth）：「发现资源」下拉 + 几个带图标的入口，居中；「发布」在右边账号区旁边 */
 .nav {
   display: flex;
-  gap: 20px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 4px;
   min-width: 0;
   flex: 1;
-  justify-content: flex-end;
+  justify-content: center;
 }
-.nav a {
+.nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
   font-size: 14px;
+  font-weight: 500;
   color: var(--muted);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.15s;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
 }
-.nav a:hover,
-.nav a[aria-current="page"] {
+.nav-item:hover,
+.nav-item[aria-current="page"],
+.nav-item[data-current],
+.nav-menu[open] > .nav-item {
+  color: var(--fg);
+  background: var(--raised);
+}
+.nav-menu {
+  position: relative;
+}
+.nav-menu > summary {
+  list-style: none;
+}
+.nav-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.nav-chevron {
+  margin-left: -2px;
+  transition: transform 0.2s;
+}
+.nav-menu[open] .nav-chevron {
+  transform: rotate(180deg);
+}
+/* 和「发现资源」按钮一样宽 */
+.nav-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.25);
+  animation: nav-pop-in 0.16s ease-out;
+}
+/* 按钮和菜单之间那 8px 的缝也算在菜单里，鼠标经过时不会离开悬停区 */
+.nav-pop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 10px;
+}
+@keyframes nav-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.nav-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
   color: var(--fg);
 }
+.nav-pop-item svg {
+  color: var(--muted);
+}
+.nav-pop-item:hover,
+.nav-pop-item[aria-current="page"] {
+  background: var(--raised);
+}
+.nav-pop-item:hover svg,
+.nav-pop-item[aria-current="page"] svg {
+  color: var(--accent-ink);
+}
+
 .header-actions {
   display: flex;
   gap: 8px;
@@ -208,21 +300,15 @@ select {
 /* 登录状态取回之前先占住两个按钮的位置，避免页头跳动 */
 .account-placeholder {
   display: block;
-  width: 136px;
+  width: 84px;
   height: 36px;
 }
-/* 登录后的账号下拉菜单（覆盖 FAQ 用的 details / summary 全局样式） */
+/* 登录后的账号下拉菜单 */
 .account-menu {
   position: relative;
-  border: 0;
-  padding: 0;
 }
 .account-menu summary {
-  display: inline-flex;
-  font-weight: inherit;
-}
-.account-menu summary::after {
-  content: none;
+  list-style: none;
 }
 .account-menu summary::-webkit-details-marker {
   display: none;
@@ -308,21 +394,40 @@ select {
   cursor: pointer;
   flex-shrink: 0;
 }
+/* 窄屏菜单：「发现资源」一组，其他入口和「发布」一组 */
 .mobile-nav {
-  list-style: none;
-  margin: 0;
   padding: 0 0 8px;
   border-top: 1px solid var(--line);
 }
+.mobile-nav-group {
+  margin: 14px 0 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mobile-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mobile-nav ul + ul {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
 .mobile-nav a {
-  display: block;
-  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
   font-size: 15px;
   text-decoration: none;
-  border-bottom: 1px solid var(--line);
+  color: var(--fg);
 }
-.mobile-nav li:last-child a {
-  border-bottom: 0;
+.mobile-nav a svg {
+  color: var(--muted);
+}
+.mobile-nav .ext {
+  margin-left: auto;
+  color: var(--muted);
 }
 @media (max-width: 720px) {
   .nav {
@@ -331,8 +436,13 @@ select {
   .menu-btn {
     display: inline-flex;
   }
-  .site-header .wrap {
-    justify-content: space-between;
+  /* 窄屏时「发布」收进菜单 */
+  .header-publish {
+    display: none;
+  }
+  /* 导航收起后：品牌靠左，账号区和三条杠一起靠右 */
+  .header-actions {
+    margin-left: auto;
   }
 }
 
@@ -342,7 +452,8 @@ select {
   justify-content: center;
   gap: 8px;
   height: 40px;
-  padding: 0 18px;
+  --btn-pad: 18px;
+  padding: 0 var(--btn-pad);
   border-radius: 999px;
   border: 1px solid var(--line);
   background: transparent;
@@ -359,14 +470,19 @@ select {
 .btn:hover {
   background: var(--raised);
 }
+/* 前面带图标时图标那一侧少留一点：图标笔画离方框边还有一两像素、颜色也比字轻，等距反而看着偏右（同 Material 的带图标按钮） */
+.btn:has(> svg:first-child) {
+  padding-inline-start: calc(var(--btn-pad) * 0.75);
+}
 .btn-primary {
-  background: var(--fg);
-  border-color: var(--fg);
-  color: var(--bg);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
 }
 .btn-primary:hover {
-  background: var(--fg);
-  opacity: 0.88;
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 .btn-primary:disabled {
   opacity: 0.35;
@@ -377,11 +493,11 @@ select {
 }
 .btn-sm {
   height: 36px;
-  padding: 0 14px;
+  --btn-pad: 14px;
 }
 .btn-lg {
   height: 48px;
-  padding: 0 24px;
+  --btn-pad: 24px;
   font-size: 15px;
 }
 .avatar {
@@ -422,6 +538,27 @@ select {
     --word: clamp(140px, 12.4vw, 168px);
   }
 }
+/* 大字后面的巨大品牌方块：比整排字大得多，上下边缘渐隐裁掉，只透出中间一段；模糊、调淡，不让棕色把字后面弄脏。
+   模糊和透明度可以在这里调；入场时由脚本从字后面「挤」出来 */
+.hero-aura {
+  position: absolute;
+  opacity: 0.26;
+  inset: -12% 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 70%, transparent);
+}
+.hero-aura svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--word) * 3.4);
+  height: calc(var(--word) * 3.4);
+  translate: -50% -48%;
+  filter: blur(5px) saturate(0.85) brightness(1.25);
+}
+/* 「Numen」描边字跑马灯：在大方块之上、大字之下（DOM 顺序就是层级） */
 .hero-echoes {
   position: absolute;
   inset: 0;
@@ -440,12 +577,12 @@ select {
   line-height: 1;
   white-space: nowrap;
   color: transparent;
-  -webkit-text-stroke: 2px var(--accent);
-  opacity: 0.24;
+  -webkit-text-stroke: 2.5px var(--accent);
+  opacity: 0.4;
 }
 .hero-echo[data-row="2"],
 .hero-echo[data-row="-2"] {
-  opacity: 0.12;
+  opacity: 0.2;
 }
 .hero-echo-track {
   display: flex;
@@ -460,6 +597,7 @@ select {
 .hero-echo-track span {
   padding-right: 0.35em;
 }
+/* 描边字跑马灯和「玩家常说」那两行滚动共用 */
 @keyframes marquee {
   to {
     transform: translateX(-50%);
@@ -490,107 +628,66 @@ select {
   letter-spacing: 0.02em;
   font-family: var(--font-noto-sc), var(--font-inter), sans-serif;
 }
-.hero-word.cjk .hero-letter {
-  text-shadow: 0 0.045em 0 color-mix(in srgb, var(--accent) 55%, #000);
-}
-.hero-letter-drop {
-  display: inline-block;
-  animation: hero-drop 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) both;
-  animation-delay: calc(var(--i) * 70ms + 0.12s);
-}
+.hero-letter-drop,
 .hero-letter {
   display: inline-block;
-  transition: transform 0.38s cubic-bezier(0.2, 1.7, 0.4, 1);
 }
-.hero-letter:hover {
-  transform: translateY(-0.06em) rotate(-3deg);
-}
-.hero-letter.jump {
-  animation: jump 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
-}
-@keyframes hero-drop {
-  0% {
-    transform: translateY(-70%) rotate(calc(var(--i) * 6deg - 12deg)) scale(1.2);
-  }
-}
-@keyframes jump {
-  40% {
-    transform: translateY(-0.32em) rotate(-8deg) scale(0.92, 1.08);
-  }
-  70% {
-    transform: translateY(0.04em) scale(1.06, 0.94);
+/* 字和方块的动画都由脚本用弹簧（Motion）驱动，这里只管样子和摆放。
+   字体到了才开始落（HeroStage 在舞台上加 data-ready），之前先藏着；只在有脚本时藏，没脚本直接显示 */
+@media (scripting: enabled) {
+  .hero-stage:not([data-ready]) .hero-letter-drop,
+  .hero-stage:not([data-ready]) .hero-buddy,
+  .hero-stage:not([data-ready]) .hero-aura {
+    opacity: 0;
   }
 }
 
-/* Mascots orbiting the wordmark: JS sets left/top/scale/z-index each frame */
-.hero-flyer {
+/* 大字下面那条空隙里的品牌方块（HeroBuddy）。大小、位置按大字字号算；层次从外到里：
+   位置和落座 → 开心蹦/吓一跳/落地压扁 → 打滚 → 原地摇摆 → 图形 */
+.hero-buddy {
+  /* 在大字和下面标题之间那条空隙里：顶在字形的下沿下面一点（字形下沿约在 1.04em），宽度按字号算，手机上不小于 28px、宽屏不大于 44px（不碰到下面的标题）。
+     起点在最右边，打滚换地方时脚本改 left，范围是整排字的宽度 */
+  --buddy: clamp(28px, 0.24em, 44px);
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 10;
-  will-change: left, top, transform;
+  left: calc(100% - var(--buddy));
+  top: 1.06em;
+  width: var(--buddy);
+  z-index: 2;
+  cursor: pointer;
 }
-.hero-flyer-in {
-  position: relative;
-  display: flex;
-  animation: hero-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
-  animation-delay: calc(0.65s + var(--i) * 90ms);
-}
-@keyframes hero-pop {
-  0% {
-    transform: scale(0.2) rotate(-30deg);
-  }
-}
-.hero-mascot {
-  position: relative;
-  z-index: 1;
-  width: clamp(34px, 3.4vw, 50px);
+.hero-buddy-body,
+.hero-buddy-roll,
+.hero-buddy-sway {
   display: block;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.16));
 }
-.hero-mascot svg {
+.hero-buddy-body,
+.hero-buddy-sway {
+  /* 压扁、摇摆都以脚底为支点 */
+  transform-origin: 50% 92%;
+}
+.hero-buddy svg {
+  display: block;
   width: 100%;
   height: auto;
-  display: block;
 }
-.hero-halo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 210%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  pointer-events: none;
-  background: conic-gradient(from 0deg, #5dbb48, #3e7cb1, #8e5ba8, #e0703a, #5dbb48);
-  -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 86%, transparent 88%);
-  mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 86%, transparent 88%);
-  opacity: 0.55;
-  animation: spin 3.6s linear infinite;
+/* 眼睛：往哪看由脚本给（--lx、--ly，单位是像素格）；眨眼时脚本压扁 .lid；开心时换成 ^ ^，打滚时闭成 > < */
+.hero-buddy .look {
+  transform: translate(calc(var(--lx, 0) * 1px), calc(var(--ly, 0) * 1px));
 }
-@keyframes spin {
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
+.hero-buddy .lid {
+  transform-box: fill-box;
+  transform-origin: center;
 }
-.hero-flyer .trail {
-  position: absolute;
-  right: 88%;
-  top: 18%;
-  width: 40%;
-  display: grid;
-  gap: 3px;
-  opacity: 0.45;
+.hero-buddy .happy-eye,
+.hero-buddy .squint-eye,
+.hero-buddy.happy .lid,
+.hero-buddy.rolling .lid,
+.hero-buddy.rolling .happy-eye {
+  display: none;
 }
-.hero-flyer .trail i {
-  height: 2px;
-  border-radius: 2px;
-  background: var(--muted);
-}
-.hero-flyer .trail i:nth-child(2) {
-  width: 70%;
-  justify-self: end;
+.hero-buddy.happy .happy-eye,
+.hero-buddy.rolling .squint-eye {
+  display: inline;
 }
 
 .hero-copy {
@@ -608,13 +705,55 @@ select {
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
+/* 按钮下面的一句话：浅灰小字，宽屏一行放完；窄屏放不下时在逗号处换行 */
+.hero-lede {
+  color: var(--muted);
+  font-size: clamp(16px, 1.6vw, 19px);
+  line-height: 1.6;
+}
+.hero-copy .nowrap {
+  white-space: nowrap;
+}
 .hero-copy h1 .mc {
   color: var(--accent);
 }
-.hero-copy p {
-  color: var(--muted);
-  font-size: clamp(16px, 2vw, 18px);
-  max-width: 34em;
+/* 标题中间轮换的词（「个人 ___ 智能体」，HeroRotator，照 MausBot）：新词逐字从下面升上来、淡入，外框宽度平滑过渡 */
+.hero-swap-line {
+  display: inline;
+}
+.hero-swap {
+  display: inline-block;
+  color: var(--accent);
+  text-align: left;
+  white-space: nowrap;
+  transition: width 0.42s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.hero-swap-word > span {
+  display: inline-block;
+}
+.hero-swap-word[data-in] > span {
+  animation: hero-swap-in 0.52s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation-delay: calc(var(--i) * 24ms);
+}
+@keyframes hero-swap-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+.hero-swap-sizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hero-swap-sizer > .hero-swap-word {
+  display: inline-block;
 }
 .chips {
   display: flex;
@@ -663,46 +802,6 @@ button.chip {
 figcaption {
   text-align: center;
   font-size: 13px;
-  color: var(--muted);
-}
-
-/* Strip */
-.strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 32px;
-  border: 1px solid var(--line);
-  background: var(--raised);
-  border-radius: 16px;
-  padding: 16px 24px;
-  margin-top: 56px;
-}
-.strip h2 {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-}
-.strip ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 32px;
-}
-.strip li {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
-}
-.strip li b {
-  font-size: 14px;
-  font-weight: 500;
-}
-.strip li span {
-  font-size: 12px;
   color: var(--muted);
 }
 
@@ -810,207 +909,6 @@ figcaption {
   font-size: 15px;
 }
 
-.feature {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 48px;
-  align-items: center;
-  padding-block: 40px;
-  border-top: 1px solid var(--line);
-}
-.feature:first-of-type {
-  border-top: 0;
-}
-.feature.flip .ftxt {
-  order: 2;
-}
-.ftxt {
-  display: grid;
-  gap: 12px;
-}
-.ftxt h3 {
-  font-size: clamp(22px, 2.8vw, 28px);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-.ftxt p {
-  color: var(--muted);
-}
-.ftxt ul {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 15px;
-}
-.ftxt li::before {
-  content: "—";
-  color: var(--accent);
-  margin-right: 8px;
-}
-.fart {
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--raised);
-  padding: 20px;
-  min-width: 0;
-}
-.term {
-  background: var(--tp-app);
-  color: var(--tp-ink);
-  border-radius: 14px;
-  padding: 16px 18px;
-  font: 13px / 1.8 var(--f-mono);
-  overflow-x: auto;
-  white-space: pre;
-}
-.term .c {
-  color: var(--tp-ink3);
-}
-.term .k {
-  color: #7fc0ff;
-}
-.term .s {
-  color: #a5d6a7;
-}
-.term .ok {
-  color: var(--tp-ok);
-}
-.photo {
-  position: relative;
-  border-radius: 16px;
-  overflow: hidden;
-  aspect-ratio: 16 / 9;
-}
-.photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.mem {
-  display: grid;
-  gap: 8px;
-}
-.mem div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  font-size: 14px;
-}
-.mem span {
-  color: var(--muted);
-  font-family: var(--f-mono);
-  font-size: 13px;
-}
-
-/* Jobs tabs */
-.jobs {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 16px;
-}
-.job-list {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-}
-.job-list button {
-  text-align: left;
-  border: 1px solid transparent;
-  background: none;
-  padding: 10px 14px;
-  border-radius: 12px;
-  cursor: pointer;
-  display: grid;
-  gap: 2px;
-}
-.job-list button b {
-  font-weight: 600;
-  font-size: 15px;
-}
-.job-list button span {
-  font-size: 12px;
-  color: var(--muted);
-  font-family: var(--f-mono);
-}
-.job-list button[aria-selected="true"] {
-  background: var(--raised);
-  border-color: var(--line);
-}
-.job {
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  padding: 24px;
-  display: grid;
-  gap: 18px;
-  min-width: 0;
-  animation: fade 0.3s ease;
-}
-@keyframes fade {
-  0% {
-    transform: translateY(4px);
-  }
-}
-.job-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.job-meta div {
-  background: var(--raised);
-  border-radius: 14px;
-  padding: 12px 14px;
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-}
-.job-meta small {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  font-weight: 600;
-}
-/* 对话框沿用游戏内面板的像素字体和配色，两种主题下都是深色 */
-.job-chat {
-  display: grid;
-  gap: 6px;
-  background: #1c1c1f;
-  border-radius: 10px;
-  padding: 18px 14px 14px;
-  font-family: "NumenPixel", var(--f-cjk), monospace;
-  font-size: 16px;
-  line-height: 22px;
-  color: #f3f3f5;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 14px 30px -16px rgba(0, 0, 0, 0.5);
-}
-.job-chat .q,
-.job-chat .a {
-  padding: 7px 12px 8px;
-  border-radius: 8px;
-  max-width: 85%;
-  font-size: 16px;
-}
-.job-chat .q {
-  justify-self: end;
-  background: #0a84ff;
-  color: #fff;
-  border-bottom-right-radius: 3px;
-}
-.job-chat .a {
-  background: rgba(255, 255, 255, 0.1);
-  color: #f3f3f5;
-  border-bottom-left-radius: 3px;
-}
-
 /* Badges */
 .badge {
   font-size: 12px;
@@ -1021,47 +919,6 @@ figcaption {
 .badge-official {
   color: var(--accent-ink);
   border-color: color-mix(in oklab, var(--accent) 45%, transparent);
-}
-.badge-sample {
-  color: var(--muted);
-}
-.badge-ext {
-  color: var(--dirt);
-  border-color: color-mix(in oklab, var(--dirt) 40%, transparent);
-}
-
-.logo-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  overflow: hidden;
-}
-.logo-grid a {
-  display: grid;
-  gap: 2px;
-  padding: 22px;
-  text-decoration: none;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  transition: background 0.15s;
-  min-width: 0;
-}
-.logo-grid a:hover {
-  background: var(--raised);
-}
-.logo-grid a:nth-child(4n) {
-  border-right: 0;
-}
-.logo-grid a:nth-last-child(-n + 4) {
-  border-bottom: 0;
-}
-.logo-grid b {
-  font-weight: 600;
-}
-.logo-grid span {
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .community {
@@ -1146,11 +1003,12 @@ tr:last-child td {
   margin: 0 auto;
   border-top: 1px solid var(--line);
 }
-details {
+/* 问答的展开收起只管 .faq 里面的，不影响页头的下拉菜单这些别的 <details> */
+.faq details {
   border-bottom: 1px solid var(--line);
   padding: 18px 4px;
 }
-summary {
+.faq summary {
   cursor: pointer;
   font-weight: 600;
   list-style: none;
@@ -1158,15 +1016,15 @@ summary {
   justify-content: space-between;
   gap: 16px;
 }
-summary::after {
+.faq summary::after {
   content: "+";
   color: var(--muted);
   font-weight: 400;
 }
-details[open] summary::after {
+.faq details[open] summary::after {
   content: "−";
 }
-details p {
+.faq details p {
   color: var(--muted);
   margin-top: 10px;
 }
@@ -1240,26 +1098,6 @@ details p {
   margin: 48px 0 -0.12em;
   user-select: none;
   white-space: nowrap;
-}
-
-/* Messages arrive one by one */
-.job-chat > div {
-  animation: chat-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.job-chat > :nth-child(2) {
-  animation-delay: 0.35s;
-}
-.job-chat > :nth-child(3) {
-  animation-delay: 1.3s;
-}
-.job-chat > :nth-child(4) {
-  animation-delay: 2s;
-}
-@keyframes chat-in {
-  0% {
-    opacity: 0.001;
-    transform: translateY(8px);
-  }
 }
 
 /* Scroll-driven reveal where supported; elements stay readable at rest */
@@ -1437,43 +1275,6 @@ details p {
   border-color: var(--fg);
   background: var(--fg);
   color: var(--bg);
-}
-
-/* Marquee of things players say */
-.marquee {
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  display: grid;
-  gap: 12px;
-}
-.marquee-track {
-  display: flex;
-  gap: 12px;
-  width: max-content;
-  animation: marquee 40s linear infinite;
-}
-.marquee-track[data-reverse] {
-  animation-direction: reverse;
-}
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
-}
-.say {
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 14px 18px;
-  display: grid;
-  gap: 6px;
-  width: 280px;
-  flex-shrink: 0;
-}
-.say b {
-  font-weight: 500;
-}
-.say span {
-  font-size: 13px;
-  color: var(--muted);
 }
 
 /* Inner pages */
@@ -1740,13 +1541,7 @@ textarea,
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.act-row {
-  display: flex;
-  gap: 8px;
-}
-.act-row .btn {
-  flex: 1;
-}
+
 .btn.on {
   border-color: var(--accent);
   color: var(--accent-ink);
@@ -1853,98 +1648,90 @@ textarea,
   color: var(--bg);
 }
 
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
+/* 弹窗（Dialog 组件，原生 <dialog> 的 showModal）：遮罩用 ::backdrop，内容在 .dialog-body 里，点到 <dialog> 本身就是点在遮罩上 */
+.dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+}
+.dialog::backdrop {
   background: rgba(7, 7, 8, 0.5);
   backdrop-filter: blur(4px);
-  padding: 16px;
 }
-.dialog {
-  width: min(420px, 100%);
-  background: var(--bg);
-  border-radius: 24px;
-  border: 1px solid var(--line);
+.dialog[open] {
+  animation: dialog-in 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.dialog[open]::backdrop {
+  animation: dialog-backdrop-in 0.22s ease-out;
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes dialog-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+/* 弹窗开着时背后的页面不跟着滚 */
+html:has(.dialog[open]) {
+  overflow: hidden;
+}
+.dialog-body {
   padding: 24px;
   display: grid;
   gap: 16px;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.35);
-  max-height: 90vh;
-  overflow-y: auto;
 }
-.dialog h3 {
+.dialog-title {
   font-size: 20px;
   font-weight: 700;
+  padding-right: 32px;
+}
+/* 关闭按钮固定在右上角，内容（包括标题）怎么排都不影响它 */
+.dialog-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.dialog-close:hover {
+  background: var(--raised);
+  color: var(--fg);
 }
 .dialog .sub {
   color: var(--muted);
   font-size: 14px;
   margin-top: 4px;
 }
-.dialog .row2 {
-  display: flex;
-  gap: 8px;
-}
-.dialog .row2 input {
-  flex: 1;
-  min-width: 0;
-}
+
 .dialog select {
   height: 42px;
-}
-.demo-tag {
-  font-size: 12px;
-  color: var(--muted);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  padding: 8px 12px;
-  border-radius: 12px;
-}
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 60;
-  background: var(--fg);
-  color: var(--bg);
-  padding: 10px 18px;
-  border-radius: 999px;
-  font-size: 14px;
-  max-width: calc(100% - 32px);
 }
 
 @media (max-width: 900px) {
   .steps,
-  .feature,
-  .jobs,
   .detail,
   .community {
     grid-template-columns: minmax(0, 1fr);
   }
-  .feature.flip .ftxt {
-    order: 0;
-  }
   .side {
     position: static;
-  }
-  .logo-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .logo-grid a:nth-child(4n) {
-    border-right: 1px solid var(--line);
-  }
-  .logo-grid a:nth-child(2n) {
-    border-right: 0;
-  }
-  .logo-grid a:nth-last-child(-n + 4) {
-    border-bottom: 1px solid var(--line);
-  }
-  .logo-grid a:nth-last-child(-n + 2) {
-    border-bottom: 0;
   }
   .site-footer .cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1952,24 +1739,10 @@ textarea,
   .site-footer .about {
     grid-column: 1 / -1;
   }
-  .job-list {
-    grid-auto-flow: column;
-    grid-auto-columns: max-content;
-    overflow-x: auto;
-  }
 }
 @media (max-width: 560px) {
-  .brand small {
-    display: none;
-  }
-  .nav {
-    gap: 14px;
-  }
   .section {
     padding-block: 72px 0;
-  }
-  .job-meta {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

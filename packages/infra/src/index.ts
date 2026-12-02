@@ -42,7 +42,7 @@ export function createEmailSender(env: Env): EmailSender {
     region: env.TENCENT_SES_REGION,
     from: env.EMAIL_FROM!,
     templates: {
-      password_reset: env.TENCENT_SES_TEMPLATE_PASSWORD_RESET!,
+      verification_code: env.TENCENT_SES_TEMPLATE_VERIFICATION_CODE!,
       email_verification: env.TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION!,
     },
   });

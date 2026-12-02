@@ -63,7 +63,7 @@ export interface EmailMessage {
   text: string;
 }
 
-export type EmailTemplate = "password_reset" | "email_verification";
+export type EmailTemplate = "verification_code" | "email_verification";
 
 export interface EmailSender {
   send(message: EmailMessage): Promise<{ providerMessageId?: string }>;

@@ -1,21 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { RegisterForm } from "@/components/auth/RegisterForm";
-import styles from "../auth.module.css";
+import { Suspense } from "react";
+import { AuthSwitchPage } from "@/components/auth/AuthSwitchPage";
 
 export const metadata: Metadata = { title: "注册 · 言出法随" };
 
+/** 直接打开或刷新 /register 时的完整页面；站内点「登录」弹出的是同一张卡片（AuthDialogHost） */
 export default function RegisterPage() {
   return (
     <>
-      <header>
-        <h1 className={styles.title}>注册</h1>
-        <p className={styles.lead}>注册后可以发布技能和人设、评论、收藏。</p>
-      </header>
-      <RegisterForm />
-      <p className={styles.alt}>
-        已经有账号了？<Link href="/login">登录</Link>
-      </p>
+      <h1 className="vh">注册</h1>
+      {/* 卡片读地址里的参数（登录后去哪），要包在 Suspense 里，页面其余部分才能静态生成 */}
+      <Suspense>
+        <AuthSwitchPage initial="register" />
+      </Suspense>
     </>
   );
 }

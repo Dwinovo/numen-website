@@ -10,11 +10,11 @@ import styles from "@/components/catalog/catalog.module.css";
 import { DetailTabs, type TabPanel } from "@/components/catalog/DetailTabs";
 import { FileBrowser } from "@/components/catalog/FileBrowser";
 import { formatBytes, formatCount, formatDate, iconOf } from "@/components/catalog/format";
-import { Markdown } from "@/components/catalog/Markdown";
 import { OfficialBadge } from "@/components/catalog/OfficialBadge";
 import { Comments } from "@/components/engagement/Comments";
 import { Reactions } from "@/components/engagement/Reactions";
 import { ReportButton } from "@/components/engagement/ReportButton";
+import { Markdown } from "@/components/markdown/Markdown";
 import { type Detail, findResource, listTags } from "@/server/catalog";
 import { kindBySegment } from "@/server/kinds";
 

@@ -1,39 +1,664 @@
-/* 登录、注册、找回密码共用的版式：居中一张卡片 */
+/* 登录、注册、找回密码的独立页面，以及站内弹窗共用的样式：都是同一张卡片（AuthSwitch） */
 .shell {
   display: grid;
   place-items: start center;
   min-height: calc(100dvh - 64px);
-  padding: 56px 20px 80px;
+  padding: 56px 16px 80px;
+}
+
+/* ---------- 登录 / 注册二合一卡片（AuthSwitch，照 21st.dev 的 Auth Switch 复刻） ----------
+ * 三层，都在 .stage 里：表单块（两张表单叠在一格里）、两块面板（各占一半）、最上面一个很大的主题色圆（.stage::before）。
+ * 切到注册：圆从左扫到右，表单块随后滑到左半边、两张表单交叉淡入淡出，左面板的字滑出、右面板的字滑入。
+ * 时长和延迟都是原版的数值乘 --pace（原版一次切换 1.8s，偏慢）。 */
+/* 独立页面上卡片外面的一层：只管宽度（阴影在会翻转的 .flipInner 上） */
+.switchFrame {
+  width: min(880px, 100%);
+}
+
+/* 用 clip-path 一次裁掉底色和上面那个圆：overflow + border-radius 时浏览器把底色和（单独合成的）圆分开裁，
+ * 圆角的抗锯齿像素里会透出白底，看着像锯齿 */
+.switch {
+  --pace: 0.55;
+  position: relative;
+  width: 100%;
+  height: 620px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg);
+  clip-path: inset(0 round 28px);
+}
+
+/* 装内容的一层：方角的 overflow: hidden，把那个 2000px 的圆挡在排版之外（clip-path 只裁画面、不管排版，
+ * 没有这层弹窗会多出滚动条）；圆角仍由外面 .switch 的 clip-path 裁，这里不带圆角，就不会再出圆角锯齿 */
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.stage::before {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  top: -10%;
+  right: 48%;
+  width: 2000px;
+  height: 2000px;
+  border-radius: 50%;
+  background: linear-gradient(-45deg, var(--primary-hover), var(--primary));
+  transform: translateY(-50%);
+  transition: all calc(1.8s * var(--pace)) ease-in-out;
+}
+
+.switch[data-tab="register"] .stage::before {
+  right: 52%;
+  transform: translate(100%, -50%);
+}
+
+.forms {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 75%;
+  width: 50%;
+  display: grid;
+  transform: translate(-50%, -50%);
+  transition: all calc(1s * var(--pace)) ease-in-out calc(0.7s * var(--pace));
+}
+
+.switch[data-tab="register"] .forms {
+  left: 25%;
+}
+
+.form2 {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  gap: 24px;
+  padding: 0 44px;
+  transition: all calc(0.2s * var(--pace)) ease calc(0.7s * var(--pace));
+}
+
+.form2[aria-hidden="true"] {
+  z-index: 1;
+  opacity: 0;
+}
+
+.form2[aria-hidden="false"] {
+  z-index: 2;
+}
+
+.formTitle {
+  font-size: 26px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* 登录方式：密码登录 / 验证码登录，文字标签，选中的是主题色加一道下划线 */
+.modes {
+  display: flex;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  justify-content: center;
+  gap: 28px;
+  margin-top: -8px;
+}
+
+.modes button {
+  position: relative;
+  padding: 4px 0 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.modes button:hover {
+  color: var(--fg);
+}
+
+.modes button[aria-pressed="true"] {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.modes button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 20px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+.panels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  pointer-events: none;
 }
 
 .panel {
-  width: 100%;
-  max-width: 400px;
+  position: relative;
+  z-index: 7;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 48px 12%;
+  text-align: center;
+}
+
+.panel:not([inert]) {
+  pointer-events: auto;
+}
+
+.panelContent {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--on-primary);
+  transition: transform calc(0.9s * var(--pace)) ease-in-out calc(0.6s * var(--pace));
+}
+
+.panel[data-panel="register"] .panelContent {
+  transform: translateX(800px);
+}
+
+.switch[data-tab="register"] .panel[data-panel="login"] .panelContent {
+  transform: translateX(-800px);
+}
+
+.switch[data-tab="register"] .panel[data-panel="register"] .panelContent {
+  transform: translateX(0);
+}
+
+/* 方形图标自带底色，绿色的草顶在绿色的圆上也看得清；阴影的圆角和图标一样是 22% */
+.panelMark {
+  width: 76px;
+  height: 76px;
+  margin-bottom: 4px;
+  border-radius: 22%;
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+}
+
+.panelContent h3 {
+  margin-top: 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.panelContent p {
+  max-width: 17em;
+  font-size: 14px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.panelButton {
+  height: 40px;
+  margin-top: 6px;
+  padding: 0 32px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+
+.panelButton:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  transform: translateY(-2px);
+}
+
+/* 弹窗里：卡片自己就是弹窗的外观（底色、圆角、裁切），<dialog> 只负责定位和阴影，背景透明。
+ * 否则两层圆角各自抗锯齿，角上会透出一圈 <dialog> 的白底。带上 .dialog 才压得过全站弹窗的默认样式 */
+.switchDialog:global(.dialog) {
+  width: min(880px, calc(100% - 32px));
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  /* 阴影在会翻转的 .flipInner 上，弹窗自己的不要（翻转时它不跟着转） */
+  box-shadow: none;
+  /* 卡片自己裁切、高度也不超过屏幕，弹窗不用滚动；带圆角的 overflow 裁切会让角上再出锯齿 */
+  overflow: visible;
+}
+
+.switchDialogBody {
+  display: block;
+}
+
+.switchDialog .switch {
+  border: 0;
+}
+
+/* ---------- 卡片翻转：正面登录 / 注册，背面找回密码 ----------
+ * 两面叠在一起，背面先转 180 度藏在后面；翻转时整体绕竖轴转半圈，两面都只显示朝外的那一面 */
+.flip {
+  perspective: 2000px;
+}
+
+.flipInner {
+  position: relative;
+  /* 卡片的阴影放在这一层：两面都用 clip-path 裁切，阴影放在它们身上会被裁掉；放在这里翻转时跟着转 */
+  border-radius: 28px;
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.4);
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+
+.flip[data-face="back"] .flipInner {
+  transform: rotateY(180deg);
+}
+
+.flipInner > .switch,
+.back {
+  backface-visibility: hidden;
+}
+
+.back {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg);
+  transform: rotateY(180deg);
+}
+
+.switchDialog .back {
+  border: 0;
+}
+
+/* 弹窗的叉放在卡片的两面上（DialogClose），翻转时跟着转；要压在正面的面板和大圆上面 */
+.faceClose:global(.dialog-close) {
+  z-index: 10;
+}
+
+/* 背面：标题和这一步的表单居中；左下角一个小方块从卡片边缘探出脑袋看着表单（装饰，不占位置）。
+ * 左下角垫一团很淡的主题色光晕，和正面的绿色呼应 */
+.reset {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 64px 0 40px;
+  overflow: hidden;
+  background: radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%);
+}
+
+.resetArt {
+  position: absolute;
+  /* 从左下角探出来：左边和下边都被卡片边缘裁掉，角上不留白 */
+  bottom: -64px;
+  left: -52px;
+  width: 220px;
+  height: 220px;
+  filter: drop-shadow(0 30px 40px rgba(74, 44, 20, 0.25));
+  pointer-events: none;
+}
+
+.resetCompass {
+  position: absolute;
+  /* 从右下角探出来，和左下角的方块对称；像素图按整数倍放大，保持像素边缘 */
+  right: -28px;
+  bottom: -36px;
+  width: 160px;
+  height: 160px;
+  image-rendering: pixelated;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.22));
+  pointer-events: none;
+}
+
+.resetBack {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.resetBack:hover {
+  color: var(--fg);
+  background: var(--raised);
+}
+
+.resetHead {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+/* 选了方式之后，选项里的图标放大移到这里（PasswordReset 里 layoutId 相同的两处之间过渡） */
+.resetHeadIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+}
+
+.resetStep {
   display: grid;
   gap: 24px;
 }
 
-.title {
-  font-size: 28px;
+.resetBody {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  width: min(380px, calc(100% - 48px));
+}
+
+/* 选择找回方式：两个整行的按钮，图标、名字和一句说明 */
+.methods {
+  display: grid;
+  gap: 12px;
+}
+
+.method {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+
+.method:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+  transform: translateY(-1px);
+}
+
+.methodIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+}
+
+.methodText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.methodText b {
+  font-size: 15px;
   font-weight: 600;
 }
 
-.lead {
-  margin-top: 6px;
+.methodText small {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.method > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+/* 句子里像链接的按钮（「重新申请」） */
+.textButton {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* 右上角的关闭按钮落在圆上时，跟着圆上文字的颜色：宽屏是注册时 */
+.switchDialog:has(.switch[data-tab="register"]) :global(.dialog-close) {
+  color: var(--on-primary);
+}
+
+/* 窄屏（照原版）：面板上下排，圆从上面扫到下面，表单块从下面滑到上面 */
+@media (max-width: 760px) {
+  /* 高度跟着屏幕走，弹窗里不用上下滚 */
+  .switch {
+    height: clamp(720px, calc(100dvh - 32px), 860px);
+  }
+  .stage::before {
+    top: initial;
+    right: initial;
+    bottom: 68%;
+    left: 30%;
+    width: 1500px;
+    height: 1500px;
+    transform: translateX(-50%);
+    transition-duration: calc(2s * var(--pace));
+  }
+  .switch[data-tab="register"] .stage::before {
+    right: initial;
+    bottom: 32%;
+    transform: translate(-50%, 100%);
+  }
+  .forms,
+  .switch[data-tab="register"] .forms {
+    top: 95%;
+    left: 50%;
+    width: 100%;
+    transform: translate(-50%, -100%);
+    transition-delay: calc(0.8s * var(--pace));
+  }
+  .switch[data-tab="register"] .forms {
+    top: 5%;
+    transform: translate(-50%, 0);
+  }
+  .form2 {
+    padding: 0 20px;
+  }
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr 2fr 1fr;
+  }
+  .panel {
+    grid-column: 1;
+    padding: 20px 8%;
+  }
+  .panel[data-panel="register"] {
+    grid-row: 3;
+  }
+  .panelContent {
+    gap: 6px;
+    transition-delay: calc(0.8s * var(--pace));
+  }
+  .panel[data-panel="register"] .panelContent {
+    transform: translateY(300px);
+  }
+  .switch[data-tab="register"] .panel[data-panel="login"] .panelContent {
+    transform: translateY(-300px);
+  }
+  .switch[data-tab="register"] .panel[data-panel="register"] .panelContent {
+    transform: translateY(0);
+  }
+  /* 窄屏上面板只有屏幕的四分之一高，logo 缩小 */
+  .panelMark {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 0;
+  }
+  .panelContent h3 {
+    margin-top: 2px;
+    font-size: 15px;
+  }
+  .panelContent p {
+    font-size: 13px;
+  }
+  /* 窄屏时圆在上半边是登录，关闭按钮落在圆上 */
+  .switchDialog:has(.switch[data-tab="register"]) :global(.dialog-close) {
+    color: var(--muted);
+  }
+  .switchDialog:has(.switch[data-tab="login"]) :global(.dialog-close) {
+    color: var(--on-primary);
+  }
+  .switchDialog:has(.flip[data-face="back"]) :global(.dialog-close) {
+    color: var(--muted);
+  }
+  /* 窄屏上表单会排到底部，和探头的方块挤在一起，只留表单 */
+  .reset {
+    padding: 64px 0 32px;
+    background: none;
+  }
+  .resetArt,
+  .resetCompass {
+    display: none;
+  }
+  .resetBody {
+    width: calc(100% - 40px);
+  }
+}
+
+/* 很矮的手机屏（比如 667px 高）放不下注册表单，只有这时让弹窗上下滚动 */
+@media (max-width: 760px) and (max-height: 752px) {
+  .switchDialog:global(.dialog) {
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .shell {
+    padding-top: 24px;
+  }
+}
+
+/* 输入框：左边图标、占位文字当标签 */
+.fieldWrap {
+  display: grid;
+  gap: 6px;
+}
+
+.input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--muted);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.inputLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.input[data-invalid] {
+  border-color: var(--danger);
+}
+
+.input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 15px;
+  outline: none;
+}
+
+.input input::placeholder {
+  color: var(--muted);
+}
+
+/* 框里右侧的图标按钮（显示密码） */
+.inlineIcon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -6px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.inlineIcon:hover {
+  color: var(--fg);
+}
+
+/* 框里右侧的文字按钮（获取验证码） */
+.inlineButton {
+  flex-shrink: 0;
+  padding: 6px 2px;
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inlineButton:disabled {
+  color: var(--muted);
+  font-weight: 500;
+  cursor: not-allowed;
+}
+
+.forgot {
+  justify-self: end;
+  cursor: pointer;
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.forgot:hover {
+  color: var(--fg);
 }
 
 .form {
   display: grid;
   gap: 16px;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-  align-items: end;
 }
 
 .submit {
@@ -55,15 +680,8 @@
   accent-color: var(--accent);
 }
 
-.check a,
-.alt a {
+.check a {
   color: var(--fg);
-}
-
-.alt {
-  font-size: 14px;
-  color: var(--muted);
-  text-align: center;
 }
 
 .notice {

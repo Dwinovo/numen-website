@@ -40,9 +40,6 @@ export function formatBytes(bytes: number) {
 export const resourceHref = (pathSegment: string, username: string, name: string) =>
   `/${pathSegment}/${encodeURIComponent(username)}/${encodeURIComponent(name)}`;
 
-/** 去掉开头的 --- 元信息块。这是 Markdown 的通用写法，元信息已经单独展示，正文里不必再出现 */
-export const stripFrontmatter = (text: string) => text.replace(/^﻿?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, "");
-
 const ICON_COLORS = ["#3e9f33", "#3e7cb1", "#8e5ba8", "#e0703a", "#94603a", "#2f8f83"];
 
 /** 卡片上的方块图标：取标题第一个字，颜色按短名固定，同一个资源每次都一样 */

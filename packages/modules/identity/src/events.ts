@@ -8,6 +8,8 @@ export interface IdentityEvents {
   "identity.role_revoked": { userId: string; roleKey: string };
   "identity.profile_updated": { userId: string; displayName: string; bio: string };
   "identity.password_changed": { userId: string };
+  /** 找回密码：短信验证码或邮件链接 */
+  "identity.password_reset": { userId: string; method: "phone" | "email" };
   "identity.phone_changed": { userId: string };
 }
 
@@ -20,6 +22,7 @@ export const identityEventLabels: Record<keyof IdentityEvents, string> = {
   "identity.role_revoked": "撤销角色",
   "identity.profile_updated": "修改资料",
   "identity.password_changed": "修改密码",
+  "identity.password_reset": "重设密码",
   "identity.phone_changed": "更换手机号",
 };
 

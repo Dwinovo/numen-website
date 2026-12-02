@@ -1,0 +1,32 @@
+---
+title: 能力
+description: "智能体的技能，以及通过插件扩展的工具。"
+---
+
+# 能力
+
+本章将介绍如何通过技能、工具扩展和插件扩展智能体的能力。
+
+## 技能
+
+技能是写给智能体看的操作说明，教它完成某一类事情。
+
+言出法随内置了一些技能，插件也会带来各自的技能，它们直接从模组中自动读取。在设置面板的技能页中，可以启用或停用各个技能。
+
+![技能](/docs/images/abilities-skills.webp)
+
+想添加自己的技能，点击`＋ 目录`或者打开游戏目录下的 `config/numen/skills/` 文件夹后，把技能文件夹放进去即可，放入与内置技能同名的技能，即可覆盖内置技能。编写技能见[技能](../develop/skills)。
+
+## 工具扩展
+
+言出法随支持标准的 [MCP 协议](https://modelcontextprotocol.io/)，可以接入外部的 MCP 服务器，让智能体使用这些服务器提供的工具。
+
+![工具扩展](/docs/images/abilities-mcp.webp)
+
+## 插件
+
+插件让智能体学会使用其他模组。言出法随已经内置了一些模组的插件，只要同时安装对应的模组就会自动生效，不需要额外设置。具体支持哪些模组取决于游戏版本和加载器，以模组仓库的 [`plugins`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins) 目录为准。
+
+以内置插件为例，装上[是，史蒂夫模型](https://github.com/YesSteveModel/YesSteveModel)后，它可以自己换模型、做动作；装上[车万女仆](https://github.com/TartaricAcid/TouhouLittleMaid)后，它可以驯服和照顾女仆。
+
+其他开发者也可以为自己的模组编写插件，见[插件](../develop/plugins)。

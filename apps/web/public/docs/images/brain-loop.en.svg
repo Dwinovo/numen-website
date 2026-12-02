@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3A3F45"/>
+    </marker>
+  </defs>
+  <rect width="820" height="400" fill="#FFFFFF"/>
+
+  <!-- 智能体边界 -->
+  <rect x="190" y="22" width="420" height="238" rx="8" fill="none" stroke="#8A9099" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="206" y="44" font-size="13" fill="#555B62">Numen (embodied agent)</text>
+
+  <!-- 大脑 -->
+  <rect x="250" y="62" width="300" height="62" rx="8" fill="#EEE8F5" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text x="400" y="89" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2328">Brain</text>
+  <text x="400" y="110" text-anchor="middle" font-size="12.5" fill="#555B62">Large language model</text>
+
+  <!-- 身体 -->
+  <rect x="250" y="178" width="300" height="62" rx="8" fill="#E3EDF7" stroke="#3E6FA8" stroke-width="1.5"/>
+  <text x="400" y="205" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2328">Body</text>
+  <text x="400" y="226" text-anchor="middle" font-size="12.5" fill="#555B62">Player entity in the game</text>
+
+  <!-- 玩家 -->
+  <rect x="664" y="62" width="126" height="62" rx="8" fill="#FBEBDD" stroke="#C0712C" stroke-width="1.5"/>
+  <text x="727" y="89" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2328">Player</text>
+  <text x="727" y="110" text-anchor="middle" font-size="12.5" fill="#555B62">You</text>
+
+  <!-- 环境 -->
+  <rect x="40" y="306" width="750" height="66" rx="8" fill="#E7F0E3" stroke="#5E8F55" stroke-width="1.5"/>
+  <text x="415" y="335" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2328">Environment</text>
+  <text x="415" y="356" text-anchor="middle" font-size="12.5" fill="#555B62">Minecraft world</text>
+
+  <!-- 玩家 → 大脑:自然语言指令 -->
+  <line x1="660" y1="93" x2="554" y2="93" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="636" y="84" text-anchor="middle" font-size="11.5" font-style="italic" fill="#1F2328">Requests</text>
+
+  <!-- 大脑 → 身体:决策 -->
+  <line x1="400" y1="124" x2="400" y2="174" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="410" y="153" font-size="12.5" font-style="italic" fill="#1F2328">Decisions</text>
+
+  <!-- 身体 → 环境:行动 -->
+  <line x1="400" y1="240" x2="400" y2="302" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="410" y="285" font-size="12.5" font-style="italic" fill="#1F2328">Actions</text>
+
+  <!-- 环境 → 大脑:观测 -->
+  <path d="M120,306 L120,93 L246,93" fill="none" stroke="#3A3F45" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="110" y="200" text-anchor="end" font-size="12.5" font-style="italic" fill="#1F2328">Observations</text>
+</svg>

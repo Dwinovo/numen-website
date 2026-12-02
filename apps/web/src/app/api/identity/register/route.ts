@@ -3,7 +3,8 @@ import { container } from "@/server/container";
 import { assertSameOrigin, errorResponse, jsonWithCookies, requestClient } from "@/server/http";
 
 const body = z.object({
-  email: z.email().max(254),
+  // 邮箱格式由 identity 检查（normalizeEmail），错误码 identity.email_invalid 能落到邮箱框下面
+  email: z.string().min(1).max(254),
   password: z.string().min(8).max(72),
   username: z.string().min(1).max(40),
   phone: z.string().min(5).max(20),

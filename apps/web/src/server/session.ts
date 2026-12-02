@@ -4,6 +4,7 @@ import type { Actor } from "@numen/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { loginHref } from "@/lib/safe-next";
 import { container } from "./container";
 
 /**
@@ -19,7 +20,7 @@ export const currentViewer = cache(async (): Promise<Viewer | null> => {
 /** 没登录就去登录页，登录后回到 next */
 export async function requireViewer(next: string): Promise<Viewer> {
   const viewer = await currentViewer();
-  if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`);
+  if (!viewer) redirect(loginHref(next));
   return viewer;
 }
 

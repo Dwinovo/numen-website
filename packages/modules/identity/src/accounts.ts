@@ -14,18 +14,19 @@ import {
 } from "@numen/kernel";
 import { asc, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import type { Auth } from "./auth";
+import { type ContactChannel, normalizeContact, normalizeEmail } from "./contact";
 import { profile, role, user, userRole } from "./db/schema";
 import { emitIdentity } from "./emit";
 import { maskPhone, normalizePhone } from "./phone";
-import type { PhoneVerification, VerificationPurpose } from "./phone-verification";
 import type { Authorization } from "./rbac/authorization";
 import { identityPermissions } from "./rbac/permissions";
 import { normalizeUsername } from "./username";
+import type { VerificationCodes, VerificationPurpose } from "./verification-codes";
 
 export interface AccountsDeps {
   db: Db;
   auth: Auth;
-  phoneVerification: PhoneVerification;
+  codes: VerificationCodes;
   authorization: Authorization;
   rateLimiter: RateLimiter;
   /** 用户名等公开显示的资料要过的自动检查（敏感词等），和内容审核共用 */
@@ -105,11 +106,62 @@ export interface UserAdminRow {
   roles: { key: string; name: string }[];
 }
 
-/** 能自己发起的验证码用途：注册、换绑手机号 */
-export type PhoneCodePurpose = Extract<VerificationPurpose, "register" | "change_phone">;
+/** 发验证码：发到哪种联系方式的哪个地址、做什么用 */
+export interface CodeRequest {
+  channel: ContactChannel;
+  target: string;
+  purpose: VerificationPurpose;
+}
+
+/** 凭验证码做事（登录、找回密码）：验证码发到了哪种联系方式的哪个地址 */
+export interface CodeProof {
+  channel: ContactChannel;
+  target: string;
+  code: string;
+}
+
+/** 登录：账号是邮箱或手机号（含「@」的当邮箱） */
+export interface SignInInput {
+  account: string;
+  password: string;
+}
+
+/** 登录接口的上下文：请求头（Better Auth 要从里面取 Cookie 和客户端信息）、客户端 */
+export interface SignInContext {
+  headers: Headers;
+  client: ClientInfo;
+}
 
 const WRONG_PASSWORD = new AppError("invalid", "identity.password_incorrect", "当前密码不正确");
-const isAuthError = (error: unknown, code: string) => (error as { body?: { code?: string } }).body?.code === code;
+/** 登录失败统一的说法：不透露是账号不存在还是密码不对 */
+const BAD_CREDENTIALS = new AppError("unauthorized", "identity.bad_credentials", "账号或密码不正确");
+/** 这个地址没有对应的账号 */
+const NOT_REGISTERED: Record<ContactChannel, AppError> = {
+  phone: new AppError("invalid", "identity.phone_not_registered", "这个手机号还没有注册"),
+  email: new AppError("invalid", "identity.email_not_registered", "这个邮箱还没有注册"),
+};
+const PURPOSE_UNSUPPORTED = new AppError("invalid", "identity.code_purpose_unsupported", "不支持这样获取验证码");
+/** 这些用途的验证码要先登录才能发 */
+const SIGNED_IN_PURPOSES: ReadonlySet<VerificationPurpose> = new Set(["change_phone"]);
+/** 同一个 IP、同一个账号的登录尝试次数（10 分钟内），防撞库和猜密码 */
+const SIGN_IN_RULES = {
+  ip: { limit: 30, windowSeconds: 600 },
+  account: { limit: 10, windowSeconds: 600 },
+} as const;
+/**
+ * 建会话时 databaseHooks 拒绝登录（封禁、注册没走完、系统账号）抛的是 Better Auth 的错误，
+ * 换成模块的 AppError，接口层才能按 403 返回、前端显示原因。
+ */
+const SESSION_REFUSED: Record<string, AppError> = {
+  ACCOUNT_BANNED: new AppError("forbidden", "identity.user_banned", "账号已被封禁"),
+  ACCOUNT_INCOMPLETE: new AppError("forbidden", "identity.account_incomplete", "账号注册未完成，请重新注册"),
+  SYSTEM_ACCOUNT: new AppError("forbidden", "identity.system_account", "系统账号不能登录"),
+};
+const authErrorCode = (error: unknown) => (error as { body?: { code?: string } }).body?.code;
+const fromSessionError = (error: unknown): never => {
+  throw SESSION_REFUSED[authErrorCode(error) ?? ""] ?? error;
+};
+const isAuthError = (error: unknown, code: string) => authErrorCode(error) === code;
 const requireUser = (actor: Actor) => {
   if (!actor.userId) throw new AppError("unauthorized", "request.unauthorized", "请先登录");
   return actor.userId;
@@ -162,6 +214,63 @@ export function createAccounts(deps: AccountsDeps) {
     }
   }
 
+  /** 每种联系方式怎么找到对应的账号（地址已经规范化）；没有返回 undefined */
+  const userIdBy: Record<ContactChannel, (target: string) => Promise<string | undefined>> = {
+    phone: async (phone) => {
+      const [p] = await db.select({ userId: profile.userId }).from(profile).where(eq(profile.phone, phone));
+      return p?.userId;
+    },
+    email: async (email) => {
+      const [u] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+      return u?.id;
+    },
+  };
+
+  /** 按联系方式找账号，找不到就报「没有注册」 */
+  async function registeredUser(channel: ContactChannel, target: string): Promise<string> {
+    const userId = await userIdBy[channel](target);
+    if (!userId) throw NOT_REGISTERED[channel];
+    return userId;
+  }
+
+  /**
+   * 每种联系方式能发哪些用途的验证码，以及发之前对地址的要求（免得收到验证码才发现用不了）：
+   * 注册、换绑要求号码还没被用过，登录、找回密码要求已经注册过。表里没有的组合不发。
+   */
+  const registered = (channel: ContactChannel) => async (target: string) => {
+    await registeredUser(channel, target);
+  };
+  const CODE_RULES: Record<ContactChannel, Partial<Record<VerificationPurpose, (target: string) => Promise<void>>>> = {
+    phone: {
+      register: (phone) => assertAvailable({ phone }),
+      change_phone: (phone) => assertAvailable({ phone }),
+      login: registered("phone"),
+      reset_password: registered("phone"),
+    },
+    email: {
+      reset_password: registered("email"),
+    },
+  };
+
+  async function limitSignIn(scope: keyof typeof SIGN_IN_RULES, key: string) {
+    const r = await deps.rateLimiter.consume(`identity:sign-in-${scope}:${key}`, SIGN_IN_RULES[scope]);
+    if (!r.allowed) {
+      throw new AppError("rate_limited", "identity.sign_in_rate_limited", "登录太频繁，请稍后再试", {
+        retryAfterSeconds: r.retryAfterSeconds,
+      });
+    }
+  }
+
+  /** 登录用的账号换成 Better Auth 认的邮箱：邮箱原样（小写），手机号找到对应账号的邮箱；找不到返回 undefined */
+  async function emailOfAccount(account: string): Promise<string | undefined> {
+    const trimmed = account.trim();
+    if (trimmed.includes("@")) return trimmed.toLowerCase();
+    const userId = await userIdBy.phone(normalizePhone(trimmed));
+    if (!userId) return undefined;
+    const [u] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId));
+    return u?.email;
+  }
+
   /** 需要本人再输一次密码的操作（换手机号）先过这一关 */
   async function assertPassword(password: string, headers: Headers) {
     await auth.api.verifyPassword({ body: { password }, headers }).catch((error: unknown) => {
@@ -172,18 +281,67 @@ export function createAccounts(deps: AccountsDeps) {
 
   return {
     /**
-     * 发手机验证码。按用途决定前置条件：注册和换绑都要求号码还没被用过（免得收到验证码才发现用不了），
-     * 换绑还要求已登录；人机验证和限频在 phoneVerification 里。
+     * 发验证码。能不能发、发之前对地址的要求都按 CODE_RULES（联系方式 × 用途）；有的用途还要求已登录。
+     * 人机验证和限频在验证码服务里。
      */
-    async requestPhoneCode(
-      input: { phone: string; purpose: PhoneCodePurpose },
+    async requestCode(
+      input: CodeRequest,
       context: { client: ClientInfo; viewer: Viewer | null; proof?: HumanProof | undefined },
     ) {
-      if (input.purpose === "change_phone" && !context.viewer) {
+      const rule = CODE_RULES[input.channel][input.purpose];
+      if (!rule) throw PURPOSE_UNSUPPORTED;
+      if (SIGNED_IN_PURPOSES.has(input.purpose) && !context.viewer) {
         throw new AppError("unauthorized", "request.unauthorized", "请先登录");
       }
-      await assertAvailable({ phone: normalizePhone(input.phone) });
-      return deps.phoneVerification.sendCode(input.phone, input.purpose, context.client, context.proof);
+      await rule(normalizeContact[input.channel](input.target));
+      return deps.codes.sendCode(input.channel, input.target, input.purpose, context.client, context.proof);
+    },
+
+    /**
+     * 密码登录，账号可以是邮箱或手机号。手机号先换成账号的邮箱，再交给 Better Auth 核对密码、签发会话。
+     * 账号不存在和密码不对说法一样；按 IP 和账号分别限频（Better Auth 自带的限频只管经它路由进来的请求）。
+     */
+    async signIn(input: SignInInput, context: SignInContext) {
+      await limitSignIn("ip", context.client.ip ?? "unknown");
+      await limitSignIn("account", input.account.trim().toLowerCase());
+      const email = await emailOfAccount(input.account);
+      if (!email) throw BAD_CREDENTIALS;
+      const result = await auth.api
+        .signInEmail({ body: { email, password: input.password }, headers: context.headers, returnHeaders: true })
+        .catch((error: unknown) => {
+          if (isAuthError(error, "INVALID_EMAIL_OR_PASSWORD")) throw BAD_CREDENTIALS;
+          return fromSessionError(error);
+        });
+      return { headers: result.headers };
+    },
+
+    /**
+     * 凭验证码找回密码（手机号或邮箱收到的 reset_password 验证码）：经 Better Auth 写入新密码并撤销这个账号所有的会话，
+     * 之后要用新密码重新登录。
+     */
+    async resetPassword(input: CodeProof & { newPassword: string }, context: { client: ClientInfo }) {
+      await limitSignIn("ip", context.client.ip ?? "unknown");
+      assertPasswordShape(input.newPassword);
+      const { target } = await deps.codes.verifyCode(input.channel, input.target, "reset_password", input.code);
+      const userId = await registeredUser(input.channel, target);
+      await auth.api.resetPasswordFor({ body: { userId, newPassword: input.newPassword } });
+      await emitIdentity(
+        db,
+        clock,
+        { userId, client: context.client },
+        { type: "identity.password_reset", payload: { userId, method: input.channel } },
+      );
+    },
+
+    /** 凭验证码登录：核对 login 用途的验证码，找到这个地址对应的账号，签发会话 */
+    async signInWithCode(input: CodeProof, context: SignInContext) {
+      await limitSignIn("ip", context.client.ip ?? "unknown");
+      const { target } = await deps.codes.verifyCode(input.channel, input.target, "login", input.code);
+      const userId = await registeredUser(input.channel, target);
+      const result = await auth.api
+        .issueSession({ body: { userId }, headers: context.headers, returnHeaders: true })
+        .catch(fromSessionError);
+      return { headers: result.headers };
     },
 
     /** 账号设置页要显示的本人资料 */
@@ -259,7 +417,7 @@ export function createAccounts(deps: AccountsDeps) {
       const phone = normalizePhone(input.phone);
       await assertPassword(input.password, context.headers);
       await assertAvailable({ phone });
-      await deps.phoneVerification.verifyCode(phone, "change_phone", input.code);
+      await deps.codes.verifyCode("phone", phone, "change_phone", input.code);
       try {
         await db.transaction(async (tx) => {
           await tx.update(profile).set({ phone, phoneVerifiedAt: clock.now() }).where(eq(profile.userId, userId));
@@ -287,13 +445,13 @@ export function createAccounts(deps: AccountsDeps) {
         });
       }
 
-      const email = input.email.trim().toLowerCase();
+      const email = normalizeEmail(input.email);
       const username = normalizeUsername(input.username);
       const phone = normalizePhone(input.phone);
       assertPasswordShape(input.password);
       await assertProfileAllowed([{ source: "用户名", text: username }]);
       await assertAvailable({ email, username, phone });
-      await deps.phoneVerification.verifyCode(phone, "register", input.code);
+      await deps.codes.verifyCode("phone", phone, "register", input.code);
 
       const created = await auth.api
         .signUpEmail({ body: { email, password: input.password, name: username }, headers: context.headers })

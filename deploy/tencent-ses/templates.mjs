@@ -1,10 +1,10 @@
 // 腾讯云邮件推送的模板原文。模板要审核，而且审核要求链接域名写死，所以链接是固定网址 + {{token}}；
-// 路径必须和网站路由一致（/reset-password、/api/auth/verify-email），改路由时这里一起改、重新提交审核。
+// 路径必须和网站路由一致（/api/auth/verify-email），改路由时这里一起改、重新提交审核。
 //
 // 生成 tccli 用的 JSON：node deploy/tencent-ses/templates.mjs <输出目录>
-// 新建：tccli ses CreateEmailTemplate --region ap-guangzhou --cli-input-json file://<输出目录>/password_reset.json
+// 新建：tccli ses CreateEmailTemplate --region ap-guangzhou --cli-input-json file://<输出目录>/verification_code.json
 // 修改：在 JSON 里加上 "TemplateID": <ID>，用 UpdateEmailTemplate
-// 审核通过后把模板 ID 填进 TENCENT_SES_TEMPLATE_PASSWORD_RESET / TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION。
+// 审核通过后把模板 ID 填进 TENCENT_SES_TEMPLATE_VERIFICATION_CODE / TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION。
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -27,17 +27,17 @@ const button = (
 ) => `<p style="margin:24px 0"><a href="${href}" style="display:inline-block;background:#0a0a0b;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:14px">${label}</a></p>
 <p style="font-size:13px;color:#5f6570;word-break:break-all">按钮打不开的话，复制这个链接到浏览器：<br>${href}</p>`;
 
-const resetUrl = `${SITE}/reset-password?token={{token}}`;
 const verifyUrl = `${SITE}/api/auth/verify-email?token={{token}}&amp;callbackURL=%2F`;
 
 export const templates = {
-  password_reset: {
-    name: "重设密码",
+  // 通用的验证码邮件（找回密码等都用它），和短信验证码一样只给验证码和有效期
+  verification_code: {
+    name: "验证码",
     html: page(
-      "重设密码",
-      `<p style="font-size:14px;line-height:1.7">你正在重设言出法随账号的密码，点击下面的按钮设置新密码。链接 {{minutes}} 分钟内有效，只能使用一次。</p>${button(resetUrl, "设置新密码")}<p style="font-size:13px;color:#5f6570">如果不是你本人操作，请忽略这封邮件，你的密码不会改变。</p>`,
+      "你的验证码",
+      `<p style="font-size:14px;line-height:1.7">你的言出法随验证码是：</p><p style="margin:20px 0;font-size:32px;font-weight:700;letter-spacing:8px;color:#0a0a0b">{{code}}</p><p style="font-size:13px;color:#5f6570">{{minutes}} 分钟内有效。如果不是你本人操作，请忽略这封邮件。</p>`,
     ),
-    text: `你正在重设言出法随账号的密码，打开下面的链接设置新密码：\n\n${resetUrl}\n\n链接 {{minutes}} 分钟内有效，只能使用一次。\n如果不是你本人操作，请忽略这封邮件，你的密码不会改变。`,
+    text: `你的言出法随验证码是：{{code}}\n\n{{minutes}} 分钟内有效。如果不是你本人操作，请忽略这封邮件。`,
   },
   email_verification: {
     name: "验证邮箱",

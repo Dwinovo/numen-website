@@ -1,6 +1,6 @@
 "use client";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { openAuth } from "@/components/auth/auth-dialog";
 import { postJson } from "@/lib/api";
 import { onViewerChanged } from "@/lib/viewer-events";
 import styles from "./engagement.module.css";
@@ -23,8 +23,6 @@ interface State {
  * 点了先改界面、再提交，失败就改回来。没登录点了去登录页，登录后回到这里。
  */
 export function Reactions({ target, buttons }: { target: { type: string; id: string }; buttons: ReactionButton[] }) {
-  const router = useRouter();
-  const pathname = usePathname();
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +46,7 @@ export function Reactions({ target, buttons }: { target: { type: string; id: str
   async function toggle(kind: string) {
     if (!state) return;
     if (!state.signedIn) {
-      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      openAuth();
       return;
     }
     const on = !state.mine[kind];

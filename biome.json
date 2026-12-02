@@ -6,7 +6,16 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/.next", "!**/node_modules", "!docs", "!**/next-env.d.ts", "!**/migrations/meta"]
+    "includes": [
+      "**",
+      "!**/.next",
+      "!**/node_modules",
+      "!docs",
+      "!apps/web/content",
+      "!apps/web/public",
+      "!**/next-env.d.ts",
+      "!**/migrations/meta"
+    ]
   },
   "formatter": {
     "enabled": true,

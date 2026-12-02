@@ -4,10 +4,7 @@ import styles from "./auth.module.css";
 
 export const metadata: Metadata = { robots: { index: false } };
 
+/** 登录、注册、找回/重设密码的独立页面：内容居中 */
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return (
-    <main className={styles.shell}>
-      <div className={styles.panel}>{children}</div>
-    </main>
-  );
+  return <main className={styles.shell}>{children}</main>;
 }

@@ -1,0 +1,192 @@
+/* Markdown 正文的排版：资源的说明文档、文件预览和站点文档共用（Markdown 组件） */
+.prose {
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose > :last-child {
+  margin-bottom: 0;
+}
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin: 1.6em 0 0.5em;
+  line-height: 1.3;
+}
+.prose h1 {
+  font-size: 24px;
+}
+.prose h2 {
+  font-size: 20px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.prose h3 {
+  font-size: 17px;
+}
+.prose h4 {
+  font-size: 15px;
+}
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose pre {
+  margin: 0 0 1em;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose li > ul {
+  list-style: circle;
+  margin: 0.25em 0 0;
+}
+.prose li::marker {
+  color: var(--muted);
+}
+.prose li + li {
+  margin-top: 0.25em;
+}
+.prose a {
+  color: var(--accent-ink);
+}
+.prose code {
+  /* 等宽字体的连字会把 -< 、-> 这类写法画成箭头，代码要照原样显示 */
+  font-variant-ligatures: none;
+  font-size: 0.88em;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.05em 0.35em;
+}
+.prose pre {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.prose pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.prose blockquote {
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1.6em 0;
+}
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 0 0 1em;
+}
+.tableWrap table {
+  min-width: 0;
+  font-size: 14px;
+}
+.tableWrap th,
+.tableWrap td {
+  padding: 8px 12px;
+}
+.tableWrap th {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.deadLink {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* ---------- 以下只有站点文档（DocMdx）会用到：图片、标题锚点、代码高亮、提示块 ---------- */
+.prose img {
+  max-width: 100%;
+  height: auto;
+  margin: 0.5em 0;
+  border-radius: 12px;
+}
+/* 标题贴着页头停住时别被页头挡住 */
+.prose h2,
+.prose h3 {
+  scroll-margin-top: 88px;
+}
+.anchor {
+  margin-left: 0.35em;
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.anchor:focus-visible,
+.prose h2:hover .anchor,
+.prose h3:hover .anchor {
+  opacity: 1;
+}
+
+/* Shiki 把浅色、深色两套颜色写成 --shiki-light / --shiki-dark，这里按站点主题选一套；底色用站点自己的 */
+.prose :global(.shiki) span {
+  color: var(--shiki-light);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .prose :global(.shiki) span {
+    color: var(--shiki-dark);
+  }
+}
+:global(:root[data-theme="dark"]) .prose :global(.shiki) span {
+  color: var(--shiki-dark);
+}
+
+/* 提示块（> [!NOTE]、> [!WARNING]……，remark-github-blockquote-alert 生成），颜色按类型 */
+.prose :global(.markdown-alert) {
+  --alert: var(--accent-ink);
+  margin: 0 0 1em;
+  padding: 10px 16px;
+  border-left: 3px solid var(--alert);
+  border-radius: 0 12px 12px 0;
+  background: color-mix(in srgb, var(--alert) 7%, transparent);
+}
+.prose :global(.markdown-alert) > :last-child {
+  margin-bottom: 0;
+}
+.prose :global(.markdown-alert-title) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--alert);
+  font-weight: 600;
+}
+.prose :global(.markdown-alert-title) svg {
+  fill: currentColor;
+}
+.prose :global(.markdown-alert-important) {
+  --alert: #8250df;
+}
+.prose :global(.markdown-alert-warning) {
+  --alert: #b7791f;
+}
+.prose :global(.markdown-alert-caution) {
+  --alert: var(--danger);
+}

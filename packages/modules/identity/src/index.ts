@@ -7,13 +7,15 @@ import type { Db } from "@numen/db-kit";
 import type { ClientHeaderNames, ContentScanner, HumanVerifier, RateLimiter, TtlStore } from "@numen/kernel";
 import { createAccounts } from "./accounts";
 import { createAuth, type EmailLink } from "./auth";
-import { createPhoneVerification, type VerificationCodeSender } from "./phone-verification";
+import type { ContactChannel } from "./contact";
 import { createAuthorization } from "./rbac/authorization";
+import { createVerificationCodes, type VerificationCodeSender } from "./verification-codes";
 
 export type {
   AccountSettings,
   AuthorSummary,
-  PhoneCodePurpose,
+  CodeProof,
+  CodeRequest,
   ProfileInput,
   PublicProfile,
   RegisterInput,
@@ -22,18 +24,20 @@ export type {
 } from "./accounts";
 export { BIO_MAX, DISPLAY_NAME_MAX } from "./accounts";
 export type { Auth, EmailLink } from "./auth";
+export { CONTACT_CHANNELS, type ContactChannel, normalizeEmail } from "./contact";
 export { outbox as identityOutbox } from "./db/schema";
 export { type IdentityEvents, identityEventLabels } from "./events";
 export { maskPhone, normalizePhone } from "./phone";
-export type {
-  PhoneVerification,
-  SendCodeResult,
-  VerificationCodeSender,
-  VerificationPurpose,
-} from "./phone-verification";
 export type { Authorization, RoleDefinition } from "./rbac/authorization";
 export { identityPermissions } from "./rbac/permissions";
 export { normalizeUsername } from "./username";
+export {
+  type SendCodeResult,
+  VERIFICATION_PURPOSES,
+  type VerificationCodeSender,
+  type VerificationCodes,
+  type VerificationPurpose,
+} from "./verification-codes";
 
 export interface IdentityDeps {
   db: Db;
@@ -43,7 +47,8 @@ export interface IdentityDeps {
   scanners: readonly ContentScanner[];
   /** 验证码摘要密钥 */
   verificationSecret: string;
-  sendCode: VerificationCodeSender;
+  /** 验证码怎么发到每种联系方式（手机号发短信、邮箱发邮件） */
+  sendCode: Record<ContactChannel, VerificationCodeSender>;
   /** 发短信前的人机验证 */
   human: HumanVerifier;
   auth: {
@@ -52,17 +57,16 @@ export interface IdentityDeps {
     clientHeaders: ClientHeaderNames;
     secureCookies: boolean;
   };
-  sendPasswordResetLink: (email: string, link: EmailLink, ttlMinutes: number) => Promise<void>;
   sendEmailVerificationLink: (email: string, link: EmailLink) => Promise<void>;
   /** 新注册用户自动获得的角色 key */
   defaultRoleKey: string;
 }
 
 export function createIdentityModule(deps: IdentityDeps) {
-  const phoneVerification = createPhoneVerification({
+  const codes = createVerificationCodes({
     store: deps.store,
     rateLimiter: deps.rateLimiter,
-    sendCode: deps.sendCode,
+    senders: deps.sendCode,
     human: deps.human,
     secret: deps.verificationSecret,
   });
@@ -70,14 +74,13 @@ export function createIdentityModule(deps: IdentityDeps) {
     db: deps.db,
     store: deps.store,
     ...deps.auth,
-    sendPasswordResetLink: deps.sendPasswordResetLink,
     sendEmailVerificationLink: deps.sendEmailVerificationLink,
   });
   const authorization = createAuthorization({ db: deps.db, store: deps.store });
   const accounts = createAccounts({
     db: deps.db,
     auth,
-    phoneVerification,
+    codes,
     authorization,
     rateLimiter: deps.rateLimiter,
     scanners: deps.scanners,
@@ -85,7 +88,7 @@ export function createIdentityModule(deps: IdentityDeps) {
   });
 
   return {
-    phoneVerification,
+    codes,
     /** Better Auth 实例：接口层把 /api/auth/* 交给 auth.handler */
     auth,
     authorization,

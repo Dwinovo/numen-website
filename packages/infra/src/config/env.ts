@@ -34,7 +34,7 @@ const schema = z
     TENCENT_SES_REGION: z.string().default("ap-guangzhou"),
     /** 发件人，如 `言出法随 <noreply@mail.numenai.cn>` */
     EMAIL_FROM: optional,
-    TENCENT_SES_TEMPLATE_PASSWORD_RESET: z.coerce.number().int().optional(),
+    TENCENT_SES_TEMPLATE_VERIFICATION_CODE: z.coerce.number().int().optional(),
     TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION: z.coerce.number().int().optional(),
 
     /** 敏感词表的绝对路径（不进仓库，放在服务器上）；不填就不做敏感词检查 */
@@ -96,7 +96,7 @@ const schema = z
       ],
       [
         env.EMAIL_PROVIDER === "tencent",
-        ["EMAIL_FROM", "TENCENT_SES_TEMPLATE_PASSWORD_RESET", "TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION"],
+        ["EMAIL_FROM", "TENCENT_SES_TEMPLATE_VERIFICATION_CODE", "TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION"],
       ],
       [env.STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
       [env.STORAGE_PROVIDER === "cos", ["COS_BUCKET"]],

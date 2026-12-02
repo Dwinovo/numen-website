@@ -126,6 +126,18 @@
   gap: 14px;
 }
 
+/* 句子里的按钮，看起来像链接（比如「登录后参与评论」里的「登录」） */
+.textLink {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .linkButton {
   border: 0;
   padding: 0;

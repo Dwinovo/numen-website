@@ -1,0 +1,32 @@
+---
+title: Abilities
+description: "Your agent's skills, and the tools added through MCP servers and plugins."
+---
+
+# Abilities
+
+This chapter shows how to extend your agent's abilities with skills, tool extensions and plugins.
+
+## Skills
+
+Skills are instructions written for the agent, teaching it how to do a certain kind of task.
+
+Numen comes with some built-in skills, and plugins bring their own skills too; they are loaded automatically from the mods. On the Skills page of the settings panel, you can enable or disable each skill.
+
+![Skills](/docs/images/abilities-skills.webp)
+
+To add your own skills, click `+ Folder` or open the `config/numen/skills/` folder under your game directory, then put your skill folders in it. A skill with the same name as a built-in skill overrides the built-in one. For writing skills, see [Skills](../develop/skills).
+
+## Tool Extensions
+
+Numen supports the standard [MCP protocol](https://modelcontextprotocol.io/) and can connect to external MCP servers, letting the agent use the tools those servers provide.
+
+![Tool extensions](/docs/images/abilities-mcp.webp)
+
+## Plugins
+
+Plugins teach the agent to use other mods. Numen already ships with plugins for some mods: just install the matching mod as well and the plugin takes effect automatically, with no extra setup. Which mods are supported depends on the game version and loader; the [`plugins`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins) directory of the mod repository is the reference.
+
+Taking the built-in plugins as examples: with [Yes Steve Model](https://github.com/YesSteveModel/YesSteveModel) installed, it can change its own model and play animations; with [Touhou Little Maid](https://github.com/TartaricAcid/TouhouLittleMaid) installed, it can tame and look after maids.
+
+Other developers can also write plugins for their own mods. See [Plugins](../develop/plugins).

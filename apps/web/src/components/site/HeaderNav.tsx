@@ -1,43 +1,97 @@
 "use client";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { useViewer } from "@/lib/viewer";
 import type { NavItem } from "./links";
+import { NavIcon } from "./NavIcon";
+import { useDismiss } from "./useDismiss";
 
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 function NavLink({
   item,
-  label,
+  className,
   current,
   onClick,
+  children,
 }: {
   item: NavItem;
-  label: string;
+  className?: string;
   current?: boolean;
   onClick?: () => void;
+  children: ReactNode;
 }) {
   if (item.external) {
     return (
-      <a href={item.href} target="_blank" rel="noopener" onClick={onClick}>
-        {label}
+      <a className={className} href={item.href} target="_blank" rel="noopener" onClick={onClick}>
+        {children}
       </a>
     );
   }
   return (
-    <Link href={item.href} aria-current={current ? "page" : undefined} onClick={onClick}>
-      {label}
+    <Link className={className} href={item.href} aria-current={current ? "page" : undefined} onClick={onClick}>
+      {children}
     </Link>
   );
 }
 
+/** 鼠标移开后多久收起：留出从按钮移到菜单、经过中间那道缝的时间 */
+const HOVER_CLOSE_MS = 150;
+
+/**
+ * 「发现资源」下拉：每种资源一行，图标和名字（参照 Modrinth）。能悬停的设备上鼠标移上去就展开、移开稍等一下再收起；
+ * 手机和键盘照旧点按展开（<details> 本身的行为）
+ */
+function ResourceMenu({ resources }: { resources: readonly NavItem[] }) {
+  const pathname = usePathname();
+  const ref = useRef<HTMLDetailsElement>(null);
+  const closeTimer = useRef(0);
+  useDismiss(ref);
+  const current = resources.some((r) => isCurrent(pathname, r.href));
+  const canHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const hoverOpen = (open: boolean) => {
+    if (!canHover() || !ref.current) return;
+    window.clearTimeout(closeTimer.current);
+    if (open) ref.current.open = true;
+    else closeTimer.current = window.setTimeout(() => ref.current?.removeAttribute("open"), HOVER_CLOSE_MS);
+  };
+  return (
+    <details
+      className="nav-menu"
+      ref={ref}
+      onPointerEnter={() => hoverOpen(true)}
+      onPointerLeave={() => hoverOpen(false)}
+    >
+      <summary className="nav-item" data-current={current || undefined}>
+        <NavIcon name="discover" />
+        发现资源
+        <ChevronDown className="nav-chevron" size={16} aria-hidden="true" />
+      </summary>
+      <div className="nav-pop">
+        {resources.map((r) => (
+          <NavLink key={r.href} item={r} className="nav-pop-item" current={isCurrent(pathname, r.href)}>
+            <NavIcon name={r.icon} size={18} />
+            {r.label}
+          </NavLink>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 /** 宽屏主导航。页头在 layout 里不随路由重渲染，所以当前页的高亮要在浏览器里按路径算 */
-export function MainNav({ items }: { items: readonly NavItem[] }) {
+export function MainNav({ resources, links }: { resources: readonly NavItem[]; links: readonly NavItem[] }) {
   const pathname = usePathname();
   return (
     <nav className="nav" aria-label="主导航">
-      {items.map((item) => (
-        <NavLink key={item.href} item={item} label={item.label} current={isCurrent(pathname, item.href)} />
+      <ResourceMenu resources={resources} />
+      {links.map((item) => (
+        <NavLink key={item.href} item={item} className="nav-item" current={isCurrent(pathname, item.href)}>
+          <NavIcon name={item.icon} />
+          {item.label}
+        </NavLink>
       ))}
     </nav>
   );
@@ -45,13 +99,33 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
 
 /**
  * 页头的一行内容 + 窄屏菜单。按钮在 .wrap 里、展开的列表在 .wrap 外，所以由这个组件把两者一起渲染。
- * 菜单记下是在哪个路径打开的，跳到别的页面后自然就收起了，不用 effect。
+ * 窄屏菜单按「发现资源 / 其他入口 / 发布（登录后才有）」分组。菜单记下是在哪个路径打开的，跳到别的页面后自然就收起了，不用 effect。
  */
-export function HeaderBar({ items, children }: { items: readonly NavItem[]; children: ReactNode }) {
+export function HeaderBar({
+  resources,
+  links,
+  publish,
+  children,
+}: {
+  resources: readonly NavItem[];
+  links: readonly NavItem[];
+  publish: NavItem;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
+  const viewer = useViewer();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   const close = () => setOpenAt(null);
+  const row = (item: NavItem) => (
+    <li key={item.href}>
+      <NavLink item={item} current={isCurrent(pathname, item.href)} onClick={close}>
+        <NavIcon name={item.icon} size={18} />
+        {item.label}
+        {item.external && <span className="ext">↗</span>}
+      </NavLink>
+    </li>
+  );
 
   return (
     <>
@@ -79,18 +153,15 @@ export function HeaderBar({ items, children }: { items: readonly NavItem[]; chil
           </svg>
         </button>
       </div>
-      <ul className="mobile-nav" id="mobile-nav" hidden={!open}>
-        {items.map((item) => (
-          <li key={item.href}>
-            <NavLink
-              item={item}
-              label={item.mobileLabel ?? item.label}
-              current={isCurrent(pathname, item.href)}
-              onClick={close}
-            />
-          </li>
-        ))}
-      </ul>
+      <div className="mobile-nav" id="mobile-nav" hidden={!open}>
+        <p className="mobile-nav-group">发现资源</p>
+        <ul>{resources.map(row)}</ul>
+        <ul>
+          {links.map(row)}
+          {/* 发布要先登录，没登录不显示 */}
+          {viewer && row(publish)}
+        </ul>
+      </div>
     </>
   );
 }

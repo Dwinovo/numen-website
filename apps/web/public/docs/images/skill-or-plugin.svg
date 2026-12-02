@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 76 900 262" width="900" height="262" font-family="'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3A3F45"/>
+    </marker>
+  </defs>
+  <rect y="76" width="900" height="262" fill="#FFFFFF"/>
+
+  <!-- 起点 -->
+  <rect x="24" y="118" width="150" height="64" rx="8" fill="#F4F5F7" stroke="#8A9099" stroke-width="1.5"/>
+  <text x="99" y="146" text-anchor="middle" font-size="14" fill="#1F2328">想让智能体</text>
+  <text x="99" y="166" text-anchor="middle" font-size="14" fill="#1F2328">使用某个功能</text>
+
+  <!-- 判断一 -->
+  <polygon points="335,92 445,150 335,208 225,150" fill="#FFFFFF" stroke="#3A3F45" stroke-width="1.5"/>
+  <text x="335" y="145" text-anchor="middle" font-size="13.5" fill="#1F2328">服务端的玩家实体</text>
+  <text x="335" y="164" text-anchor="middle" font-size="13.5" fill="#1F2328">能完成吗？</text>
+
+  <!-- 判断二 -->
+  <polygon points="600,92 710,150 600,208 490,150" fill="#FFFFFF" stroke="#3A3F45" stroke-width="1.5"/>
+  <text x="600" y="145" text-anchor="middle" font-size="13.5" fill="#1F2328">原版交互繁琐、</text>
+  <text x="600" y="164" text-anchor="middle" font-size="13.5" fill="#1F2328">容易出错吗？</text>
+
+  <!-- 技能 -->
+  <rect x="750" y="118" width="126" height="64" rx="8" fill="#EEE8F5" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text x="813" y="145" text-anchor="middle" font-size="16" font-weight="700" fill="#1F2328">技能</text>
+  <text x="813" y="166" text-anchor="middle" font-size="12.5" fill="#555B62">教它组合已有能力</text>
+
+  <!-- 插件 -->
+  <rect x="368" y="262" width="200" height="64" rx="8" fill="#E3EDF7" stroke="#3E6FA8" stroke-width="1.5"/>
+  <text x="468" y="289" text-anchor="middle" font-size="16" font-weight="700" fill="#1F2328">插件</text>
+  <text x="468" y="310" text-anchor="middle" font-size="12.5" fill="#555B62">封装成新的 Lua API</text>
+
+  <!-- 连线 -->
+  <line x1="174" y1="150" x2="223" y2="150" stroke="#3A3F45" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <line x1="445" y1="150" x2="488" y2="150" stroke="#3A3F45" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <text x="466" y="141" text-anchor="middle" font-size="12.5" font-style="italic" fill="#3A3F45">能</text>
+
+  <line x1="710" y1="150" x2="748" y2="150" stroke="#3A3F45" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <text x="729" y="141" text-anchor="middle" font-size="12.5" font-style="italic" fill="#3A3F45">否</text>
+
+  <path d="M335,208 L335,294 L366,294" fill="none" stroke="#3A3F45" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <text x="323" y="250" text-anchor="end" font-size="12.5" font-style="italic" fill="#3A3F45">不能，例如只在</text>
+  <text x="323" y="267" text-anchor="end" font-size="12.5" font-style="italic" fill="#3A3F45">客户端存在的界面</text>
+
+  <path d="M600,208 L600,294 L570,294" fill="none" stroke="#3A3F45" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <text x="612" y="250" text-anchor="start" font-size="12.5" font-style="italic" fill="#3A3F45">是</text>
+</svg>

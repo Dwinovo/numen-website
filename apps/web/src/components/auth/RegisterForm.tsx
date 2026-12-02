@@ -1,11 +1,13 @@
 "use client";
+import { AtSign, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "@/app/(auth)/auth.module.css";
 import { type ApiError, postJson } from "@/lib/api";
 import { notifyViewerChanged } from "@/lib/viewer-events";
-import { usePhoneCode } from "./usePhoneCode";
+import { AuthField, PasswordField } from "./AuthField";
+import { CodeFields, isCodeError } from "./CodeFields";
 import { useSubmit } from "./useSubmit";
 
 type Field = "username" | "email" | "password" | "phone" | "code";
@@ -16,25 +18,18 @@ const FIELD_OF: Record<string, Field> = {
   "identity.username_reserved": "username",
   "identity.username_taken": "username",
   "identity.email_taken": "email",
+  "identity.email_invalid": "email",
   "identity.password_invalid": "password",
-  "identity.phone_invalid": "phone",
-  "identity.phone_taken": "phone",
-  "identity.code_mismatch": "code",
-  "identity.code_expired": "code",
-  "identity.code_too_many_attempts": "code",
 };
 
 const fieldOf = (error: ApiError | null) => (error ? FIELD_OF[error.code] : undefined);
 
-export function RegisterForm() {
+/** 注册表单，成功后去新账号的主页；onDone 给了（弹窗里）先关掉弹窗 */
+export function RegisterForm({ onDone }: { onDone?: () => void }) {
   const router = useRouter();
   const [form, setForm] = useState({ username: "", email: "", password: "", phone: "", code: "" });
   const [agreed, setAgreed] = useState(false);
   const set = (key: Field) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
-
-  // 获取验证码（服务端要求时先弹人机验证）
-  const phoneCode = usePhoneCode("register");
-  const codeError = phoneCode.error;
 
   const { pending, error, submit } = useSubmit(
     () =>
@@ -47,118 +42,58 @@ export function RegisterForm() {
       }),
     (data) => {
       notifyViewerChanged();
+      onDone?.();
       router.replace(`/u/${data.username}`);
       router.refresh();
     },
   );
 
-  const errorFor = (field: Field) => {
-    if (field === "phone" && codeError && fieldOf(codeError) !== "code") return codeError.message;
-    return fieldOf(error) === field ? error?.message : undefined;
-  };
-  const generalError = error && !fieldOf(error) ? error.message : undefined;
+  const errorFor = (field: Field) => (fieldOf(error) === field ? error?.message : undefined);
+  // 手机号和验证码的错误由 CodeFields 显示在对应的框下面
+  const generalError = error && !fieldOf(error) && !isCodeError("phone", error) ? error.message : undefined;
   const ready = agreed && Object.values(form).every((v) => v.trim() !== "");
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      <label className="field">
-        用户名
-        <input
-          autoComplete="username"
-          maxLength={20}
-          required
-          value={form.username}
-          onChange={set("username")}
-          aria-invalid={!!errorFor("username")}
-        />
-        {errorFor("username") ? (
-          <span className="err">{errorFor("username")}</span>
-        ) : (
-          <span className="hint">3–20 位小写字母、数字、- 或 _，会出现在你的主页和技能地址里，注册后不能改</span>
-        )}
-      </label>
-
-      <label className="field">
-        邮箱
-        <input
-          type="email"
-          autoComplete="email"
-          required
-          value={form.email}
-          onChange={set("email")}
-          aria-invalid={!!errorFor("email")}
-        />
-        {errorFor("email") ? (
-          <span className="err">{errorFor("email")}</span>
-        ) : (
-          <span className="hint">用来登录和找回密码</span>
-        )}
-      </label>
-
-      <label className="field">
-        密码
-        <input
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          maxLength={72}
-          required
-          value={form.password}
-          onChange={set("password")}
-          aria-invalid={!!errorFor("password")}
-        />
-        {errorFor("password") ? (
-          <span className="err">{errorFor("password")}</span>
-        ) : (
-          <span className="hint">至少 8 位</span>
-        )}
-      </label>
-
-      <div className="field">
-        <label htmlFor="phone">手机号</label>
-        <div className={styles.row}>
-          <input
-            id="phone"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            maxLength={11}
-            required
-            value={form.phone}
-            onChange={set("phone")}
-            aria-invalid={!!errorFor("phone")}
-          />
-          <button
-            className="btn"
-            type="button"
-            onClick={() => void phoneCode.send(form.phone)}
-            disabled={!phoneCode.canSend(form.phone)}
-          >
-            {phoneCode.label}
-          </button>
-        </div>
-        {errorFor("phone") ? (
-          <span className="err">{errorFor("phone")}</span>
-        ) : (
-          <span className="hint">
-            {phoneCode.sent ? "验证码已发送，5 分钟内有效" : "根据《网络安全法》，发布内容需要验证手机号。号码不会公开"}
-          </span>
-        )}
-      </div>
-
-      <label className="field">
-        验证码
-        <input
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          required
-          value={form.code}
-          onChange={set("code")}
-          aria-invalid={!!errorFor("code")}
-        />
-        {errorFor("code") && <span className="err">{errorFor("code")}</span>}
-      </label>
+      <AuthField
+        icon={AtSign}
+        label="用户名"
+        autoComplete="username"
+        maxLength={20}
+        required
+        value={form.username}
+        onChange={set("username")}
+        error={errorFor("username")}
+      />
+      <AuthField
+        icon={Mail}
+        label="邮箱"
+        type="email"
+        autoComplete="email"
+        required
+        value={form.email}
+        onChange={set("email")}
+        error={errorFor("email")}
+      />
+      <PasswordField
+        label="密码（至少 8 位）"
+        autoComplete="new-password"
+        minLength={8}
+        maxLength={72}
+        required
+        value={form.password}
+        onChange={set("password")}
+        error={errorFor("password")}
+      />
+      <CodeFields
+        channel="phone"
+        purpose="register"
+        target={form.phone}
+        onTarget={(phone) => setForm({ ...form, phone })}
+        code={form.code}
+        onCode={(code) => setForm({ ...form, code })}
+        error={error}
+      />
 
       <label className={styles.check}>
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />

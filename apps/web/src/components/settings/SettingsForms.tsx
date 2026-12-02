@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { usePhoneCode } from "@/components/auth/usePhoneCode";
 import { useSubmit } from "@/components/auth/useSubmit";
+import { useVerificationCode } from "@/components/auth/useVerificationCode";
 import { postJson } from "@/lib/api";
 import { notifyViewerChanged } from "@/lib/viewer-events";
 import styles from "./settings.module.css";
@@ -148,7 +148,7 @@ export function PasswordForm() {
 export function PhoneForm({ current }: { current: string | null }) {
   const router = useRouter();
   const [form, setForm] = useState({ phone: "", code: "", password: "" });
-  const phoneCode = usePhoneCode("change_phone");
+  const phoneCode = useVerificationCode("phone", "change_phone");
   const { saved, flash } = useSaved();
   const { pending, error, submit } = useSubmit(
     () => postJson("/api/identity/me/phone", form),

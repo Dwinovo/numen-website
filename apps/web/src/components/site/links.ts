@@ -1,5 +1,6 @@
+import { DOC_LOCALES } from "@/lib/docs/config";
+
 /** 站外链接集中放在这里，页头、页脚和首页共用，改地址只改一处 */
-export const DOCS_URL = "https://numen.dwinovo.cn";
 export const CURSEFORGE_URL = "https://www.curseforge.com/projects/1581109";
 export const GITHUB_URL = "https://github.com/Dwinovo/minecraft-numen";
 export const DISCORD_URL = "https://discord.gg/FpDCV327vX";
@@ -13,17 +14,22 @@ export const MIIT_URL = "https://beian.miit.gov.cn/";
 export interface NavItem {
   href: string;
   label: string;
-  /** 窄屏菜单里用的文字，默认同 label */
-  mobileLabel?: string;
+  /** 图标名，见 NavIcon；资源类型用它的 key */
+  icon: string;
   external?: boolean;
 }
 
-/** 资源类型（技能、人设、插件……）的入口由页头按已注册的类型生成，排在这几项前面 */
-export const NAV: readonly NavItem[] = [
-  { href: DOCS_URL, label: "文档", mobileLabel: "文档 ↗", external: true },
-  { href: "/publish", label: "发布" },
-];
+/**
+ * 页头导航：技能、人设、插件本质都是资源，收进一个「发现资源」下拉（按已注册的类型生成）；
+ * 后面是这几个固定入口，「发布」单独放在右边
+ */
+/** 文档（站内，地址取文档配置里中文文档的前缀） */
+export const DOCS: NavItem = { href: DOC_LOCALES.zh.prefix, label: "文档", icon: "docs" };
+/** 下载模组：页头和首页的按钮共用，叫法一致 */
+export const DOWNLOAD: NavItem = { href: CURSEFORGE_URL, label: "下载模组", icon: "download", external: true };
+export const NAV: readonly NavItem[] = [DOCS, DOWNLOAD];
+export const PUBLISH: NavItem = { href: "/publish", label: "发布", icon: "publish" };
 
-/** 资源类型的导航项。只要显示名和网址段，不必把整个类型定义（含校验逻辑）带进浏览器 */
-export const kindNav = (kinds: readonly { label: string; pathSegment: string }[]): NavItem[] =>
-  kinds.map((k) => ({ href: `/${k.pathSegment}`, label: k.label }));
+/** 资源类型的导航项。只要 key、显示名和网址段，不必把整个类型定义（含校验逻辑）带进浏览器 */
+export const kindNav = (kinds: readonly { key: string; label: string; pathSegment: string }[]): NavItem[] =>
+  kinds.map((k) => ({ href: `/${k.pathSegment}`, label: k.label, icon: k.key }));

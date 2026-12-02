@@ -6,6 +6,7 @@ import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { authTables, profile } from "./db/schema";
 import { emitIdentity } from "./emit";
+import { identityServerEndpoints } from "./server-endpoints";
 
 /** 邮件里的一次性链接：完整网址，以及其中的令牌（服务商模板只填令牌） */
 export interface EmailLink {
@@ -24,16 +25,16 @@ export interface AuthDeps {
   /** 读取客户端 IP、端口的请求头，必须是我们自己的代理设置、会覆盖客户端传入值的那些 */
   clientHeaders: ClientHeaderNames;
   secureCookies: boolean;
-  sendPasswordResetLink: (email: string, link: EmailLink, ttlMinutes: number) => Promise<void>;
   sendEmailVerificationLink: (email: string, link: EmailLink) => Promise<void>;
 }
 
-export const RESET_PASSWORD_TTL_MINUTES = 30;
 const DAY = 86400;
 
 /**
  * Better Auth 负责密码、会话、Cookie、CSRF 防护和找回密码。
  * 公开的注册接口关掉了：注册必须验证手机号，统一走 identity 的 register 用例。
+ * 登录走 identity 的 signIn / signInWithPhoneCode 用例（账号可以是邮箱或手机号、可以用短信验证码），
+ * 用例核实身份后经 identityServerEndpoints 插件（只在服务端能调）让 Better Auth 签发会话；找回密码（手机号或邮箱的验证码）同样经它写入新密码。
  */
 export function createAuth(deps: AuthDeps) {
   return betterAuth({
@@ -43,6 +44,7 @@ export function createAuth(deps: AuthDeps) {
     secret: deps.secret,
     trustedOrigins: [deps.siteUrl],
     telemetry: { enabled: false },
+    plugins: [identityServerEndpoints()],
     database: drizzleAdapter(deps.db, { provider: "pg", schema: authTables, transaction: true }),
     secondaryStorage: {
       get: (key) => deps.store.get(`auth:${key}`),
@@ -51,20 +53,24 @@ export function createAuth(deps: AuthDeps) {
       set: (key, value, ttl) => deps.store.set(`auth:${key}`, value, ttl),
       delete: (key) => deps.store.delete(`auth:${key}`),
     },
-    // 不对外开放的接口：注册走手机号验证；用户名和昵称由 identity 自己管
-    disabledPaths: ["/sign-up/email", "/update-user", "/delete-user", "/change-email"],
+    // 不对外开放的接口：注册走手机号验证；用户名和昵称由 identity 自己管；
+    // 找回密码走 identity 的验证码（手机号或邮箱），不用 Better Auth 发邮件链接的那一套
+    disabledPaths: [
+      "/sign-up/email",
+      "/update-user",
+      "/delete-user",
+      "/change-email",
+      "/request-password-reset",
+      "/reset-password",
+    ],
     emailAndPassword: {
       enabled: true,
       // 注册后由 register 用例写好资料再登录，避免出现「有会话没资料」的账号
       autoSignIn: false,
       minPasswordLength: 8,
       maxPasswordLength: 72,
-      resetPasswordTokenExpiresIn: RESET_PASSWORD_TTL_MINUTES * 60,
+      // 找回密码（identity 的用例经 identityServerEndpoints 写入新密码）后撤销这个账号所有的会话
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, token }) => {
-        const url = `${deps.siteUrl}/reset-password?token=${encodeURIComponent(token)}`;
-        await deps.sendPasswordResetLink(user.email, { url, token }, RESET_PASSWORD_TTL_MINUTES);
-      },
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -86,8 +92,6 @@ export function createAuth(deps: AuthDeps) {
       max: 60,
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
-        "/request-password-reset": { window: 3600, max: 5 },
-        "/reset-password": { window: 600, max: 10 },
         "/send-verification-email": { window: 3600, max: 5 },
       },
     },
