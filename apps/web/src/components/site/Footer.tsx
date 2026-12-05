@@ -1,7 +1,18 @@
 import Link from "next/link";
 import { allKinds } from "@/server/kinds";
 import { Brand } from "./Brand";
-import { CURSEFORGE_URL, DISCORD_URL, DOCS, GITHUB_URL, ICP_NUMBER, kindNav, MIIT_URL } from "./links";
+import {
+  CURSEFORGE_URL,
+  DISCORD_URL,
+  DOCS,
+  GITHUB_URL,
+  ICP_NUMBER,
+  kindNav,
+  MIIT_URL,
+  PSB_ICON,
+  PSB_NUMBER,
+  PSB_URL,
+} from "./links";
 
 function External({ href, children }: { href: string; children: string }) {
   return (
@@ -56,14 +67,22 @@ export function Footer() {
             </ul>
           </div>
         </div>
-        <div className="legal">
-          <span>© 2026 北流市炬行软件开发工作室</span>
-          <External href={MIIT_URL}>{ICP_NUMBER}</External>
-          <Link href="/terms">用户协议</Link>
-          <Link href="/privacy">隐私政策</Link>
-          <Link href="/guidelines">社区规范</Link>
-          <Link href="/guidelines#report">投诉举报</Link>
-          <span>模组代码 LGPL-3.0</span>
+        {/* 底栏：两行都居中。上面是站务链接（只放规定要的：协议、隐私政策、投诉举报入口），最下面是备案号（ICP 备案规定标在主页底部的中央），公安备案号紧跟在后面 */}
+        <div className="footer-bottom">
+          <div className="legal">
+            <Link href="/terms">用户协议</Link>
+            <Link href="/privacy">隐私政策</Link>
+            <Link href="/guidelines#report">投诉举报</Link>
+          </div>
+          <div className="beian">
+            <External href={MIIT_URL}>{ICP_NUMBER}</External>
+            {/* 公安备案：图标在前、备案号在后（平台要求的格式） */}
+            <a className="psb" href={PSB_URL} target="_blank" rel="noreferrer">
+              {/* biome-ignore lint/performance/noImgElement: 16px 的官方小图标，原图直接用，用不着 next/image */}
+              <img src={PSB_ICON} alt="" width={15} height={16} />
+              {PSB_NUMBER}
+            </a>
+          </div>
         </div>
         <div className="footer-word" aria-hidden="true">
           NUMEN

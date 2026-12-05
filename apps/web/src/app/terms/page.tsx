@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { CONTACT_EMAIL } from "@/components/site/links";
+import { CONTACT_EMAIL, OPERATOR } from "@/components/site/links";
 
 export const metadata: Metadata = { title: "用户协议 · 言出法随" };
 
@@ -9,8 +9,8 @@ export default function TermsPage() {
   return (
     <LegalPage title="用户协议" effective="2026 年 12 月 1 日">
       <p>
-        欢迎使用言出法随（numenai.cn，以下简称「本站」）。本站是 Minecraft 模组「言出法随（Numen）」的社区分享站，
-        由北流市炬行软件开发工作室（个体工商户）运营。注册或使用本站即表示你同意本协议、
+        欢迎使用言出法随（numenai.cn，以下简称「本站」）。本站是 Minecraft 模组「言出法随（Numen）」的社区分享站， 由
+        {OPERATOR}运营。注册或使用本站即表示你同意本协议、
         <Link href="/privacy">隐私政策</Link>和<Link href="/guidelines">社区规范</Link>。
       </p>
 

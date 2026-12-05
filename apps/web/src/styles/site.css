@@ -1180,12 +1180,27 @@ tr:last-child td {
 .site-footer a:hover {
   color: var(--fg);
 }
-.legal {
+/* 底栏：和上面的栏目之间一道细线，下面两行（站务链接、备案号）都居中，字号间距一致 */
+.footer-bottom {
+  display: grid;
+  gap: 8px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.legal,
+.beian {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
   gap: 6px 20px;
-  font-size: 13px;
-  padding-bottom: 20px;
+}
+/* 公安备案号：图标和号码挨着，图标和文字垂直居中 */
+.beian .psb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .footer-word {
   font-size: clamp(90px, 24vw, 340px);

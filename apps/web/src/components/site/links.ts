@@ -6,10 +6,23 @@ export const GITHUB_URL = "https://github.com/Dwinovo/minecraft-numen";
 export const DISCORD_URL = "https://discord.gg/FpDCV327vX";
 /** 站务联系和投诉举报的邮箱，协议、隐私政策、社区规范共用；以后换成本站域名的邮箱只改这里 */
 export const CONTACT_EMAIL = "2328703107@qq.com";
+/**
+ * 本站的运营者（个人信息处理者），用户协议和隐私政策里写明（个人信息保护法第十七条要求告知处理者的名称和联系方式）。
+ * 只写备案主体的名称，不写经营者个人姓名；页脚不写，备案号可以查到主办单位。
+ */
+export const OPERATOR = "北流市炬行软件开发工作室（个体工商户）";
 
 /** ICP 备案号，页脚悬挂并链接到工信部备案系统（管局要求） */
 export const ICP_NUMBER = "桂ICP备2026028036号-1";
 export const MIIT_URL = "https://beian.miit.gov.cn/";
+/**
+ * 公安联网备案号（全国互联网安全管理服务平台），页脚悬挂在 ICP 号后面：前面放公安备案图标，
+ * 链接到平台上这个网站的查询页（公安机关要求，格式照平台给的 HTML 代码）。
+ */
+export const PSB_NUMBER = "桂公网安备45098102000605号";
+export const PSB_URL = "https://beian.mps.gov.cn/#/query/webSearch?code=45098102000605";
+/** 公安备案图标，取自平台 beian.mps.gov.cn 的官方图标 */
+export const PSB_ICON = "/images/beian/gongan.png";
 
 export interface NavItem {
   href: string;
