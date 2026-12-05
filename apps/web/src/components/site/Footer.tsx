@@ -67,9 +67,10 @@ export function Footer() {
             </ul>
           </div>
         </div>
-        {/* 底栏：两行都居中。上面是站务链接（只放规定要的：协议、隐私政策、投诉举报入口），最下面是备案号（ICP 备案规定标在主页底部的中央），公安备案号紧跟在后面 */}
+        {/* 底栏：两行都居中。上面是版权和站务链接（协议、隐私政策、投诉举报入口是规定要的），最下面是备案号（ICP 备案规定标在主页底部的中央），公安备案号紧跟在后面 */}
         <div className="footer-bottom">
           <div className="legal">
+            <span>© 2026 言出法随</span>
             <Link href="/terms">用户协议</Link>
             <Link href="/privacy">隐私政策</Link>
             <Link href="/guidelines#report">投诉举报</Link>
