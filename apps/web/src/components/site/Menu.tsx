@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { useDismiss } from "./useDismiss";
 
 /**
@@ -46,7 +46,13 @@ export function useMenu() {
   };
 }
 
-/** 弹出的面板：开着时出现，关上时带着过渡消失 */
+/** 面板离屏幕左右边至少留这么宽 */
+const EDGE = 12;
+
+/**
+ * 弹出的面板：开着时出现，关上时带着过渡消失。
+ * 打开时量一下，超出屏幕左右边就横着挪回来（--menu-shift），小三角反着挪，仍然指着按钮。
+ */
 export function MenuPanel({
   open,
   id,
@@ -63,14 +69,24 @@ export function MenuPanel({
   className?: string;
   children: ReactNode;
 }) {
+  const panel = useRef<HTMLElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return setShift(0);
+    const { left, right } = el.getBoundingClientRect();
+    const overRight = right - (document.documentElement.clientWidth - EDGE);
+    setShift(overRight > 0 ? -Math.min(overRight, left - EDGE) : Math.max(0, EDGE - left));
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (
         <motion.nav
+          ref={panel}
           id={id}
           aria-label={label}
           className={className ? `menu-panel ${className}` : "menu-panel"}
-          style={{ "--menu-anchor": `${anchorWidth}px` } as CSSProperties}
+          style={{ "--menu-anchor": `${anchorWidth}px`, "--menu-shift": `${shift}px` } as CSSProperties}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
@@ -85,7 +101,7 @@ export function MenuPanel({
 }
 
 /**
- * 菜单里的一项：给了 href 是链接，没给是按钮（如「退出」）。
+ * 菜单里的一项：给了 href 是链接，没给是按钮（如「退出」、下载页选 MC 版本）。
  * current：当前所在的页面（page）或当前选中的选项（true），用主题色标出来。
  */
 export function MenuItem({
@@ -107,7 +123,7 @@ export function MenuItem({
   const props = { className: "menu-item", onClick: onSelect };
   if (href === undefined) {
     return (
-      <button type="button" {...props}>
+      <button type="button" aria-current={current} {...props}>
         {children}
       </button>
     );

@@ -5,12 +5,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import styles from "@/components/catalog/catalog.module.css";
 import discover from "@/components/catalog/discover.module.css";
-import { KindHero } from "@/components/catalog/KindHero";
 import { Leaderboard } from "@/components/catalog/Leaderboard";
 import { Pagination } from "@/components/catalog/Pagination";
 import { ResourceList } from "@/components/catalog/ResourceList";
 import { rankingsOf } from "@/components/catalog/ranking";
-import { SortMenu } from "@/components/catalog/SortMenu";
+import { PageHero } from "@/components/site/PageHero";
+import { SelectMenu } from "@/components/site/SelectMenu";
 import { listResources } from "@/server/catalog";
 import { allKinds, kindByKey, kindBySegment } from "@/server/kinds";
 
@@ -80,7 +80,7 @@ export default async function KindListPage({ params, searchParams }: Props) {
   return (
     <main className={`gutter ${styles.discover}`}>
       <div className="wrap">
-        <KindHero kind={kind} />
+        <PageHero wordmark={kind.wordmark} label={kind.label} intro={kind.intro} />
         <div className={discover.split}>
           {/* 还没有资源时不放排行榜 */}
           {boards.some((b) => b.cards.length > 0) && <Leaderboard kind={kind} boards={boards} />}
@@ -105,7 +105,9 @@ export default async function KindListPage({ params, searchParams }: Props) {
                   {state.sort !== "recent" && <input type="hidden" name="sort" value={state.sort} />}
                 </form>
               </search>
-              <SortMenu
+              <SelectMenu
+                label="排序"
+                prefix
                 options={sortsFor(kind).map((s) => ({ key: s.key, label: s.label, href: href({ sort: s.key }) }))}
                 current={state.sort}
               />

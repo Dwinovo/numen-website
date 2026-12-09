@@ -11,8 +11,7 @@
   gap: 16px;
   min-width: 0;
 }
-/* 搜索框和排序下拉同一行 */
-/* 搜索框和排序按钮同一行，一样高、一样的圆角 */
+/* 搜索框和排序下拉同一行，一样高、一样的圆角（排序按钮是全站的 SelectMenu，跟着这里的 --control-*） */
 .searchRow {
   --control-h: 40px;
   --control-radius: 10px;
@@ -45,40 +44,6 @@
   translate: 0 -50%;
   width: 16px;
   height: 16px;
-  color: var(--muted);
-}
-
-/* 排序下拉的按钮（照 Modrinth 的「Sort by」）：和搜索框一样高、一样的边框和圆角（--control-*）；面板和菜单项是全站共用的 .menu-* */
-.sortMenu {
-  flex-shrink: 0;
-}
-.sortButton {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: var(--control-h);
-  padding: 0 12px 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--bg);
-  font-size: 14px;
-  color: var(--fg);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.sortButton:hover,
-.sortButton[data-open] {
-  background: var(--raised);
-}
-.sortPrefix {
-  color: var(--muted);
-}
-.sortButton b {
-  font-weight: 600;
-}
-.sortChevron {
-  margin-left: 4px;
   color: var(--muted);
 }
 

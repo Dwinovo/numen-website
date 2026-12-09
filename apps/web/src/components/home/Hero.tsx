@@ -32,10 +32,10 @@ export function Hero() {
                 发现资源
               </Link>
             )}
-            <a className="btn btn-lg" href={DOWNLOAD.href} target="_blank" rel="noopener">
+            <Link className="btn btn-lg" href={DOWNLOAD.href}>
               <NavIcon name={DOWNLOAD.icon} size={18} />
               {DOWNLOAD.label}
-            </a>
+            </Link>
           </div>
           <p className="hero-lede">
             {/* 中文在任何字之间都能断行，按逗号分成短语、短语里不断行，就不会把「分享」这样的词拆到两行 */}

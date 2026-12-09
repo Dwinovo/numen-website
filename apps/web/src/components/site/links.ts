@@ -2,6 +2,8 @@ import { DOC_LOCALES } from "@/lib/docs/config";
 
 /** 站外链接集中放在这里，页头、页脚和首页共用，改地址只改一处 */
 export const CURSEFORGE_URL = "https://www.curseforge.com/projects/1581109";
+/** Modrinth 上的项目页（用项目 ID，改了短名也不失效；ID 同模组仓库 publish.yml） */
+export const MODRINTH_URL = "https://modrinth.com/mod/b1E5VR0g";
 export const GITHUB_URL = "https://github.com/Dwinovo/minecraft-numen";
 export const DISCORD_URL = "https://discord.gg/FpDCV327vX";
 /** 站务联系和投诉举报的邮箱，协议、隐私政策、社区规范共用；以后换成本站域名的邮箱只改这里 */
@@ -36,10 +38,10 @@ export interface NavItem {
  * 页头导航：技能、人设、插件本质都是资源，收进一个「发现资源」下拉（按已注册的类型生成）；
  * 后面是这几个固定入口，「发布」单独放在右边
  */
-/** 文档（站内，地址取文档配置里中文文档的前缀） */
-export const DOCS: NavItem = { href: DOC_LOCALES.zh.prefix, label: "文档", icon: "docs" };
-/** 下载模组：页头和首页的按钮共用，叫法一致 */
-export const DOWNLOAD: NavItem = { href: CURSEFORGE_URL, label: "下载模组", icon: "download", external: true };
+/** 文档（站内，地址取文档配置里中文文档的前缀）。和「下载模组」一样用动宾的叫法 */
+export const DOCS: NavItem = { href: DOC_LOCALES.zh.prefix, label: "阅读文档", icon: "docs" };
+/** 下载模组：本站的下载页（Modrinth、CurseForge 在下载页里作为备选）。页头、首页和页脚共用，叫法一致 */
+export const DOWNLOAD: NavItem = { href: "/download", label: "下载模组", icon: "download" };
 export const NAV: readonly NavItem[] = [DOCS, DOWNLOAD];
 export const PUBLISH: NavItem = { href: "/publish", label: "发布", icon: "publish" };
 

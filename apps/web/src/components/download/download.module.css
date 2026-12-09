@@ -1,0 +1,433 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 按区块分段书写，报的都是不同元素上的选择器 */
+/* 下载页：首屏介绍是全站的 PageHero，下拉是 SelectMenu，这里只放下载页自己的部分 */
+
+.page {
+  padding-block: 28px 96px;
+}
+
+/* ---------- 从上到下三块：发布版本、实时构建、更新日志 ---------- */
+.center {
+  display: grid;
+  gap: 56px;
+}
+.empty {
+  padding: 32px 16px;
+}
+/* 更新日志和实时构建的标题行：名字在左，数量在右 */
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.sectionHead h2 {
+  font-size: 20px;
+}
+.sectionHead span {
+  font-size: 13px;
+  color: var(--muted);
+}
+/* 标题下面的一句说明，紧跟标题，和下面的内容隔开 */
+.sectionDesc {
+  margin: -8px 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.sectionDesc .brandLink {
+  margin-inline: 4px;
+  font-weight: 600;
+}
+
+/* ---------- 发布版本：一句话选版本（照 Node.js 下载页），下面是文件框 ---------- */
+.release {
+  display: grid;
+  gap: 16px;
+}
+/* 「获得适用于 Minecraft【】且使用【】加载器的 Numen【】」：字和下拉排在一行，放不下就折行 */
+.picker {
+  /* 下拉和句子一样的字号，按文字基线对齐，下拉里的字和外面的字在一条线上 */
+  /* 三个下拉一样宽，换了选项句子也不跳 */
+  --control-w: 160px;
+  --control-h: 38px;
+  --control-radius: 10px;
+  --control-font: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 10px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+}
+/* 句子里的「言出法随」稍微加粗 */
+.pickerBrand {
+  font-weight: 600;
+}
+/* 文件框：上面是文件和校验值，底下一条浅灰的脚（同 Node.js 代码框的「PowerShell / 复制到剪贴板」那条） */
+.file {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  overflow: hidden;
+}
+/*
+ * 文件框的上半：渠道单选（贴左边缘、上下顶格）| 文件名、大小和日期 | 空地（会动的方块在这里）| 下载按钮。
+ * 底色从左往右一层很淡的渠道色，换渠道时渐变过去（渐变本身不能过渡，所以过渡的是注册过的颜色变量 --file-wash）
+ */
+@property --file-wash {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+.fileBody {
+  --file-wash: color-mix(in oklab, var(--tone) 6%, transparent);
+  display: grid;
+  grid-template-columns: auto fit-content(60%) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+  padding-right: 24px;
+  background: linear-gradient(90deg, var(--file-wash), transparent 80%);
+  transition: --file-wash 0.4s ease;
+  /* 空地里那团光不漫到下面的脚上 */
+  overflow: clip;
+}
+/* 渠道单选和空地顶格，文件信息和按钮上下各留 20px */
+.fileBody > :not(.channels, .fileStage) {
+  margin-block: 20px;
+}
+/* 空地：上下顶格，里面一团模糊的品牌方块（漫出去的部分被文件框的上半裁掉） */
+.fileStage {
+  position: relative;
+  align-self: stretch;
+}
+/*
+ * 模糊的品牌方块（还认得出是它）：自转一圈 90 秒，同时在空地里慢慢漂移（37 秒走一程再走回来），
+ * 两个动画周期错开，看不出重复。纯装饰；减少动态效果时由全站规则停下
+ */
+.fileGlow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 180px;
+  height: 180px;
+  margin: -90px 0 0 -90px;
+  filter: blur(10px);
+  opacity: 0.5;
+  pointer-events: none;
+  animation:
+    glow-spin 90s linear infinite,
+    glow-drift 37s ease-in-out infinite alternate;
+}
+@keyframes glow-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes glow-drift {
+  0% {
+    translate: -40% -8%;
+  }
+  35% {
+    translate: 10% 14%;
+  }
+  70% {
+    translate: 45% -12%;
+  }
+  100% {
+    translate: 0% 6%;
+  }
+}
+
+/* 渠道的颜色：文件框（底色）和渠道单选（ChannelSwitch，照 21st.dev 的 Animated Radio）都按选中的渠道取色 */
+.fileBody[data-channel="release"],
+.channels[data-channel="release"] {
+  --tone: var(--success);
+  --tone-ink: var(--success-ink);
+}
+.fileBody[data-channel="beta"],
+.channels[data-channel="beta"] {
+  --tone: var(--info);
+  --tone-ink: var(--info-ink);
+}
+.fileBody[data-channel="alpha"],
+.channels[data-channel="alpha"] {
+  --tone: var(--warning);
+  --tone-ink: var(--warning-ink);
+}
+/* 贴着文件框左边缘、上下顶格，没有外框；竖线就在文件框的边上 */
+.channels {
+  --channels-w: 120px;
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  grid-auto-rows: 1fr;
+  min-inline-size: 0;
+  width: var(--channels-w);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  /* 光条的辉光不溢出到文件框外和下面的脚 */
+  overflow: clip;
+}
+.channel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  /* 文字和下面那条脚的文字左对齐 */
+  padding: 0 16px 0 20px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.3s ease-in-out;
+}
+.channel:hover {
+  color: var(--fg);
+}
+.channel:has(input:checked) {
+  color: var(--tone-ink);
+}
+.channel:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+.channel:has(input:disabled) {
+  color: var(--muted);
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* 左边的竖线：1px，上下淡出（参考 from-transparent via-gray-300 to-transparent），贴着文件框的边 */
+.channelTrack {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(transparent, var(--line), transparent);
+}
+/* 光条：线上一段渠道色，上下淡出；滑动带回弹（参考 duration-500 ease-[cubic-bezier(0.37,1.95,0.66,0.56)]） */
+.channelGlider {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: linear-gradient(transparent, var(--tone), transparent);
+  transition: translate 0.5s cubic-bezier(0.37, 1.95, 0.66, 0.56);
+}
+/*
+ * 一团模糊的辉光：竖着占光条的五分之三，以竖线为中心。
+ * 参考的演示放大了 1.5 倍（3px 宽、糊开 10px）；这里比放大后的还浓一点（8px 宽、糊开 12px），浅色底上也看得清
+ */
+.channelGlow {
+  position: absolute;
+  top: 50%;
+  left: -3.5px;
+  height: 60%;
+  width: 8px;
+  translate: 0 -50%;
+  background: var(--tone);
+  filter: blur(12px);
+}
+/* 向右晕开的淡光：铺满这一列，渠道色 12% 到透明（参考 10%，略加浓） */
+.channelLight {
+  position: absolute;
+  left: 0;
+  height: 100%;
+  width: var(--channels-w);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 12%, transparent), transparent);
+}
+
+.fileInfo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.fileName {
+  font-family: var(--f-mono);
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fileMeta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.fileFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--raised);
+  font-size: 13px;
+  color: var(--muted);
+}
+/*
+ * 句子里带图标的站外链接（平台名、代码仓库）：名字前面一个小的品牌图标（同 Node.js 下载页下拉里的图标），点了在新标签页打开。
+ * 普通的行内链接（不用 inline-flex：那样后面的「。」会被单独折到下一行），图标和名字不拆开
+ */
+.brandLink {
+  font-weight: 500;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.brandIcon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+/* ---------- 更新日志（照 cnippet 的 Changelog Accordion） ---------- */
+.log {
+  min-width: 0;
+  --rise-delay: 120ms;
+}
+/* 标题行：版本号 标签 …… 日期，间距 10px */
+.logHeadRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.logVersion {
+  font-family: var(--f-mono);
+  font-weight: 600;
+}
+.logDate {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+/* 展开的内容：一条改动一行，种类标签在前，行距 8px */
+.changes {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 16px;
+  display: grid;
+  gap: 8px;
+}
+.changes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.375;
+}
+.changes li :global(.tag) {
+  margin-top: 1px;
+}
+/* ---------- 实时构建：一行一个，提交号 | 提交说明 | 时间、大小 | SHA-256 | 下载 ---------- */
+.dev {
+  min-width: 0;
+  --rise-delay: 80ms;
+}
+/* 实时构建的卡片（照 21st.dev 的 Prompt Versions）：一个提交一行 */
+.devCard {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.devList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.devList li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 12px 12px 16px;
+  transition: background-color 0.15s ease;
+}
+.devList li + li {
+  border-top: 1px solid var(--line);
+}
+.devList li:hover {
+  background: color-mix(in oklab, var(--accent) 4%, transparent);
+}
+/* 提交图标：最新那条用主题色 */
+.devIcon {
+  color: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+.devList li[data-latest] .devIcon {
+  color: var(--accent);
+}
+.devMain {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+/* 上行：提交号 最新 时间 大小，小号灰字 */
+.devMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 11.5px;
+  color: color-mix(in oklab, var(--muted) 85%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.devSha {
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.devSha:hover {
+  text-decoration: underline;
+}
+/* 下行：原样的提交说明；太长就折行，不截断 */
+.devMessage {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+/* 下载：主题色的淡底小方块 */
+.devDownload {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
+  color: var(--accent-ink);
+  transition: background-color 0.15s ease;
+}
+.devDownload:hover {
+  background: color-mix(in oklab, var(--accent) 20%, transparent);
+}
+
+@media (max-width: 640px) {
+  /* 窄屏：渠道单选在左，文件信息和下载按钮上下叠在右边 */
+  .fileBody {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    padding-right: 16px;
+  }
+  .fileBody > :not(.channels, .fileStage) {
+    margin-block: 16px 0;
+  }
+  /* 窄屏没有空地，不放那团光 */
+  .fileStage {
+    display: none;
+  }
+  .fileBody > :last-child {
+    grid-column: 2;
+    justify-self: start;
+    margin-block: 12px 16px;
+  }
+  .channels {
+    grid-row: span 2;
+    --channels-w: 104px;
+  }
+}

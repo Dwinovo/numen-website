@@ -39,6 +39,14 @@
   --dirt: #94603a;
   --danger: #c2412d;
   --bubble: color-mix(in oklab, var(--fg) 6%, var(--bg));
+  /* 小标签（.tag）的颜色：底色用浅色那个，字用 ink（同 coss ui 的 success / info / warning / destructive） */
+  --info: oklch(0.623 0.214 259.815);
+  --info-ink: oklch(0.488 0.243 264.376);
+  --success: oklch(0.696 0.17 162.48);
+  --success-ink: oklch(0.508 0.118 165.612);
+  --warning: oklch(0.769 0.188 70.08);
+  --warning-ink: oklch(0.555 0.163 48.998);
+  --destructive: oklch(0.577 0.245 27.325);
   /* the product panel stays dark in both themes */
   --tp-app: #121212;
   --tp-panel: #0e0e0e;
@@ -175,6 +183,9 @@
     --dirt: #c08a5c;
     --danger: #e5806e;
     --bubble: color-mix(in oklab, var(--fg) 9%, var(--bg));
+    --info-ink: oklch(0.707 0.165 254.624);
+    --success-ink: oklch(0.765 0.177 163.223);
+    --warning-ink: oklch(0.828 0.189 84.429);
     color-scheme: dark;
   }
 }
@@ -194,6 +205,9 @@
   --dirt: #c08a5c;
   --danger: #e5806e;
   --bubble: color-mix(in oklab, var(--fg) 9%, var(--bg));
+  --info-ink: oklch(0.707 0.165 254.624);
+  --success-ink: oklch(0.765 0.177 163.223);
+  --warning-ink: oklch(0.828 0.189 84.429);
   color-scheme: dark;
 }
 
@@ -391,6 +405,9 @@ select:not(.input-box *):focus,
   z-index: 20;
   top: calc(100% + 12px);
   right: 0;
+  /* 超出屏幕时横着挪回来的距离（MenuPanel 量了给） */
+  margin-left: var(--menu-shift, 0px);
+  margin-right: calc(-1 * var(--menu-shift, 0px));
   min-width: 100%;
   padding: 6px;
   display: grid;
@@ -413,7 +430,7 @@ select:not(.input-box *):focus,
 .menu-nub {
   position: absolute;
   top: 0;
-  right: calc(var(--menu-anchor, 0px) / 2);
+  right: calc(var(--menu-anchor, 0px) / 2 + var(--menu-shift, 0px));
   width: 16px;
   height: 16px;
   translate: 50% -50%;
@@ -465,6 +482,199 @@ button.menu-item {
 }
 .menu-check {
   margin-left: auto;
+}
+/* 下拉选项名字前面的小图标（如加载器的 logo） */
+.select-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+/*
+ * 选一项的下拉（SelectMenu）的按钮：「前缀：当前项 ⌄」。高度和圆角跟着所在那一行的 --control-*
+ * （列表页和搜索框一样高），没设时用默认值。
+ */
+.select-menu {
+  flex-shrink: 0;
+}
+.select-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* 宽度默认跟着内容；所在行给了 --control-w 就是定宽，换选项时按钮不变宽变窄 */
+  width: var(--control-w, auto);
+  height: var(--control-h, 40px);
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius, 10px);
+  background: var(--bg);
+  font-size: var(--control-font, 14px);
+  color: var(--fg);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.select-button:hover,
+.select-button[data-open] {
+  background: var(--raised);
+}
+.select-prefix {
+  color: var(--muted);
+}
+.select-button b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+/* 箭头靠右：定宽时当前项在左、箭头在右 */
+.select-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--muted);
+}
+/* 选项列表：最多露出 7 项多一点，再多就在里面滚（小三角在面板上，不跟着滚） */
+.select-options {
+  display: grid;
+  gap: 2px;
+  max-height: 290px;
+  overflow: hidden auto;
+  /* 给竖滚动条先留出位置，不然滚动条占掉宽度，选项被挤出横向滚动 */
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/*
+ * 能展开、收起的条目（Accordion），照 21st.dev 上 cnippet 的 Changelog Accordion（coss ui 的 Accordion）：
+ * 每条下面一道细线、最后一条没有；标题行上下 12px、14px 中粗，右边 16px 的箭头展开时转半圈；
+ * 内容的高度从 0 过渡到自身高度（网格行 0fr → 1fr，不用量高度），0.2 秒 ease-in-out。
+ */
+.accordion-item {
+  border-bottom: 1px solid var(--line);
+}
+.accordion-item:last-child {
+  border-bottom: 0;
+}
+.accordion-head button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+.accordion-title {
+  min-width: 0;
+}
+.accordion-chevron {
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: rotate 0.2s ease-in-out;
+}
+.accordion-item[data-open] .accordion-chevron {
+  rotate: 180deg;
+}
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.2s ease-in-out;
+  font-size: 14px;
+  color: var(--muted);
+}
+.accordion-item[data-open] .accordion-panel {
+  grid-template-rows: 1fr;
+}
+.accordion-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 下载按钮（DownloadButton）：主题绿胶囊，收起时是圆；高度和宽度由组件给，宽度用弹簧在圆和「文字宽度」之间过渡 */
+.download-button {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--primary);
+  color: var(--on-primary);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.download-button:hover {
+  background: var(--primary-hover);
+}
+.download-button-icon {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.download-button-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/*
+ * 小标签（同 coss ui 的 Badge size="sm"）：16px 高、10px 字、4px 圆角。
+ * data-tone 选颜色：不写是浅灰底，solid 深色实心，info 蓝、success 绿、warning 琥珀是 8% 的浅底，destructive 红色实心。
+ */
+.tag {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.333;
+  white-space: nowrap;
+  color: var(--fg);
+  background: color-mix(in oklab, var(--fg) 6%, transparent);
+}
+.tag[data-tone="solid"] {
+  color: var(--bg);
+  background: var(--fg);
+}
+.tag[data-tone="info"] {
+  color: var(--info-ink);
+  background: color-mix(in oklab, var(--info) 8%, transparent);
+}
+.tag[data-tone="success"] {
+  color: var(--success-ink);
+  background: color-mix(in oklab, var(--success) 8%, transparent);
+}
+.tag[data-tone="warning"] {
+  color: var(--warning-ink);
+  background: color-mix(in oklab, var(--warning) 8%, transparent);
+}
+.tag[data-tone="destructive"] {
+  color: #fff;
+  background: var(--destructive);
+}
+/* 站点主题色（如「最新」） */
+.tag[data-tone="accent"] {
+  color: var(--accent-ink);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
 }
 
 .header-actions {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CURSEFORGE_URL, DISCORD_URL, DOCS, GITHUB_URL } from "@/components/site/links";
+import { DISCORD_URL, DOCS, DOWNLOAD, GITHUB_URL } from "@/components/site/links";
 import { FAQ } from "./data";
 import { HelloRotator } from "./HelloRotator";
 import { Section, SectionHead } from "./SectionHead";
@@ -64,9 +64,9 @@ export function Closing() {
       <h2>召唤你的第一个同伴。</h2>
       <p>免费、开源，用你自己的 API Key。</p>
       <div className="cta">
-        <a className="btn btn-primary btn-lg" href={CURSEFORGE_URL} target="_blank" rel="noopener">
+        <Link className="btn btn-primary btn-lg" href={DOWNLOAD.href}>
           免费下载
-        </a>
+        </Link>
         <Link className="btn btn-lg" href={DOCS.href}>
           阅读文档
         </Link>

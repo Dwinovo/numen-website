@@ -149,6 +149,15 @@ export function MarkSprite() {
   );
 }
 
+/** 静态的完整方块（不裁、斜着放，如下载页文件框里的背景光），尺寸由 className 定 */
+export function Mark({ className }: { className?: string | undefined }) {
+  return (
+    <svg className={className} viewBox="0 0 100 100" aria-hidden="true">
+      <use href="#mark" />
+    </svg>
+  );
+}
+
 /** 静态的品牌图标（方形、半遮面），尺寸由 className 定 */
 export function MarkSquare({ className }: { className?: string }) {
   return (

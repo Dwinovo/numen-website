@@ -1,0 +1,42 @@
+/* 页面顶部的介绍（照 skills.sh）：左边大字，右边介绍 */
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "brand intro";
+  /* 和 skills.sh 一样顶端对齐：大字和介绍都裁到字母顶（text-box），第一行和大字的顶齐平 */
+  align-items: start;
+  gap: 20px 64px;
+  padding-block: 16px 48px;
+}
+.wordmark {
+  grid-area: brand;
+  font-family: "NumenPixel", var(--f-mono);
+  font-weight: 700;
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  color: var(--fg);
+  /* 主题色的错位投影，像素字更立体 */
+  text-shadow: 0.05em 0.05em 0 color-mix(in oklab, var(--accent) 45%, transparent);
+}
+.intro {
+  grid-area: intro;
+  max-width: 34em;
+  font-size: clamp(16px, 1.6vw, 19px);
+  line-height: 1.6;
+  text-box: trim-start cap alphabetic;
+  color: var(--muted);
+  --rise-delay: 80ms;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "brand"
+      "intro";
+    /* 大字裁到了基线，投影垂在下面，留宽一点 */
+    gap: 28px;
+    padding-bottom: 32px;
+  }
+}

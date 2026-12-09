@@ -5,6 +5,7 @@ import {
   CURSEFORGE_URL,
   DISCORD_URL,
   DOCS,
+  DOWNLOAD,
   GITHUB_URL,
   ICP_NUMBER,
   kindNav,
@@ -47,6 +48,9 @@ export function Footer() {
           <div>
             <h4>下载与源码</h4>
             <ul>
+              <li>
+                <Link href={DOWNLOAD.href}>{DOWNLOAD.label}</Link>
+              </li>
               <li>
                 <External href={CURSEFORGE_URL}>CurseForge</External>
               </li>
