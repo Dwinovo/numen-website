@@ -1,23 +1,102 @@
-/* 用户协议、隐私政策、社区规范 */
-.page {
-  max-width: 46rem;
-  padding-top: 40px;
+/* 用户协议、社区规范、隐私政策：左边目录卡片，右边正文卡片 */
+.shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding-top: 32px;
   padding-bottom: 80px;
 }
 
-.page h1 {
+.side {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 84px);
+}
+
+.nav,
+.doc {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+.nav {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.group {
+  display: grid;
+  gap: 2px;
+}
+
+.groupTitle {
+  padding: 6px 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.navLink svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--muted);
+}
+
+.navLink:hover {
+  background: var(--bubble);
+}
+
+.navLink[aria-current="page"] {
+  background: color-mix(in oklab, var(--accent) 14%, var(--bg));
+  color: var(--accent-ink);
+}
+
+.navLink[aria-current="page"] svg {
+  color: currentColor;
+}
+
+.doc {
+  min-width: 0;
+  padding: 32px 40px 48px;
+}
+
+.head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head h1 {
   font-size: 30px;
   font-weight: 700;
 }
 
 .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   margin-top: 8px;
   color: var(--muted);
   font-size: 13px;
 }
 
 .body {
-  margin-top: 28px;
+  margin-top: 24px;
   display: grid;
   gap: 14px;
   font-size: 15px;
@@ -26,16 +105,53 @@
 
 .body h2 {
   margin-top: 18px;
-  font-size: 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 19px;
+  font-weight: 650;
+  scroll-margin-top: 96px;
+}
+
+.body h3 {
+  margin-top: 6px;
+  font-size: 16px;
   font-weight: 600;
+}
+
+.body strong {
+  font-weight: 650;
+}
+
+/* 文首的摘要、提示 */
+.notice {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--bubble);
+}
+
+.body a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .body ul,
 .body ol {
   margin: 0;
-  padding-left: 1.4em;
+  padding-left: 1.6em;
+  list-style: disc;
   display: grid;
   gap: 6px;
+}
+
+.body ol {
+  list-style: decimal;
+}
+
+.body li::marker {
+  color: var(--muted);
 }
 
 .body table {
@@ -46,4 +162,43 @@
 .body th,
 .body td {
   padding: 8px 12px;
+}
+
+/* 窄屏：目录横排在正文上面，放不下就换行 */
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 20px;
+  }
+
+  .side {
+    position: static;
+  }
+
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .group {
+    display: contents;
+  }
+
+  .groupTitle {
+    display: none;
+  }
+
+  .navLink {
+    flex: none;
+  }
+
+  .doc {
+    padding: 24px 20px 36px;
+  }
+
+  .head h1 {
+    font-size: 26px;
+  }
 }

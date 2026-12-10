@@ -1,4 +1,15 @@
-import { BookOpen, Compass, Download, type LucideIcon, Package, Plus, Puzzle, Smile, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  Compass,
+  Download,
+  type LucideIcon,
+  MessageCircle,
+  Package,
+  Plus,
+  Puzzle,
+  Smile,
+  Sparkles,
+} from "lucide-react";
 
 /**
  * 导航用的图标，按名字查。资源类型用它的 key（skill、persona……）查；
@@ -8,6 +19,7 @@ const ICONS: Record<string, LucideIcon> = {
   discover: Compass,
   docs: BookOpen,
   download: Download,
+  community: MessageCircle,
   publish: Plus,
   skill: Sparkles,
   persona: Smile,

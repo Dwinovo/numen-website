@@ -683,6 +683,40 @@ button.menu-item {
   align-items: center;
   flex-shrink: 0;
 }
+/* 页头右上角的图标（代码仓库）：只放标志本身，黑白，不做悬停高亮 */
+.header-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+/* 一律黑白：品牌图标自带的品牌色在这里换成正文色，深色模式下跟着变白 */
+.header-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+/* 图标链接（site/IconLinks）点了复制号码后的小气泡，挂在图标正下方；图标本身要 position: relative */
+.icon-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
 /* 登录状态取回之前先占住两个按钮的位置，避免页头跳动 */
 .account-placeholder {
   display: block;
@@ -775,7 +809,8 @@ button.menu-item {
   margin-left: auto;
   color: var(--muted);
 }
-@media (max-width: 720px) {
+/* 页头放不下就收起导航：登录后右边是 GitHub 图标、「发布」和最长 9 个字的账号名，四个导航项在 880px 左右开始挤，这里留一点余量 */
+@media (max-width: 900px) {
   .nav {
     display: none;
   }
@@ -1361,41 +1396,17 @@ tr:last-child td {
   font-size: 14px;
   overflow: hidden;
 }
-.site-footer .cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  padding-block: 48px 24px;
-}
-.site-footer h4 {
-  margin: 0 0 10px;
-  color: var(--fg);
-  font-size: 13px;
-  font-weight: 600;
-}
-.site-footer ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
 .site-footer a {
   text-decoration: none;
-}
-.site-footer .about p {
-  margin-top: 12px;
-  max-width: 26em;
 }
 .site-footer a:hover {
   color: var(--fg);
 }
-/* 底栏：和上面的栏目之间一道细线，下面两行（站务链接、备案号）都居中，字号间距一致 */
+/* 页脚两行（站务链接、备案号）都居中，字号间距一致；和正文之间的分隔线是 .site-footer 的上边框 */
 .footer-bottom {
   display: grid;
   gap: 8px;
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
+  padding: 24px 0;
   font-size: 13px;
 }
 .legal,
@@ -1411,17 +1422,6 @@ tr:last-child td {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.footer-word {
-  font-size: clamp(90px, 24vw, 340px);
-  font-weight: 900;
-  letter-spacing: -0.06em;
-  line-height: 0.78;
-  color: color-mix(in oklab, var(--fg) 6%, var(--page));
-  text-align: center;
-  margin: 48px 0 -0.12em;
-  user-select: none;
-  white-space: nowrap;
 }
 
 /* Scroll-driven reveal where supported; elements stay readable at rest */
@@ -2081,12 +2081,6 @@ html:has(.dialog[open]) {
   }
   .side {
     position: static;
-  }
-  .site-footer .cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .site-footer .about {
-    grid-column: 1 / -1;
   }
 }
 @media (max-width: 560px) {

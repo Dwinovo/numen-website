@@ -1,0 +1,58 @@
+/* 作品介绍的文字浮现与高亮词（BlurText） */
+/* 依次浮现：分组的行内元素只动透明度，折行不受影响 */
+.piece {
+  opacity: 0;
+  animation: piece-in 0.2s ease-in-out forwards;
+}
+@keyframes piece-in {
+  to {
+    opacity: 1;
+  }
+}
+/* 高亮词：和本页其他地方的高亮一样，带一个悬停提示 */
+.highlight {
+  position: relative;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  cursor: help;
+  outline: none;
+}
+.highlight:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 5;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--fg);
+}
+.highlight:is(:hover, :focus) .tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

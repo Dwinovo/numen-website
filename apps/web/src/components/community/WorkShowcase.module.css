@@ -1,0 +1,348 @@
+/*
+ * 代表作品轮播（照作者主页 dwinovo.cn 的作品区，配色、圆角换成本站的）。
+ * 图片卡叠在同一个网格单元里，介绍也叠在同一个单元里，切换时各自过渡。
+ * 窄屏：图、介绍、导航上下排；宽屏（≥900）：左图右文，图占五分之三。
+ */
+.stage {
+  display: grid;
+  grid-template-areas:
+    "card"
+    "text"
+    "nav";
+  row-gap: 28px;
+  /* 后面几张斜着、当前那张往上跳：上下露出来的部分留着，左右斜出去的角裁掉，不撑出横向滚动 */
+  overflow-x: clip;
+}
+.nav {
+  grid-area: nav;
+}
+
+/* ---------- 图片卡 ---------- */
+.card {
+  grid-area: card;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  transform-origin: bottom center;
+  /* 层级在上跳的最高点（0.2 秒）才交换：当前这张先被抽出来，再落到最上面 */
+  transition: z-index 0s linear 0.2s;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  user-select: none;
+}
+
+/*
+ * 有官网的作品，当前这张整张可点：方向感知悬停（照 Aceternity UI 的 Direction Aware Hover），
+ * 图片放大一点、被推向鼠标进来的反方向，压暗，右下角的提示从进来的那边滑入。
+ * --enter-x / --enter-y 是进入那条边的方向（-1、0、1），鼠标进来时由脚本写入
+ */
+.coverLink {
+  --enter-x: -1;
+  --enter-y: 0;
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.coverLink .cover {
+  transition: transform 0.3s ease-out;
+}
+/* 压暗层 */
+.coverLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.25) 55%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.coverLink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/*
+ * 右下角提示：平时只有一枚白底圆钮 ↗；悬停时「访问官网」在 ↗ 左边从 0 宽展开、网址在下面从 0 高展开，
+ * 圆底褪去、箭头变白。展开用网格轨道 0fr → 1fr 过渡，文字再按鼠标进来的方向滑入、淡入
+ */
+.coverHint {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  z-index: 2;
+  display: grid;
+  justify-items: end;
+  grid-template-rows: auto 0fr;
+  color: #fff;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+  transition: grid-template-rows 0.4s ease-out;
+  pointer-events: none;
+}
+.coverHintLabel {
+  display: grid;
+  /* 宽度按自己的内容算，不被下面更长的网址撑宽，否则 ↗ 会离文字很远 */
+  justify-self: end;
+  grid-template-columns: 0fr auto;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 700;
+  transition: grid-template-columns 0.4s ease-out;
+}
+.coverHintIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.95);
+  color: #0a0a0b;
+  transition:
+    width 0.4s ease-out,
+    height 0.4s ease-out,
+    background-color 0.4s ease-out,
+    color 0.4s ease-out;
+}
+.coverHintIcon svg {
+  width: 18px;
+  height: 18px;
+}
+/* 收起时宽（高）为 0，裁掉里面的字 */
+.coverHintText,
+.coverHintHost {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.coverHintText > span,
+.coverHintHost > span {
+  display: inline-block;
+  opacity: 0;
+  transform: translate(calc(var(--enter-x) * 24px), calc(var(--enter-y) * 24px));
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.5s ease-out;
+}
+/* 文字贴右：展开时从 ↗ 旁边往左露出来 */
+.coverHintText {
+  display: flex;
+  justify-content: flex-end;
+}
+.coverHintText > span {
+  flex: none;
+  padding-right: 6px;
+}
+.coverHintHost > span {
+  padding-top: 4px;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+/* 只在有鼠标的设备上做（触屏点一下就跳走了），键盘聚焦时也展开 */
+@media (hover: hover) {
+  .coverLink:hover .cover {
+    transform: scale(1.1) translate(calc(var(--enter-x) * -16px), calc(var(--enter-y) * -16px));
+  }
+}
+.coverLink:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+.coverLink:is(:hover, :focus-visible) .coverHint {
+  grid-template-rows: auto 1fr;
+}
+.coverLink:is(:hover, :focus-visible) .coverHintLabel {
+  grid-template-columns: 1fr auto;
+}
+.coverLink:is(:hover, :focus-visible) .coverHintIcon {
+  width: 20px;
+  height: 20px;
+  background: rgb(255 255 255 / 0);
+  color: #fff;
+}
+.coverLink:is(:hover, :focus-visible) .coverHintText > span,
+.coverLink:is(:hover, :focus-visible) .coverHintHost > span {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- 介绍 ---------- */
+.text {
+  grid-area: text;
+  min-width: 0;
+  opacity: var(--text-opacity);
+  visibility: var(--text-visibility);
+  transform: translateY(var(--text-y));
+  transition:
+    opacity 0.2s ease-in-out var(--text-delay),
+    transform 0.2s ease-in-out var(--text-delay),
+    visibility 0s linear var(--text-visibility-delay);
+}
+.name {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  /* 标题不折行 */
+  white-space: nowrap;
+}
+.roleLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.role {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.links a {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+.links a:hover {
+  color: var(--fg);
+}
+.links svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.quote {
+  margin: 22px 0 0;
+  color: color-mix(in oklab, var(--fg) 78%, var(--bg));
+  font-size: 15.5px;
+  line-height: 1.85;
+}
+/* 数据：一行排开，数字在上 */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 24px 0 0;
+}
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.stat dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.stat dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* 有官网的作品：标题就是官网链接，悬停时底下从左往右划出一道线 */
+.titleLink {
+  position: relative;
+  display: inline-block;
+  color: inherit;
+  text-decoration: none;
+}
+.titleLink::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 0;
+  height: 2px;
+  background: currentColor;
+  transition: width 0.3s ease;
+}
+.titleLink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+/*
+ * 文字翻滚（照 Skiper UI 的 Text Roll）：每个字是一个行内块，::after 是它自己的复制，摆在正下方一行；
+ * 悬停时整字上移一行，按 --i 逐字错开 35ms；外层裁掉一行以外的部分
+ */
+.roll {
+  display: inline-block;
+  overflow: hidden;
+  white-space: pre;
+  vertical-align: top;
+}
+.rollChar {
+  position: relative;
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.42, 0, 0.58, 1) calc(var(--i) * 35ms);
+}
+.rollChar::after {
+  content: attr(data-char);
+  position: absolute;
+  top: 100%;
+  left: 0;
+}
+@media (hover: hover) {
+  .titleLink:hover .rollChar {
+    transform: translateY(-100%);
+  }
+}
+.titleLink:is(:hover, :focus-visible)::after {
+  width: 100%;
+}
+
+/* 窄屏图在上、标题在下：后面几张斜着露出一截，留点空，别和标题挤在一起 */
+@media (max-width: 899px) {
+  .card {
+    margin-bottom: 16px;
+  }
+}
+@media (min-width: 900px) {
+  .stage {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      "card text"
+      "card nav";
+    column-gap: clamp(40px, 5vw, 64px);
+    row-gap: 24px;
+    align-items: center;
+  }
+  .text {
+    align-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .text,
+  .coverHintText > span,
+  .coverHintHost > span {
+    transition: none;
+  }
+  .coverLink:hover .cover,
+  .titleLink:hover .rollChar {
+    transform: none;
+  }
+}

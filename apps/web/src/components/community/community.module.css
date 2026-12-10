@@ -1,0 +1,329 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: 按区块分段书写，报的都是不同元素上的选择器 */
+/* 「社区交流」页：首屏是全站的 PageHero，下面一排社区入口，再往下是关于作者（含联系方式）、专业能力、代表作品 */
+
+.page {
+  padding-block: 28px 96px;
+}
+.sections {
+  display: grid;
+  gap: 56px;
+}
+/* ---------- 首屏下面的社区入口：一排大格子，格子之间一道细线（照 21st.dev 的 clip-path-links） ---------- */
+.links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 56px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg);
+  --rise-delay: 160ms;
+}
+.linkBox {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 148px;
+  padding: 20px 12px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.linkBox + .linkBox {
+  border-left: 1px solid var(--line);
+}
+.linkBox svg {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  fill: currentColor;
+}
+.linkLabel {
+  font-size: 16px;
+  font-weight: 600;
+}
+/* 上面那层：主题色底、白字，平时被裁切成一条线藏起来 */
+.linkFill {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 20px 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.sectionTitle {
+  margin-bottom: 16px;
+  font-size: 20px;
+}
+/* 标题下面的一句说明，紧跟标题 */
+.sectionDesc {
+  margin: -8px 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* ---------- 作者的联系方式：「关于作者」卡片里邀请语下面的一排小胶囊 ---------- */
+/* ---------- 关于作者：bento 四格（照 21st.dev 上 uilayout 的 about-bento，配色换成本站的） ---------- */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.bento > * {
+  border-radius: 12px;
+}
+/* 左边大格：占两列两行；上面是作者、标签和大标题，下面是两段介绍 */
+.story {
+  position: relative;
+  grid-column: span 2;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.burst {
+  position: absolute;
+  right: -64px;
+  bottom: -64px;
+  width: 400px;
+  fill: color-mix(in oklab, var(--fg) 4%, var(--bg));
+  transition: rotate 2s ease-in;
+}
+.story:hover .burst {
+  rotate: 180deg;
+}
+.storyTop,
+.paragraphs {
+  position: relative;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.avatar {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.name {
+  font-size: 17px;
+  font-weight: 700;
+}
+.role {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.storyTitle {
+  margin-top: 28px;
+  font-size: clamp(34px, 4vw, 52px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.paragraphs {
+  display: grid;
+  gap: 12px;
+  max-width: 34em;
+}
+.paragraphs p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+/* 右上：主题色大格放头一项数据 */
+.statLead {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.statLabel {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+.statLeadValue {
+  display: block;
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.statLeadCaption {
+  display: block;
+  margin-top: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+/* 右上：深色格放其余数据，一项一行 */
+.statMore {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  margin: 0;
+  padding: 28px;
+  background: var(--fg);
+  color: var(--bg);
+}
+.statMore div {
+  display: grid;
+  gap: 2px;
+}
+.statMore dd {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.statMore dt {
+  font-size: 12.5px;
+  opacity: 0.6;
+}
+/* 右下：占两列的长格，合作邀请加联系方式 */
+.invite {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  grid-column: span 2;
+  padding: 24px 28px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+/* 文字和图标让出右边，给半露出来的品牌方块 */
+.invite > :not(.inviteMark) {
+  position: relative;
+  max-width: calc(100% - 120px);
+}
+/* 品牌方块从右边探进来一半，微微模糊，纯装饰 */
+.inviteMark {
+  position: absolute;
+  top: 50%;
+  right: -84px;
+  width: 210px;
+  height: 210px;
+  margin-top: -105px;
+  filter: blur(2px);
+  pointer-events: none;
+}
+.inviteTitle {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.inviteText {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+/* 联系方式只摆图标，名字在悬停提示里；左边第一个图标和标题左缘对齐 */
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -10px;
+}
+.contact {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.contact:hover,
+.contact:focus-visible {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.contact svg {
+  width: 24px;
+  height: 24px;
+}
+/* 品牌标志自带品牌色，这里统一成正文色；lucide 的线条图标不填色，不动它 */
+.contact svg:not(:global(.lucide)) {
+  fill: currentColor;
+}
+
+@media (max-width: 640px) {
+  .links {
+    margin-bottom: 40px;
+  }
+  .linkBox {
+    min-height: 116px;
+    padding-inline: 6px;
+  }
+  .linkBox svg {
+    width: 32px;
+    height: 32px;
+  }
+  .linkLabel {
+    font-size: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .story {
+    grid-row: auto;
+    padding: 24px;
+  }
+}
+@media (max-width: 480px) {
+  /* 窄屏一列排开：两张数据卡并排会把大数字挤到贴边 */
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .story,
+  .invite {
+    grid-column: auto;
+  }
+  .invite {
+    padding: 22px 20px;
+  }
+  .invite > :not(.inviteMark) {
+    max-width: calc(100% - 56px);
+  }
+  .inviteMark {
+    right: -96px;
+    width: 160px;
+    height: 160px;
+    margin-top: -80px;
+  }
+}

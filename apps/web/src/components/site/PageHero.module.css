@@ -12,7 +12,8 @@
   grid-area: brand;
   font-family: "NumenPixel", var(--f-mono);
   font-weight: 700;
-  font-size: clamp(40px, 5vw, 60px);
+  /* 最小 38px：最长的「COMMUNITY」在 320 宽的手机上也放得下 */
+  font-size: clamp(38px, 5vw, 60px);
   line-height: 1;
   text-box: trim-both cap alphabetic;
   color: var(--fg);

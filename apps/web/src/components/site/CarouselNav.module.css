@@ -1,0 +1,87 @@
+/* 轮播导航：左右圆钮 + 可点的进度条（见 CarouselNav.tsx） */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.arrows {
+  display: flex;
+  gap: 10px;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bubble);
+  color: var(--fg);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.arrow:hover {
+  background: color-mix(in oklab, var(--fg) 14%, var(--bg));
+}
+.arrow svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.3s ease;
+}
+.prev:hover svg,
+.prev:focus-visible svg {
+  transform: rotate(12deg);
+}
+.next:hover svg,
+.next:focus-visible svg {
+  transform: rotate(-12deg);
+}
+
+.bars {
+  display: flex;
+  gap: 6px;
+}
+/* 可见的线只有 4px 高，点击区域放到 20px，好点中 */
+.bar {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.bar::before,
+.fill {
+  content: "";
+  position: absolute;
+  inset: 8px 0 auto;
+  height: 4px;
+  border-radius: 2px;
+}
+.bar::before {
+  background: var(--line);
+}
+.bar[aria-current]::before {
+  background: color-mix(in oklab, var(--fg) 30%, var(--bg));
+}
+.fill {
+  background: var(--fg);
+  transform-origin: left center;
+  animation: fill var(--interval) linear forwards;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow svg {
+    transition: none;
+  }
+  .fill {
+    animation: none;
+  }
+}

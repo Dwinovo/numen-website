@@ -1,9 +1,10 @@
 "use client";
 import { AtSign, Mail } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "@/app/(auth)/auth.module.css";
+import { DocLink } from "@/components/legal/DocLink";
+import { GUIDELINES, PRIVACY, TERMS } from "@/components/legal/docs";
 import { type ApiError, postJson } from "@/lib/api";
 import { notifyViewerChanged } from "@/lib/viewer-events";
 import { AuthField, PasswordField } from "./AuthField";
@@ -98,8 +99,8 @@ export function RegisterForm({ onDone }: { onDone?: () => void }) {
       <label className={styles.check}>
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         <span>
-          我已阅读并同意<Link href="/terms">用户协议</Link>、<Link href="/privacy">隐私政策</Link>和
-          <Link href="/guidelines">社区规范</Link>
+          我已阅读并同意
+          <DocLink doc={TERMS} />、<DocLink doc={PRIVACY} />和<DocLink doc={GUIDELINES} />
         </span>
       </label>
 
