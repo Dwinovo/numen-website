@@ -7,8 +7,9 @@ import { DocLink } from "@/components/legal/DocLink";
 import { GUIDELINES, PRIVACY, TERMS } from "@/components/legal/docs";
 import { type ApiError, postJson } from "@/lib/api";
 import { notifyViewerChanged } from "@/lib/viewer-events";
-import { AuthField, PasswordField } from "./AuthField";
+import { AuthField } from "./AuthField";
 import { CodeFields, isCodeError } from "./CodeFields";
+import { NewPasswordField, newPasswordReady } from "./NewPasswordField";
 import { useSubmit } from "./useSubmit";
 
 type Field = "username" | "email" | "password" | "phone" | "code";
@@ -52,7 +53,7 @@ export function RegisterForm({ onDone }: { onDone?: () => void }) {
   const errorFor = (field: Field) => (fieldOf(error) === field ? error?.message : undefined);
   // 手机号和验证码的错误由 CodeFields 显示在对应的框下面
   const generalError = error && !fieldOf(error) && !isCodeError("phone", error) ? error.message : undefined;
-  const ready = agreed && Object.values(form).every((v) => v.trim() !== "");
+  const ready = agreed && Object.values(form).every((v) => v.trim() !== "") && newPasswordReady(form.password);
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
@@ -76,12 +77,8 @@ export function RegisterForm({ onDone }: { onDone?: () => void }) {
         onChange={set("email")}
         error={errorFor("email")}
       />
-      <PasswordField
+      <NewPasswordField
         label="密码（至少 8 位）"
-        autoComplete="new-password"
-        minLength={8}
-        maxLength={72}
-        required
         value={form.password}
         onChange={set("password")}
         error={errorFor("password")}

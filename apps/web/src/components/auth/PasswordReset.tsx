@@ -7,7 +7,7 @@ import styles from "@/app/(auth)/auth.module.css";
 import { MarkArt, MarkEye } from "@/components/site/Brand";
 import { postJson } from "@/lib/api";
 import { CodeFields, isCodeError } from "./CodeFields";
-import { NewPasswordFields, newPasswordReady } from "./NewPasswordFields";
+import { NewPasswordField, newPasswordReady } from "./NewPasswordField";
 import { useSubmit } from "./useSubmit";
 
 /** 找回密码的方式：验证码发到账号绑定的哪种联系方式；图标、名字、说明、选了之后的标题 */
@@ -142,7 +142,6 @@ function CodeReset({ channel, onDone }: { channel: ContactChannel; onDone: () =>
   const [target, setTarget] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const { pending, error, submit } = useSubmit(
     () =>
       postJson("/api/identity/password-reset", {
@@ -153,7 +152,7 @@ function CodeReset({ channel, onDone }: { channel: ContactChannel; onDone: () =>
       }),
     onDone,
   );
-  const ready = target.trim() !== "" && code.trim() !== "" && newPasswordReady(password, confirm);
+  const ready = target.trim() !== "" && code.trim() !== "" && newPasswordReady(password);
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
@@ -166,7 +165,7 @@ function CodeReset({ channel, onDone }: { channel: ContactChannel; onDone: () =>
         onCode={setCode}
         error={error}
       />
-      <NewPasswordFields password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} />
+      <NewPasswordField label="新密码（至少 8 位）" value={password} onChange={(e) => setPassword(e.target.value)} />
       {error && !isCodeError(channel, error) && (
         <p className={styles.formError} role="alert">
           {error.message}

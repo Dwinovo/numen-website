@@ -1,7 +1,8 @@
 "use client";
-import { Eye, EyeOff, Lock, type LucideIcon } from "lucide-react";
-import { type InputHTMLAttributes, type ReactNode, useState } from "react";
+import { Lock, type LucideIcon } from "lucide-react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 import styles from "@/app/(auth)/auth.module.css";
+import { RevealButton, usePasswordReveal } from "./PasswordReveal";
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "placeholder"> {
   icon: LucideIcon;
@@ -33,24 +34,13 @@ export function AuthField({ icon: Icon, label, error, trailing, ...input }: Prop
 
 /** 密码框：右边的眼睛切换明文/密文 */
 export function PasswordField(props: Omit<Props, "icon" | "trailing" | "type">) {
-  const [shown, setShown] = useState(false);
-  const Toggle = shown ? EyeOff : Eye;
+  const reveal = usePasswordReveal();
   return (
     <AuthField
       {...props}
       icon={Lock}
-      type={shown ? "text" : "password"}
-      trailing={
-        <button
-          type="button"
-          className={styles.inlineIcon}
-          aria-label={shown ? "隐藏密码" : "显示密码"}
-          aria-pressed={shown}
-          onClick={() => setShown((s) => !s)}
-        >
-          <Toggle size={18} aria-hidden="true" />
-        </button>
-      }
+      type={reveal.type}
+      trailing={<RevealButton shown={reveal.shown} onToggle={reveal.toggle} className={styles.inlineIcon} />}
     />
   );
 }

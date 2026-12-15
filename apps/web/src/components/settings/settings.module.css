@@ -84,3 +84,34 @@
     padding: 18px;
   }
 }
+
+/* 带「显示密码」眼睛的密码框：外框画在 .input-box 上（获得焦点时整个框亮），里面的输入框去掉自己的边框 */
+.secret {
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.form .secret input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+.reveal {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.reveal:hover {
+  color: var(--fg);
+}

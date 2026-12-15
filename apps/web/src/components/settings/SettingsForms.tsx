@@ -1,6 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { NEW_PASSWORD_INPUT, newPasswordReady } from "@/components/auth/NewPasswordField";
+import { RevealButton, usePasswordReveal } from "@/components/auth/PasswordReveal";
 import { useSubmit } from "@/components/auth/useSubmit";
 import { useVerificationCode } from "@/components/auth/useVerificationCode";
 import { postJson } from "@/lib/api";
@@ -87,18 +89,19 @@ export function ProfileForm(props: { displayName: string; bio: string; limits: {
 }
 
 export function PasswordForm() {
-  const [form, setForm] = useState({ currentPassword: "", newPassword: "", confirm: "" });
+  const [form, setForm] = useState({ currentPassword: "", newPassword: "" });
   const { saved, flash } = useSaved();
-  const mismatch = form.confirm !== "" && form.confirm !== form.newPassword;
+  const reveal = usePasswordReveal();
+  const newPasswordId = useId();
   const { pending, error, submit } = useSubmit(
     () =>
       postJson("/api/identity/me/password", { currentPassword: form.currentPassword, newPassword: form.newPassword }),
     () => {
-      setForm({ currentPassword: "", newPassword: "", confirm: "" });
+      setForm({ currentPassword: "", newPassword: "" });
       flash();
     },
   );
-  const ready = form.currentPassword && form.newPassword.length >= 8 && form.confirm === form.newPassword;
+  const ready = form.currentPassword !== "" && newPasswordReady(form.newPassword);
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
@@ -111,30 +114,20 @@ export function PasswordForm() {
           onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
         />
       </label>
-      <label className="field">
-        新密码
-        <input
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          maxLength={72}
-          value={form.newPassword}
-          onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
-        />
+      <div className="field">
+        <label htmlFor={newPasswordId}>新密码</label>
+        <div className={`input-box ${styles.secret}`}>
+          <input
+            id={newPasswordId}
+            {...NEW_PASSWORD_INPUT}
+            type={reveal.type}
+            value={form.newPassword}
+            onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+          />
+          <RevealButton shown={reveal.shown} onToggle={reveal.toggle} className={styles.reveal} />
+        </div>
         <span className="hint">至少 8 位。改完后其他设备上的登录会退出</span>
-      </label>
-      <label className="field">
-        再输一次新密码
-        <input
-          type="password"
-          autoComplete="new-password"
-          maxLength={72}
-          value={form.confirm}
-          onChange={(e) => setForm({ ...form, confirm: e.target.value })}
-          aria-invalid={mismatch}
-        />
-        {mismatch && <span className="err">两次输入的新密码不一样</span>}
-      </label>
+      </div>
       <div className={styles.actions}>
         <button className="btn btn-primary btn-sm" type="submit" disabled={pending || !ready}>
           {pending ? "修改中…" : "修改密码"}

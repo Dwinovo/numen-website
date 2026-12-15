@@ -2058,9 +2058,13 @@ html:has(.dialog[open]) {
   border-radius: 999px;
   color: var(--muted);
   cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
+/* 悬浮底色取自图标颜色：放在浅色卡片上是淡灰，落在主题色上（调用方把颜色换成 --on-primary）是半透明白，哪种底都看得清 */
 .dialog-close:hover {
-  background: var(--raised);
+  background: color-mix(in srgb, currentColor 12%, transparent);
   color: var(--fg);
 }
 .dialog .sub {
