@@ -1,7 +1,9 @@
 import { NOTICE_KINDS, type NoticeKind } from "@numen/composition/content";
 import { contentKey } from "@numen/kernel";
+import { Check, type LucideIcon, MessageSquare, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Card, Empty, PageHead, Tile, type Tone } from "@/components/account/ui";
 import { formatRelative } from "@/components/catalog/format";
 import { MarkAllRead, MarkSeen } from "@/components/notifications/MarkSeen";
 import styles from "@/components/notifications/notifications.module.css";
@@ -13,9 +15,16 @@ export const metadata: Metadata = { title: "通知 · 言出法随", robots: { i
 
 const kinds: Readonly<Record<string, NoticeKind>> = NOTICE_KINDS;
 
+/** 通知前面的图标方块：按这种通知是好消息、坏消息还是别人说的话 */
+const LOOKS: Record<NoticeKind["tone"], { icon: LucideIcon; tone: Tone }> = {
+  positive: { icon: Check, tone: "accent" },
+  negative: { icon: X, tone: "danger" },
+  message: { icon: MessageSquare, tone: "info" },
+};
+
 /**
  * 站内通知：最新的在前，翻页用 ?before= 游标。打开时这一页的未读会被标成已读（本次仍按未读显示）。
- * 文字和跳转都由通知种类决定（见 composition/content.ts 的 NOTICE_KINDS），这里只负责排版。
+ * 文字、引出来的原文、好坏和跳转都由通知种类决定（见 composition/content.ts 的 NOTICE_KINDS），这里只负责排版。
  */
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   const { before } = await searchParams;
@@ -39,47 +48,47 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const now = new Date();
 
   return (
-    <main className="gutter">
-      <div className={styles.page}>
-        <header className={styles.head}>
-          <h1>通知</h1>
-          {unread > 0 && <MarkAllRead />}
-        </header>
+    <>
+      <PageHead title="通知">{unread > 0 && <MarkAllRead />}</PageHead>
 
-        {items.length === 0 ? (
-          <p className={styles.empty}>
-            {before ? "没有更早的通知了。" : "还没有通知。审核结果、评论和回复会显示在这里。"}
-          </p>
-        ) : (
+      {items.length === 0 ? (
+        <Empty>{before ? "没有更早的通知了" : "还没有通知"}</Empty>
+      ) : (
+        <Card flush>
           <ul className={styles.list}>
             {items.map((item) => {
               const href = hrefOf(item);
               const text = item.kind.text(item.params);
+              const quote = item.kind.quote?.(item.params);
               return (
-                <li key={item.id} className={`${styles.item} ${item.read ? "" : styles.unread}`}>
-                  <span className={styles.dot} aria-hidden />
-                  <div>
+                <li key={item.id} className={styles.item} data-unread={!item.read || undefined}>
+                  <span className={styles.dot} aria-hidden="true" />
+                  <Tile {...LOOKS[item.kind.tone]} />
+                  <div className={styles.body}>
                     <p className={styles.text}>
                       {!item.read && <span className="vh">未读：</span>}
                       {href ? <Link href={href}>{text}</Link> : text}
                     </p>
-                    <p className={styles.time}>
-                      <time dateTime={item.createdAt.toISOString()}>{formatRelative(item.createdAt, now)}</time>
-                    </p>
+                    {quote && <blockquote className={styles.quote}>{quote}</blockquote>}
                   </div>
+                  <time className={styles.time} dateTime={item.createdAt.toISOString()}>
+                    {formatRelative(item.createdAt, now)}
+                  </time>
                 </li>
               );
             })}
           </ul>
-        )}
+        </Card>
+      )}
 
-        {page.nextCursor && (
-          <p className={styles.more}>
-            <Link href={`/notifications?before=${encodeURIComponent(page.nextCursor)}`}>更早的通知</Link>
-          </p>
-        )}
-        <MarkSeen ids={items.filter((i) => !i.read).map((i) => i.id)} />
-      </div>
-    </main>
+      {page.nextCursor && (
+        <p className={styles.more}>
+          <Link className="btn btn-sm" href={`/notifications?before=${encodeURIComponent(page.nextCursor)}`}>
+            更早的通知
+          </Link>
+        </p>
+      )}
+      <MarkSeen ids={items.filter((i) => !i.read).map((i) => i.id)} />
+    </>
   );
 }

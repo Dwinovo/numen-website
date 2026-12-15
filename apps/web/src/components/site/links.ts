@@ -66,3 +66,6 @@ export const PUBLISH: NavItem = { href: "/publish", label: "发布", icon: "publ
 /** 资源类型的导航项。只要 key、显示名和网址段，不必把整个类型定义（含校验逻辑）带进浏览器 */
 export const kindNav = (kinds: readonly { key: string; label: string; pathSegment: string }[]): NavItem[] =>
   kinds.map((k) => ({ href: `/${k.pathSegment}`, label: k.label, icon: k.key }));
+
+/** 某人的公开主页 */
+export const profileHref = (username: string) => `/u/${encodeURIComponent(username)}`;

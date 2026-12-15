@@ -1,4 +1,5 @@
 "use client";
+import { CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { postJson } from "@/lib/api";
@@ -24,7 +25,7 @@ export function MarkAllRead() {
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm"
+      className="btn btn-sm"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -35,6 +36,7 @@ export function MarkAllRead() {
         router.refresh();
       }}
     >
+      <CheckCheck size={16} aria-hidden="true" />
       全部标为已读
     </button>
   );

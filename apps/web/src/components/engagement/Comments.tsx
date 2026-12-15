@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { openAuth } from "@/components/auth/auth-dialog";
 import { formatRelative } from "@/components/catalog/format";
+import { profileHref } from "@/components/site/links";
 import { type ApiError, postJson } from "@/lib/api";
 import { onViewerChanged } from "@/lib/viewer-events";
 import styles from "./engagement.module.css";
@@ -241,7 +242,7 @@ export function Comments({ target, reportReasons }: Props) {
 function PersonLink({ person }: { person: Person | null }) {
   if (!person) return <span className={styles.who}>已注销用户</span>;
   return (
-    <Link className={styles.who} href={`/u/${encodeURIComponent(person.username)}`}>
+    <Link className={styles.who} href={profileHref(person.username)}>
       {person.displayName}
     </Link>
   );

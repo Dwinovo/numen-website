@@ -1,77 +1,136 @@
+/* 公开主页：顶上一道横幅，头像压在横幅下沿上 */
 .page {
-  padding-top: 48px;
   padding-bottom: 96px;
+}
+
+/* 横幅：主题色到泥土色的渐变，叠一层竖条纹，下沿淡进页面底色 */
+.cover {
+  height: 160px;
+  background:
+    linear-gradient(180deg, transparent 50%, var(--page)),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 24px, transparent 24px 48px),
+    linear-gradient(120deg, var(--accent), var(--accent-ink) 60%, var(--dirt));
 }
 
 .head {
   display: flex;
-  gap: 20px;
-  align-items: center;
+  align-items: flex-end;
+  gap: 24px;
+  margin-top: -64px;
 }
 
+/* 大头像：一圈页面底色的边，像从横幅里抠出来 */
 .avatar {
-  width: 72px;
-  height: 72px;
   flex-shrink: 0;
-  border-radius: 20px;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: #fff;
-  font-size: 32px;
-  font-weight: 700;
+  border: 5px solid var(--page);
+  box-sizing: content-box;
 }
 
-.name {
+.id {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 4px;
+}
+
+.id h1 {
   font-size: 28px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.handle {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
+}
+
+.meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meta svg {
+  width: 15px;
+  height: 15px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 8px;
 }
 
 .bio {
-  margin-top: 8px;
-  max-width: 40em;
+  max-width: 44em;
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 1.7;
+  --rise-delay: 50ms;
 }
 
-.section {
-  margin-top: 48px;
-  border-top: 1px solid var(--line);
-  padding-top: 24px;
-}
-
-.section h2 {
-  font-size: 18px;
-}
-
-.empty {
-  margin-top: 12px;
-  color: var(--muted);
-}
-
-.name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
+.shelves {
+  margin-top: 32px;
 }
 
 .count {
-  margin-left: 8px;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--muted);
+  margin-left: 6px;
+  font-size: 12px;
+  opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
 
-.cards {
-  margin-top: 16px;
+.empty {
+  padding: 48px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 20px;
+  color: var(--muted);
+  text-align: center;
 }
 
-.more {
-  margin-top: 24px;
-  font-size: 14px;
+.note {
+  margin-top: 20px;
+  font-size: 13px;
   color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .cover {
+    height: 120px;
+  }
+
+  .head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 16px;
+    margin-top: -48px;
+  }
+
+  .avatar {
+    width: 88px;
+    height: 88px;
+    border-width: 4px;
+  }
+
+  .id {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .actions {
+    align-self: flex-end;
+    margin-left: auto;
+    padding-bottom: 0;
+  }
 }

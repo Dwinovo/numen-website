@@ -95,6 +95,9 @@ describe("catalog", () => {
     ]);
     const cards = await ctx.catalog.cardsByIds([mining, draft, "not-an-id"]);
     expect([...cards.keys()]).toEqual([mining]);
+    // 作者的合计只算公开的资源
+    expect(await ctx.catalog.authorStats(author)).toEqual({ resources: 2, downloads: 0, likes: 3 });
+    expect(await ctx.catalog.authorStats(newId())).toEqual({ resources: 0, downloads: 0, likes: 0 });
   });
 
   it("等审核的版本不出现，也不改动线上的标题；审核通过后才替换", async () => {

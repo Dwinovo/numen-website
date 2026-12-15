@@ -6,6 +6,7 @@ import { formatTime } from "@/components/admin/labels";
 import manage from "@/components/catalog/manage.module.css";
 import { ActionForm } from "@/components/forms/ActionForm";
 import formStyles from "@/components/forms/forms.module.css";
+import { profileHref } from "@/components/site/links";
 import { requireSection } from "@/server/admin";
 import { container } from "@/server/container";
 
@@ -66,7 +67,7 @@ export default async function AdminUserPage({ params }: Props) {
         <p>
           <Link href={`/admin/audit?actor=${user.userId}`}>看这个人的操作记录</Link>
           {" · "}
-          <Link href={`/u/${encodeURIComponent(user.username)}`}>公开主页</Link>
+          <Link href={profileHref(user.username)}>公开主页</Link>
         </p>
       </section>
 

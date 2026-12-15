@@ -2,6 +2,7 @@ import type { ResourceKind } from "@numen/catalog";
 import { Download, Heart, History } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { profileHref } from "@/components/site/links";
 import type { Card } from "@/server/catalog";
 import styles from "./catalog.module.css";
 import { formatCount, formatDate, formatRelative, iconOf, resourceHref } from "./format";
@@ -45,7 +46,7 @@ function ResourceRow({ kind, card, index, now }: { kind: ResourceKind; card: Car
         {/* 标题链接用伪元素铺满整张卡片，整张都能点；作者链接浮在它上面 */}
         <h2 className={styles.rowTitle}>{href ? <Link href={href}>{card.title}</Link> : card.title}</h2>
         {author ? (
-          <Link className={styles.rowBy} href={`/u/${encodeURIComponent(author.username)}`}>
+          <Link className={styles.rowBy} href={profileHref(author.username)}>
             @{author.username}
           </Link>
         ) : (

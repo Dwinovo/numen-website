@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { Card, FieldRow } from "@/components/account/ui";
 import { NEW_PASSWORD_INPUT, newPasswordReady } from "@/components/auth/NewPasswordField";
 import { RevealButton, usePasswordReveal } from "@/components/auth/PasswordReveal";
 import { useSubmit } from "@/components/auth/useSubmit";
@@ -21,23 +22,23 @@ function useSaved() {
   };
 }
 
-function Feedback({ error, saved, savedText }: { error: string | undefined; saved: boolean; savedText: string }) {
-  if (error) {
-    return (
-      <p className={styles.error} role="alert">
-        {error}
-      </p>
-    );
-  }
-  return saved ? (
-    <p className={styles.saved} role="status">
-      {savedText}
+function ErrorLine({ message }: { message: string | undefined }) {
+  return message ? (
+    <p className={styles.error} role="alert">
+      {message}
     </p>
   ) : null;
 }
 
-export function ProfileForm(props: { displayName: string; bio: string; limits: { displayName: number; bio: number } }) {
+/** 个人资料：显示名、简介可改，用户名只读。一张卡片，底下一条保存栏 */
+export function ProfileForm(props: {
+  username: string;
+  displayName: string;
+  bio: string;
+  limits: { displayName: number; bio: number };
+}) {
   const router = useRouter();
+  const id = useId();
   const [form, setForm] = useState({ displayName: props.displayName, bio: props.bio });
   const { saved, flash } = useSaved();
   const { pending, error, submit } = useSubmit(
@@ -51,55 +52,61 @@ export function ProfileForm(props: { displayName: string; bio: string; limits: {
   const changed = form.displayName !== props.displayName || form.bio !== props.bio;
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
-      <label className="field">
-        显示名
-        <input
-          maxLength={props.limits.displayName}
-          required
-          value={form.displayName}
-          onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-        />
-        <span className="hint">显示在你的主页和发布的资源旁边，可以用中文</span>
-      </label>
-      <label className="field">
-        简介
-        <textarea
-          rows={3}
-          maxLength={props.limits.bio}
-          value={form.bio}
-          onChange={(e) => setForm({ ...form, bio: e.target.value })}
-        />
-        <span className="hint">
-          {form.bio.length}/{props.limits.bio}
-        </span>
-      </label>
-      <div className={styles.actions}>
-        <button
-          className="btn btn-primary btn-sm"
-          type="submit"
-          disabled={pending || !changed || !form.displayName.trim()}
-        >
-          {pending ? "保存中…" : "保存"}
-        </button>
-        <Feedback error={error?.message} saved={saved} savedText="已保存" />
-      </div>
+    <form onSubmit={submit} noValidate>
+      <Card
+        foot={
+          <>
+            <ErrorLine message={error?.message} />
+            {saved && (
+              <p className={styles.saved} role="status">
+                已保存
+              </p>
+            )}
+            <button
+              className="btn btn-primary btn-sm"
+              type="submit"
+              disabled={pending || !changed || !form.displayName.trim()}
+            >
+              {pending ? "保存中…" : "保存"}
+            </button>
+          </>
+        }
+      >
+        <FieldRow label="显示名" htmlFor={`${id}-name`}>
+          <input
+            id={`${id}-name`}
+            maxLength={props.limits.displayName}
+            required
+            value={form.displayName}
+            onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+          />
+        </FieldRow>
+        <FieldRow label="用户名" hint="注册后不能修改" htmlFor={`${id}-username`}>
+          <input id={`${id}-username`} value={`@${props.username}`} disabled />
+        </FieldRow>
+        <FieldRow label="简介" hint={`${form.bio.length} / ${props.limits.bio}`} htmlFor={`${id}-bio`}>
+          <textarea
+            id={`${id}-bio`}
+            rows={3}
+            maxLength={props.limits.bio}
+            value={form.bio}
+            onChange={(e) => setForm({ ...form, bio: e.target.value })}
+          />
+        </FieldRow>
+      </Card>
     </form>
   );
 }
 
-export function PasswordForm() {
+/** 改密码（账号安全里展开的那一行）。成功后调 onDone 收起 */
+export function PasswordForm({ onDone }: { onDone: (notice: string) => void }) {
   const [form, setForm] = useState({ currentPassword: "", newPassword: "" });
-  const { saved, flash } = useSaved();
   const reveal = usePasswordReveal();
-  const newPasswordId = useId();
+  const id = useId();
   const { pending, error, submit } = useSubmit(
     () =>
       postJson("/api/identity/me/password", { currentPassword: form.currentPassword, newPassword: form.newPassword }),
-    () => {
-      setForm({ currentPassword: "", newPassword: "" });
-      flash();
-    },
+    () => onDone("密码已修改"),
   );
   const ready = form.currentPassword !== "" && newPasswordReady(form.newPassword);
 
@@ -115,10 +122,10 @@ export function PasswordForm() {
         />
       </label>
       <div className="field">
-        <label htmlFor={newPasswordId}>新密码</label>
+        <label htmlFor={`${id}-new`}>新密码</label>
         <div className={`input-box ${styles.secret}`}>
           <input
-            id={newPasswordId}
+            id={`${id}-new`}
             {...NEW_PASSWORD_INPUT}
             type={reveal.type}
             value={form.newPassword}
@@ -126,28 +133,28 @@ export function PasswordForm() {
           />
           <RevealButton shown={reveal.shown} onToggle={reveal.toggle} className={styles.reveal} />
         </div>
-        <span className="hint">至少 8 位。改完后其他设备上的登录会退出</span>
+        <span className="hint">至少 8 位，改完后其他设备上的登录会退出</span>
       </div>
       <div className={styles.actions}>
         <button className="btn btn-primary btn-sm" type="submit" disabled={pending || !ready}>
           {pending ? "修改中…" : "修改密码"}
         </button>
-        <Feedback error={error?.message} saved={saved} savedText="密码已修改" />
+        <ErrorLine message={error?.message} />
       </div>
     </form>
   );
 }
 
-export function PhoneForm({ current }: { current: string | null }) {
+/** 换绑手机号（账号安全里展开的那一行）：新号码收验证码，再输一次密码确认是本人 */
+export function PhoneForm({ onDone }: { onDone: (notice: string) => void }) {
   const router = useRouter();
+  const id = useId();
   const [form, setForm] = useState({ phone: "", code: "", password: "" });
   const phoneCode = useVerificationCode("phone", "change_phone", form.phone);
-  const { saved, flash } = useSaved();
   const { pending, error, submit } = useSubmit(
     () => postJson("/api/identity/me/phone", form),
     () => {
-      setForm({ phone: "", code: "", password: "" });
-      flash();
+      onDone("手机号已更换");
       router.refresh();
     },
   );
@@ -155,12 +162,11 @@ export function PhoneForm({ current }: { current: string | null }) {
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      <p className={styles.current}>当前绑定：{current ?? "未绑定"}</p>
       <div className="field human-check-anchor">
-        <label htmlFor="new-phone">新手机号</label>
+        <label htmlFor={`${id}-phone`}>新手机号</label>
         <div className={styles.row}>
           <input
-            id="new-phone"
+            id={`${id}-phone`}
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
@@ -198,13 +204,12 @@ export function PhoneForm({ current }: { current: string | null }) {
           value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
-        <span className="hint">换绑手机号要确认是你本人</span>
       </label>
       <div className={styles.actions}>
         <button className="btn btn-primary btn-sm" type="submit" disabled={pending || !ready}>
           {pending ? "换绑中…" : "换绑"}
         </button>
-        <Feedback error={error?.message} saved={saved} savedText="手机号已更换" />
+        <ErrorLine message={error?.message} />
       </div>
     </form>
   );

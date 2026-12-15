@@ -100,15 +100,23 @@ export function MenuPanel({
   );
 }
 
+/** 菜单里分组之间的一道细线 */
+export function MenuSeparator() {
+  return <hr className="menu-sep" />;
+}
+
 /**
  * 菜单里的一项：给了 href 是链接，没给是按钮（如「退出」、下载页选 MC 版本）。
  * current：当前所在的页面（page）或当前选中的选项（true），用主题色标出来。
+ * tone="danger"：会造成后果的操作（如「退出登录」），字和图标用红色。
  */
 export function MenuItem({
   href,
   external,
   current,
   keepScroll,
+  tone,
+  className,
   onSelect,
   children,
 }: {
@@ -117,10 +125,17 @@ export function MenuItem({
   current?: "page" | "true" | undefined;
   /** 跳过去后不回到页顶（只换查询参数的选项，如排序） */
   keepScroll?: boolean;
+  tone?: "danger";
+  /** 版式不同的项（如账号菜单顶上的头像和名字）另加的类 */
+  className?: string;
   onSelect?: () => void;
   children: ReactNode;
 }) {
-  const props = { className: "menu-item", onClick: onSelect };
+  const props = {
+    className: className ? `menu-item ${className}` : "menu-item",
+    "data-tone": tone,
+    onClick: onSelect,
+  };
   if (href === undefined) {
     return (
       <button type="button" aria-current={current} {...props}>

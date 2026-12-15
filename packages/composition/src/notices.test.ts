@@ -1,6 +1,6 @@
 import { type Actor, type ContentInfo, createContentDirectory, createEvent, newId } from "@numen/kernel";
 import { describe, expect, it } from "vitest";
-import { CONTENT_TYPES, NOTICE_KINDS } from "./content";
+import { CONTENT_TYPES, NOTICE_KINDS, type NoticeKind } from "./content";
 import { type NoticeContext, noticesFor } from "./notices";
 
 const author = newId();
@@ -31,8 +31,12 @@ function context() {
   return { ctx, add };
 }
 
-const render = (n: { kind: string; params: Record<string, string> }) =>
-  NOTICE_KINDS[n.kind as keyof typeof NOTICE_KINDS].text(n.params);
+// 一句话和引出来的原文连起来比
+const render = (n: { kind: string; params: Record<string, string> }) => {
+  const kind: NoticeKind = NOTICE_KINDS[n.kind as keyof typeof NOTICE_KINDS];
+  const quote = kind.quote?.(n.params);
+  return quote ? `${kind.text(n.params)}：${quote}` : kind.text(n.params);
+};
 
 describe("notice rules", () => {
   it("tells the author about review results, with the reason when rejected", async () => {

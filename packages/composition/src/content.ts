@@ -67,22 +67,46 @@ export const REPORT_REASONS: readonly ReportReason[] = [
 ];
 
 /**
- * 站内通知的种类：怎么显示（文字）、点了去哪（关于的那条内容，或固定页面，或不跳转）。
+ * 站内通知的种类：怎么显示（一句话、引用的原文、好坏），点了去哪（关于的那条内容，或固定页面，或不跳转）。
  * 谁、因为什么收到哪种通知见 notices.ts 的规则。通知里只存种类和参数，改这里的文案旧通知也跟着变。
  */
 export interface NoticeKind {
   text: (p: Readonly<Record<string, string>>) => string;
+  /** 跟在后面单独引出来的原文：被拒、下架的理由，评论、回复的内容 */
+  quote?: (p: Readonly<Record<string, string>>) => string;
+  /** positive：通过、恢复；negative：被拒、下架；message：别人说的话 */
+  tone: "positive" | "negative" | "message";
   /** subject：去通知关于的那条内容；以 / 开头：固定页面；null：不跳转 */
   link: "subject" | `/${string}` | null;
 }
 
 export const NOTICE_KINDS = {
-  version_approved: { text: (p) => `「${p.title}」的新版本通过审核，已经公开`, link: "subject" },
-  version_rejected: { text: (p) => `「${p.title}」的新版本没有通过审核：${p.reason}`, link: "/me/resources" },
-  content_taken_down: { text: (p) => `你的${p.what}「${p.summary}」已被下架：${p.reason}`, link: null },
-  content_restored: { text: (p) => `你的${p.what}「${p.summary}」已恢复显示`, link: "subject" },
-  resource_commented: { text: (p) => `${p.who} 评论了「${p.title}」：${p.excerpt}`, link: "subject" },
-  comment_replied: { text: (p) => `${p.who} 回复了你：${p.excerpt}`, link: "subject" },
+  version_approved: { text: (p) => `「${p.title}」的新版本通过审核，已经公开`, tone: "positive", link: "subject" },
+  version_rejected: {
+    text: (p) => `「${p.title}」的新版本没有通过审核`,
+    quote: (p) => p.reason ?? "",
+    tone: "negative",
+    link: "/me/resources",
+  },
+  content_taken_down: {
+    text: (p) => `你的${p.what}「${p.summary}」已被下架`,
+    quote: (p) => p.reason ?? "",
+    tone: "negative",
+    link: null,
+  },
+  content_restored: { text: (p) => `你的${p.what}「${p.summary}」已恢复显示`, tone: "positive", link: "subject" },
+  resource_commented: {
+    text: (p) => `${p.who} 评论了「${p.title}」`,
+    quote: (p) => p.excerpt ?? "",
+    tone: "message",
+    link: "subject",
+  },
+  comment_replied: {
+    text: (p) => `${p.who} 回复了你`,
+    quote: (p) => p.excerpt ?? "",
+    tone: "message",
+    link: "subject",
+  },
 } as const satisfies Record<string, NoticeKind>;
 
 export type NoticeKindKey = keyof typeof NOTICE_KINDS;

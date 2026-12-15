@@ -5,6 +5,7 @@ import { useState } from "react";
 import styles from "@/app/(auth)/auth.module.css";
 import { DocLink } from "@/components/legal/DocLink";
 import { GUIDELINES, PRIVACY, TERMS } from "@/components/legal/docs";
+import { profileHref } from "@/components/site/links";
 import { type ApiError, postJson } from "@/lib/api";
 import { notifyViewerChanged } from "@/lib/viewer-events";
 import { AuthField } from "./AuthField";
@@ -45,7 +46,7 @@ export function RegisterForm({ onDone }: { onDone?: () => void }) {
     (data) => {
       notifyViewerChanged();
       onDone?.();
-      router.replace(`/u/${data.username}`);
+      router.replace(profileHref(data.username));
       router.refresh();
     },
   );

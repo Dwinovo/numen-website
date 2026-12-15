@@ -14,6 +14,7 @@ import { Comments } from "@/components/engagement/Comments";
 import { Reactions } from "@/components/engagement/Reactions";
 import { ReportButton } from "@/components/engagement/ReportButton";
 import { Markdown } from "@/components/markdown/Markdown";
+import { profileHref } from "@/components/site/links";
 import { type Detail, findResource } from "@/server/catalog";
 import { kindBySegment } from "@/server/kinds";
 
@@ -61,7 +62,7 @@ export default async function ResourceDetailPage({ params }: Props) {
   const { kind, detail } = found;
   const latest = detail.versions[0];
   const icon = iconOf(detail.title, detail.name);
-  const authorHref = `/u/${encodeURIComponent(detail.author.username)}`;
+  const authorHref = profileHref(detail.author.username);
   // 这个资源作为站上一条内容的引用：评论、举报都用它
   const asContent = { type: CONTENT_TYPES.resource, id: detail.id };
 

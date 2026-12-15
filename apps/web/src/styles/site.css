@@ -483,6 +483,18 @@ button.menu-item {
 .menu-check {
   margin-left: auto;
 }
+/* 分组之间的细线 */
+.menu-sep {
+  height: 1px;
+  margin: 4px 8px;
+  border: 0;
+  background: var(--line);
+}
+/* 会造成后果的操作（如「退出登录」） */
+.menu-item[data-tone="danger"],
+.menu-item[data-tone="danger"] svg {
+  color: var(--danger);
+}
 /* 下拉选项名字前面的小图标（如加载器的 logo） */
 .select-icon {
   flex-shrink: 0;
@@ -723,43 +735,86 @@ button.menu-item {
   width: 84px;
   height: 36px;
 }
-/* 登录后的账号下拉菜单：面板比账号名宽，贴右边 */
-.account-pop {
-  min-width: max(100%, 148px);
+/* 头像按钮：外面一圈主题色的环，悬停、展开时环变粗 */
+.avatar-trigger {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--accent) 55%, transparent);
+  transition: box-shadow var(--spring-hover-duration) var(--spring-hover);
 }
-.account-name {
-  display: inline-block;
-  max-width: 9em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
+.avatar-trigger:hover,
+.avatar-trigger[data-open] {
+  box-shadow: 0 0 0 2.5px var(--accent);
 }
-/* 未读通知：账号名旁边的红点数字，菜单里「通知」后面的数字 */
+/* 通知铃铛：右上角压一个红色的未读数，描一圈页面底色和铃铛分开 */
+.header-bell .unread-badge {
+  position: absolute;
+  top: 1px;
+  right: -1px;
+  border: 2px solid var(--page);
+  box-sizing: content-box;
+}
+.header-bell svg {
+  fill: none;
+}
 .unread-badge {
-  margin-left: 6px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
   background: var(--danger);
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 16px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.unread-count {
-  margin-left: 6px;
-  color: var(--danger);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+/* 账号菜单：固定宽度；顶上是头像和名字（去公开主页），各组之间一道细线 */
+.account-pop {
+  width: 260px;
 }
-@media (max-width: 640px) {
-  .account-name {
-    max-width: 6em;
-  }
+.menu-item.account-head {
+  height: auto;
+  gap: 12px;
+  padding: 10px;
+}
+.account-id {
+  display: grid;
+  min-width: 0;
+  line-height: 1.4;
+}
+.account-id strong {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account-id small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+/* 菜单里的数字（如未读通知）：靠右的红色小胶囊 */
+.unread-count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .menu-btn {
   display: none;
@@ -881,18 +936,24 @@ button.menu-item {
   --btn-pad: 24px;
   font-size: 15px;
 }
+/*
+ * 用户头像（site/Avatar）：按用户名生成的方块图。--hue 是用户名算出来的色相，底色是它和页面底色混出来的浅色，
+ * 深色模式下自动变深；方块是同一色相的中等亮度，两种模式下都看得清。圆角跟着尺寸走，round 是圆形。
+ */
 .avatar {
-  width: 36px;
-  height: 36px;
+  display: block;
+  flex-shrink: 0;
+  border-radius: 22%;
+}
+.avatar[data-round] {
   border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 600;
-  font-size: 14px;
-  border: 0;
-  cursor: pointer;
+}
+.avatar-bg {
+  fill: color-mix(in oklab, hsl(var(--hue) 60% 50%) 16%, var(--bg));
+}
+/* 方块往正文色那边混一点：浅色模式下更深，深色模式下更亮，两边都和底色拉得开 */
+.avatar-cell {
+  fill: color-mix(in oklab, hsl(var(--hue) 55% 50%) 70%, var(--fg));
 }
 
 /* Hero stage: giant wordmark + outlined echoes */

@@ -139,6 +139,8 @@ export interface OwnResource {
   title: string;
   status: ResourceStatus;
   createdAt: Date;
+  downloadCount: number;
+  likeCount: number;
   versions: {
     id: string;
     version: string;
@@ -147,6 +149,13 @@ export interface OwnResource {
     createdAt: Date;
     publishedAt: Date | null;
   }[];
+}
+
+/** 一个作者公开资源的合计（主页上的数据） */
+export interface AuthorStats {
+  resources: number;
+  downloads: number;
+  likes: number;
 }
 
 /** 管理后台的资源列表：所有状态 */
@@ -694,6 +703,8 @@ export function createCatalog(deps: CatalogDeps) {
           title: resource.title,
           status: resource.status,
           createdAt: resource.createdAt,
+          downloadCount: resource.downloadCount,
+          likeCount: resource.likeCount,
         })
         .from(resource)
         .where(eq(resource.authorId, authorId))
@@ -721,6 +732,19 @@ export function createCatalog(deps: CatalogDeps) {
         ...r,
         versions: versions.filter((v) => v.resourceId === r.id).map(({ resourceId: _owner, ...v }) => v),
       }));
+    },
+
+    /** 作者对外可见的资源有几个、一共被下载和点赞多少次 */
+    async authorStats(authorId: string): Promise<AuthorStats> {
+      const [row] = await db
+        .select({
+          resources: count(),
+          downloads: sql<number>`coalesce(sum(${resource.downloadCount}), 0)`.mapWith(Number),
+          likes: sql<number>`coalesce(sum(${resource.likeCount}), 0)`.mapWith(Number),
+        })
+        .from(resource)
+        .where(listed(eq(resource.authorId, authorId)));
+      return row ?? { resources: 0, downloads: 0, likes: 0 };
     },
 
     /** 管理后台：所有状态的资源，可按状态筛选、按短名和标题搜索。 */

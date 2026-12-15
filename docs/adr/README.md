@@ -14,7 +14,7 @@
 |---|---|---|---|
 | 账号与防刷 | [identity/](identity/README.md) | 注册登录、手机号、发短信前怎么挡机器 | `identity`、`infra`（人机验证、短信）、`apps/web` |
 | 资源 | [catalog/](catalog/README.md) | 技能、人设、插件怎么组织、怎么找 | `catalog`、`publishing`、`apps/web`（列表页、发布表单） |
-| 站点内容 | [site/](site/README.md) | 文档等站方自己的内容放在哪、怎么渲染 | `apps/web`（`content/docs`、`lib/docs`、`components/markdown`） |
+| 站点内容 | [site/](site/README.md) | 文档等站方自己的内容放在哪、怎么渲染；站点页面的框架 | `apps/web`（`content/docs`、`lib/docs`、`components/markdown`、`components/account`） |
 | 运维与发布 | [ops/](ops/README.md) | 服务器怎么盯、出了问题谁知道，镜像怎么构建、怎么发布 | `.cnb.yml`、`Dockerfile`、`deploy/production`、腾讯云控制台 |
 
 12-01 之前的决定写在设计稿各节里（标着日期），没有补成 ADR；以后改到哪条，再按这里的写法补一条新的。

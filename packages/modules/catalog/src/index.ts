@@ -6,6 +6,7 @@ import { type CatalogDeps, createCatalog } from "./catalog";
 
 export type {
   AdminListQuery,
+  AuthorStats,
   Catalog,
   DownloadTarget,
   License,
