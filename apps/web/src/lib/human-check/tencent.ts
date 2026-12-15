@@ -40,6 +40,10 @@ function loadTencentCaptcha(): Promise<TencentCaptchaCtor> {
   return tencentScript;
 }
 
+/**
+ * 腾讯云验证码自己弹窗，挂在 body 上，不用 mount：从模态弹窗里发起时会被挡住。
+ * 现在线上用的是阿里云（ADR identity 0002），换回腾讯云前要先改成嵌进 mount。
+ */
 export async function solveTencentCaptcha(params: Readonly<Record<string, string>>): Promise<HumanProof | null> {
   const TencentCaptcha = await loadTencentCaptcha();
   return new Promise((resolve, reject) => {

@@ -9,7 +9,7 @@ interface AliyunCaptchaOptions {
   button: string;
   success: (captchaVerifyParam: string) => void;
   fail?: (result: unknown) => void;
-  getInstance: (instance: { show(): void; hide(): void }) => void;
+  getInstance?: (instance: { show(): void; hide(): void }) => void;
   onClose?: (reason: "userDismiss" | "verifyComplete") => void;
   onError?: (error: { code?: string; msg?: string }) => void;
   slideStyle?: { width: number; height: number };
@@ -45,36 +45,26 @@ function loadAliyunCaptcha(prefix: string, region: string) {
   return aliyunScript;
 }
 
-export async function solveAliyunCaptcha(params: Readonly<Record<string, string>>): Promise<HumanProof | null> {
+/** 嵌入式：滑块直接画在 mount 里（弹出式会把自己的弹窗挂到 body 上，被模态弹窗挡住） */
+export async function solveAliyunCaptcha(
+  params: Readonly<Record<string, string>>,
+  mount: HTMLElement,
+): Promise<HumanProof | null> {
   const init = await loadAliyunCaptcha(params.prefix ?? "", params.region ?? "cn");
-  // 弹窗模式要一个挂载点和一个触发按钮；我们是请求被要求验证后才弹，所以按钮藏起来，直接调 show()
+  // 组件按选择器找挂载点和触发按钮；嵌入式滑完就回调，按钮用不上，藏起来
   const id = `aliyun-captcha-${Date.now().toString(36)}`;
-  const host = document.createElement("div");
-  host.innerHTML = `<div id="${id}-element"></div><button id="${id}-button" type="button" hidden></button>`;
-  document.body.appendChild(host);
+  mount.innerHTML = `<div id="${id}-element"></div><button id="${id}-button" type="button" hidden></button>`;
   return new Promise<HumanProof | null>((resolve, reject) => {
-    let settled = false;
-    const finish = (settle: () => void) => {
-      if (settled) return;
-      settled = true;
-      settle();
-      // 等弹窗自己的关闭动画结束再拿掉
-      setTimeout(() => host.remove(), 1000);
-    };
     init({
       SceneId: params.sceneId ?? "",
-      mode: "popup",
+      mode: "embed",
       element: `#${id}-element`,
       button: `#${id}-button`,
-      success: (captchaVerifyParam) => finish(() => resolve({ captchaVerifyParam })),
-      // 没通过时组件里可以接着重试，这里不结束
+      success: (captchaVerifyParam) => resolve({ captchaVerifyParam }),
+      // 没通过时组件会自己换一道题，这里不结束
       fail: () => {},
-      getInstance: (instance) => instance.show(),
-      onClose: (reason) => {
-        if (reason === "userDismiss") finish(() => resolve(null));
-      },
-      onError: (error) => finish(() => reject(new Error(`aliyun captcha ${error.code ?? ""} ${error.msg ?? ""}`))),
-      slideStyle: { width: 320, height: 40 },
+      onError: (error) => reject(new Error(`aliyun captcha ${error.code ?? ""} ${error.msg ?? ""}`)),
+      slideStyle: { width: mount.clientWidth || 320, height: 40 },
       language: "cn",
     });
   });

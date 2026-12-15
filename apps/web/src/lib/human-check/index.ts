@@ -6,10 +6,14 @@
 import type { HumanChallenge, HumanProof } from "@numen/kernel";
 import { type ApiResult, postJson } from "../api";
 import { solveAliyunCaptcha } from "./aliyun";
+import { inHumanCheckDialog } from "./layer";
 import { solveTencentCaptcha } from "./tencent";
 
-/** 用户关掉了验证窗口返回 null；组件加载或运行出错就抛错 */
-export type Solver = (params: Readonly<Record<string, string>>) => Promise<HumanProof | null>;
+/**
+ * 把验证组件渲染进 mount（人机验证弹窗里的一块地方），做完返回凭证；组件加载或运行出错就抛错。
+ * 用户关掉弹窗由弹窗负责（返回 null），组件不用管。
+ */
+export type Solver = (params: Readonly<Record<string, string>>, mount: HTMLElement) => Promise<HumanProof | null>;
 
 const SOLVERS: Record<string, Solver> = {
   tencent: solveTencentCaptcha,
@@ -19,7 +23,7 @@ const SOLVERS: Record<string, Solver> = {
 export async function solveHumanChallenge(challenge: HumanChallenge): Promise<HumanProof | null> {
   const solve = SOLVERS[challenge.provider];
   if (!solve) throw new Error(`不认识的人机验证：${challenge.provider}`);
-  return solve(challenge.params);
+  return inHumanCheckDialog((mount) => solve(challenge.params, mount));
 }
 
 const HUMAN_CHECK_CODES = new Set(["identity.human_check_required", "identity.human_check_failed"]);

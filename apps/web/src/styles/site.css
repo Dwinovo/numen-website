@@ -2102,3 +2102,8 @@ html:has(.dialog[open]) {
     transition: none !important;
   }
 }
+
+/* 人机验证弹窗里放验证组件的地方：组件脚本加载完之前先占住高度，弹窗不会跳 */
+.human-check-mount {
+  min-height: 40px;
+}
