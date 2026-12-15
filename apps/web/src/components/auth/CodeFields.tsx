@@ -56,26 +56,28 @@ export function CodeFields({ channel, purpose, target, onTarget, code, onCode, e
 
   return (
     <>
-      <AuthField
-        icon={field.icon}
-        label={field.label}
-        {...field.input}
-        required
-        value={target}
-        onChange={(e) => onTarget(e.target.value)}
-        error={sendError?.message ?? (submitField === "target" ? error?.message : undefined)}
-        trailing={
-          <button
-            className={styles.inlineButton}
-            type="button"
-            onClick={() => void sender.send()}
-            disabled={!sender.canSend}
-          >
-            {sender.label}
-          </button>
-        }
-      />
-      {sender.humanCheck}
+      <div className="human-check-anchor">
+        <AuthField
+          icon={field.icon}
+          label={field.label}
+          {...field.input}
+          required
+          value={target}
+          onChange={(e) => onTarget(e.target.value)}
+          error={sendError?.message ?? (submitField === "target" ? error?.message : undefined)}
+          trailing={
+            <button
+              className={styles.inlineButton}
+              type="button"
+              onClick={() => void sender.send()}
+              disabled={!sender.canSend}
+            >
+              {sender.label}
+            </button>
+          }
+        />
+        {sender.humanCheck}
+      </div>
       <AuthField
         icon={ShieldCheck}
         label="验证码"

@@ -2103,7 +2103,80 @@ html:has(.dialog[open]) {
   }
 }
 
-/* 表单里放人机验证组件的地方（见 useHumanCheckSlot）：组件脚本加载完之前先占住高度，表单不会跳两次 */
+/*
+ * 人机验证的小气泡（见 useHumanCheckSlot）：浮在「获取验证码」按钮的上方，右边对齐按钮，小尖角指向它。
+ * 放它的地方加 .human-check-anchor 作为定位参照。
+ */
+.human-check-anchor {
+  position: relative;
+}
+.human-check-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  width: max-content;
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.3);
+  transform-origin: calc(100% - 44px) 100%;
+  animation: human-check-pop-in 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.human-check-pop::after {
+  content: "";
+  position: absolute;
+  right: 38px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  rotate: 45deg;
+}
+@keyframes human-check-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+.human-check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+.human-check-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.human-check-close:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--fg);
+}
+/* 窄屏上框不够宽（滑块固定 320），气泡改成和框居中对齐，两边伸进表单的留白里；尖角仍指向按钮 */
+@media (max-width: 760px) {
+  .human-check-pop {
+    right: 50%;
+    translate: 50% 0;
+    transform-origin: calc(100% - 80px) 100%;
+  }
+  .human-check-pop::after {
+    right: 74px;
+  }
+}
+/* 组件脚本加载完之前先占住高度，气泡不会跳 */
 .human-check-mount {
   min-height: 40px;
 }

@@ -156,7 +156,7 @@ export function PhoneForm({ current }: { current: string | null }) {
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
       <p className={styles.current}>当前绑定：{current ?? "未绑定"}</p>
-      <div className="field">
+      <div className="field human-check-anchor">
         <label htmlFor="new-phone">新手机号</label>
         <div className={styles.row}>
           <input

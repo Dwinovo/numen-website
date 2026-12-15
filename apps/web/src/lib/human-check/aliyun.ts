@@ -64,7 +64,8 @@ export async function solveAliyunCaptcha(
       // 没通过时组件会自己换一道题，这里不结束
       fail: () => {},
       onError: (error) => reject(new Error(`aliyun captcha ${error.code ?? ""} ${error.msg ?? ""}`)),
-      slideStyle: { width: mount.clientWidth || 320, height: 40 },
+      // 滑块固定 320 宽（设窄了组件仍按 320 画，会撑破外面的气泡）；气泡按内容定宽
+      slideStyle: { width: 320, height: 40 },
       language: "cn",
     });
   });
