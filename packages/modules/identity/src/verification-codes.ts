@@ -44,10 +44,12 @@ export interface VerificationCodesDeps {
 
 const CODE_TTL_SECONDS = 5 * 60;
 const MAX_ATTEMPTS = 5;
+/** 和下面同一地址 60 秒 1 次的限频一致 */
+const RESEND_AFTER_SECONDS = 60;
 
 /** 同一个收件地址同时满足才允许发送。数值偏保守，防轰炸和刷费用。 */
 const TARGET_RULES: readonly (RateLimitRule & { name: string })[] = [
-  { name: "60s", limit: 1, windowSeconds: 60 },
+  { name: "60s", limit: 1, windowSeconds: RESEND_AFTER_SECONDS },
   { name: "1h", limit: 5, windowSeconds: 3600 },
   { name: "1d", limit: 10, windowSeconds: 86400 },
 ];
@@ -117,11 +119,13 @@ export function createVerificationCodes(deps: VerificationCodesDeps) {
         await deps.senders[channel]({ target, code, ttlMinutes: CODE_TTL_SECONDS / 60, purpose });
       } catch (cause) {
         await deps.store.delete(codeKey(s));
+        // 这次已经占了这个地址 60 秒内的发送次数，告诉前端等多久，免得马上重试又碰上「发送太频繁」
         throw new AppError("unavailable", "identity.code_send_failed", "验证码发送失败，请稍后再试", {
           cause: String(cause),
+          retryAfterSeconds: RESEND_AFTER_SECONDS,
         });
       }
-      return { expiresInSeconds: CODE_TTL_SECONDS, resendAfterSeconds: 60 };
+      return { expiresInSeconds: CODE_TTL_SECONDS, resendAfterSeconds: RESEND_AFTER_SECONDS };
     },
 
     /** 校验成功后验证码立即作废，返回规范化的地址。 */

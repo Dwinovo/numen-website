@@ -21,7 +21,9 @@ export function errorResponse(error: unknown): NextResponse {
     const headers: Record<string, string> = {};
     const retry = error.details?.retryAfterSeconds;
     if (typeof retry === "number") headers["Retry-After"] = String(retry);
-    const { cause: _hidden, ...details } = error.details ?? {};
+    const { cause, ...details } = error.details ?? {};
+    // cause 是给我们自己看的（比如短信服务商返回的错误码），不发给浏览器，记进服务端日志
+    if (cause !== undefined) console.error(`[${error.code}]`, cause);
     return NextResponse.json(
       { error: { code: error.code, message: error.message, details } },
       { status: STATUS[error.kind], headers },

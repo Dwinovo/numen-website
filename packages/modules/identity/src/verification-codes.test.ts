@@ -118,7 +118,7 @@ describe("verification codes", () => {
       senders: { phone: down, email: down },
     });
     await expect(pv.sendCode("phone", "13800138000", "register", client)).rejects.toSatisfy(
-      (e) => code(e) === "identity.code_send_failed",
+      (e) => code(e) === "identity.code_send_failed" && (e as AppError).details?.retryAfterSeconds === 60,
     );
     await expect(pv.verifyCode("phone", "13800138000", "register", "111111")).rejects.toSatisfy(
       (e) => code(e) === "identity.code_expired",
