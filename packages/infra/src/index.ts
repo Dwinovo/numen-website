@@ -30,7 +30,11 @@ export function createSmsSender(env: Env): SmsSender {
     region: env.TENCENT_SMS_REGION,
     sdkAppId: env.TENCENT_SMS_APP_ID!,
     signName: env.TENCENT_SMS_SIGN_NAME!,
-    templates: { verification_code: env.TENCENT_SMS_TEMPLATE_VERIFICATION_CODE! },
+    templates: {
+      sign_in_code: env.TENCENT_SMS_TEMPLATE_SIGN_IN_CODE!,
+      reset_password_code: env.TENCENT_SMS_TEMPLATE_RESET_PASSWORD_CODE!,
+      change_phone_code: env.TENCENT_SMS_TEMPLATE_CHANGE_PHONE_CODE!,
+    },
   });
 }
 

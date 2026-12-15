@@ -14,11 +14,20 @@ import { type ContactChannel, normalizeContact } from "./contact";
 export const VERIFICATION_PURPOSES = ["register", "login", "change_phone", "reset_password"] as const;
 export type VerificationPurpose = (typeof VERIFICATION_PURPOSES)[number];
 
+/** 要送出去的一条验证码。带上用途，发送方可以按用途选文案（短信模板写明了是登录、找回密码还是换绑） */
+export interface VerificationCodeDelivery {
+  /** 规范化后的地址 */
+  target: string;
+  code: string;
+  ttlMinutes: number;
+  purpose: VerificationPurpose;
+}
+
 /**
  * 把验证码送到用户手里（发到手机号、发到邮箱……）。identity 只关心「送到」，不关心走哪家服务商，
  * 由组装入口接到 notification 模块上，每种联系方式一个。
  */
-export type VerificationCodeSender = (target: string, code: string, ttlMinutes: number) => Promise<void>;
+export type VerificationCodeSender = (delivery: VerificationCodeDelivery) => Promise<void>;
 
 export interface VerificationCodesDeps {
   store: TtlStore;
@@ -105,7 +114,7 @@ export function createVerificationCodes(deps: VerificationCodesDeps) {
       await deps.store.set(codeKey(s), digest(s, code).toString("base64"), CODE_TTL_SECONDS);
       await deps.store.delete(attemptsKey(s));
       try {
-        await deps.senders[channel](target, code, CODE_TTL_SECONDS / 60);
+        await deps.senders[channel]({ target, code, ttlMinutes: CODE_TTL_SECONDS / 60, purpose });
       } catch (cause) {
         await deps.store.delete(codeKey(s));
         throw new AppError("unavailable", "identity.code_send_failed", "验证码发送失败，请稍后再试", {

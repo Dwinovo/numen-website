@@ -2,7 +2,7 @@ import { createAudit } from "@numen/audit";
 import { catalogOutbox, createCatalogModule } from "@numen/catalog";
 import { createOutboxRelay } from "@numen/db-kit";
 import { createEngagement, engagementOutbox } from "@numen/engagement";
-import { createIdentityModule, identityOutbox } from "@numen/identity";
+import { createIdentityModule, identityOutbox, type VerificationPurpose } from "@numen/identity";
 import {
   createBackupStorage,
   createCdnPurger,
@@ -18,7 +18,7 @@ import {
   RedisRateLimiter,
   RedisTtlStore,
 } from "@numen/infra";
-import { type ClientHeaderNames, createContentDirectory, InProcessEventBus } from "@numen/kernel";
+import { type ClientHeaderNames, createContentDirectory, InProcessEventBus, type SmsTemplate } from "@numen/kernel";
 import { createModeration, moderationOutbox } from "@numen/moderation";
 import { createNotificationModule } from "@numen/notification";
 import { createPublishing } from "@numen/publishing";
@@ -36,6 +36,14 @@ import { DEFAULT_ROLE_KEY } from "./roles";
 import { wireEvents } from "./wiring";
 
 export const SITE_NAME = "言出法随";
+
+/** 每种用途的验证码用哪条短信文案。新加用途时这里不补会编译失败，不会发错文案 */
+const SMS_CODE_TEMPLATE: Record<VerificationPurpose, SmsTemplate> = {
+  register: "sign_in_code",
+  login: "sign_in_code",
+  reset_password: "reset_password_code",
+  change_phone: "change_phone_code",
+};
 
 /**
  * 组装入口：唯一同时认识「模块」和「基础设施实现」的地方。
@@ -69,10 +77,10 @@ export function createContainer(env: Env = loadEnv()) {
     rateLimiter,
     scanners,
     verificationSecret: env.VERIFICATION_CODE_SECRET,
-    // 验证码发到每种联系方式：手机号发短信、邮箱发邮件
+    // 验证码发到每种联系方式：手机号按用途选短信模板，邮箱用通用的验证码邮件
     sendCode: {
-      phone: (phone, code, ttl) => notification.sendSmsCode(phone, code, ttl),
-      email: (email, code, ttl) => notification.sendEmailCode(email, code, ttl),
+      phone: (d) => notification.sendSmsCode(d.target, SMS_CODE_TEMPLATE[d.purpose], d.code, d.ttlMinutes),
+      email: (d) => notification.sendEmailCode(d.target, d.code, d.ttlMinutes),
     },
     human: createHumanVerifier(env),
     auth: {

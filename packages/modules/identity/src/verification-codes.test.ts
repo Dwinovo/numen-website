@@ -1,7 +1,7 @@
 import { AppError, type HumanVerifier } from "@numen/kernel";
 import { ManualClock, MemoryRateLimiter, MemoryTtlStore } from "@numen/kernel/testing";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createVerificationCodes } from "./verification-codes";
+import { createVerificationCodes, type VerificationCodeDelivery } from "./verification-codes";
 
 const noHumanCheck: HumanVerifier = { challenge: () => null, verify: async () => true };
 /** 只认 ticket=good 的假验证码，挑战里带上 appId */
@@ -12,10 +12,10 @@ const fakeCaptcha: HumanVerifier = {
 
 function setup(human: HumanVerifier = noHumanCheck) {
   const clock = new ManualClock();
-  const sent: { channel: string; to: string; code: string; ttl: number }[] = [];
+  const sent: ({ channel: string } & VerificationCodeDelivery)[] = [];
   let next = 0;
-  const record = (channel: string) => async (to: string, code: string, ttl: number) => {
-    sent.push({ channel, to, code, ttl });
+  const record = (channel: string) => async (delivery: VerificationCodeDelivery) => {
+    sent.push({ channel, ...delivery });
   };
   const pv = createVerificationCodes({
     store: new MemoryTtlStore(clock),
@@ -39,7 +39,9 @@ describe("verification codes", () => {
 
   it("sends a code to the normalized number and accepts it once", async () => {
     await t.pv.sendCode("phone", "138 0013 8000", "register", client);
-    expect(t.sent).toEqual([{ channel: "phone", to: "+8613800138000", code: "123456", ttl: 5 }]);
+    expect(t.sent).toEqual([
+      { channel: "phone", target: "+8613800138000", code: "123456", ttlMinutes: 5, purpose: "register" },
+    ]);
 
     await expect(t.pv.verifyCode("phone", "+8613800138000", "register", "123456")).resolves.toEqual({
       target: "+8613800138000",
@@ -143,7 +145,9 @@ describe("verification codes", () => {
 
   it("sends codes to email addresses too, normalized to lower case", async () => {
     await t.pv.sendCode("email", "  Steve@Example.COM ", "reset_password", client);
-    expect(t.sent).toEqual([{ channel: "email", to: "steve@example.com", code: "123456", ttl: 5 }]);
+    expect(t.sent).toEqual([
+      { channel: "email", target: "steve@example.com", code: "123456", ttlMinutes: 5, purpose: "reset_password" },
+    ]);
     await expect(t.pv.verifyCode("email", "steve@example.com", "reset_password", "123456")).resolves.toEqual({
       target: "steve@example.com",
     });

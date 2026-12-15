@@ -34,7 +34,7 @@ export interface RateLimiter {
 }
 
 /**
- * 短信发送。`template` 是业务里的逻辑模板名（如 `verification_code`），
+ * 短信发送。`template` 是业务里的逻辑模板名（如 `sign_in_code`），
  * 服务商的签名和模板 ID 由适配器按配置映射，业务代码里不出现。
  */
 export interface SmsMessage {
@@ -44,7 +44,11 @@ export interface SmsMessage {
   params: readonly string[];
 }
 
-export type SmsTemplate = "verification_code";
+/**
+ * 验证码短信写明用途（登录、找回密码、换绑），收到的人知道自己在做什么，被人冒用时也看得出来；
+ * 所以按文案分模板，登录和注册共用一条（「您正在登录或注册……」）。参数都是 [验证码, 有效分钟数]。
+ */
+export type SmsTemplate = "sign_in_code" | "reset_password_code" | "change_phone_code";
 
 export interface SmsSender {
   send(message: SmsMessage): Promise<{ providerMessageId?: string }>;

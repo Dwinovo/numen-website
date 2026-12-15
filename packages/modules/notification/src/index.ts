@@ -3,7 +3,7 @@
  * 别的模块不直接碰短信和邮件服务商，统一经由这里；渠道（短信、邮件……）是注入的端口。
  */
 import type { Db } from "@numen/db-kit";
-import type { EmailSender, SmsSender } from "@numen/kernel";
+import type { EmailSender, SmsSender, SmsTemplate } from "@numen/kernel";
 import { createInbox } from "./inbox";
 
 export type { Inbox, InboxPage, Notice, NoticeView } from "./inbox";
@@ -27,12 +27,12 @@ export function createNotificationModule(deps: NotificationDeps) {
     /** 站内通知 */
     inbox: createInbox({ db: deps.db }),
 
-    /** 发送验证码短信。签名和模板 ID 由短信适配器按配置决定。 */
-    async sendSmsCode(phoneE164: string, code: string, ttlMinutes: number): Promise<void> {
-      await deps.sms.send({ to: phoneE164, template: "verification_code", params: [code, String(ttlMinutes)] });
+    /** 发送验证码短信，`template` 决定文案里写的用途。签名和模板 ID 由短信适配器按配置决定。 */
+    async sendSmsCode(phoneE164: string, template: SmsTemplate, code: string, ttlMinutes: number): Promise<void> {
+      await deps.sms.send({ to: phoneE164, template, params: [code, String(ttlMinutes)] });
     },
 
-    /** 发送验证码邮件（用途不写进邮件，和短信一样只给验证码和有效期）。模板原文见 deploy/tencent-ses/templates.mjs */
+    /** 发送验证码邮件（通用模板，用途不写进邮件，只给验证码和有效期）。模板原文见 deploy/tencent-ses/templates.mjs */
     async sendEmailCode(to: string, code: string, ttlMinutes: number): Promise<void> {
       await deps.email.send({
         to,

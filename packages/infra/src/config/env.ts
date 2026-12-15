@@ -28,7 +28,10 @@ const schema = z
     TENCENT_SMS_REGION: z.string().default("ap-guangzhou"),
     TENCENT_SMS_APP_ID: optional,
     TENCENT_SMS_SIGN_NAME: optional,
-    TENCENT_SMS_TEMPLATE_VERIFICATION_CODE: optional,
+    /** 验证码短信模板 ID，按用途各一个（文案见腾讯云控制台「正文模板管理」） */
+    TENCENT_SMS_TEMPLATE_SIGN_IN_CODE: optional,
+    TENCENT_SMS_TEMPLATE_RESET_PASSWORD_CODE: optional,
+    TENCENT_SMS_TEMPLATE_CHANGE_PHONE_CODE: optional,
 
     EMAIL_PROVIDER: z.enum(["console", "tencent"]).default("console"),
     TENCENT_SES_REGION: z.string().default("ap-guangzhou"),
@@ -92,7 +95,13 @@ const schema = z
       ],
       [
         env.SMS_PROVIDER === "tencent",
-        ["TENCENT_SMS_APP_ID", "TENCENT_SMS_SIGN_NAME", "TENCENT_SMS_TEMPLATE_VERIFICATION_CODE"],
+        [
+          "TENCENT_SMS_APP_ID",
+          "TENCENT_SMS_SIGN_NAME",
+          "TENCENT_SMS_TEMPLATE_SIGN_IN_CODE",
+          "TENCENT_SMS_TEMPLATE_RESET_PASSWORD_CODE",
+          "TENCENT_SMS_TEMPLATE_CHANGE_PHONE_CODE",
+        ],
       ],
       [
         env.EMAIL_PROVIDER === "tencent",

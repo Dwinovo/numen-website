@@ -34,6 +34,7 @@ export { normalizeUsername } from "./username";
 export {
   type SendCodeResult,
   VERIFICATION_PURPOSES,
+  type VerificationCodeDelivery,
   type VerificationCodeSender,
   type VerificationCodes,
   type VerificationPurpose,
