@@ -24,14 +24,9 @@ import {
 } from "./db/schema";
 import type { CatalogEvents } from "./events";
 import type { KindRegistry } from "./kinds/registry";
-import type { ResourceMeta } from "./kinds/types";
-import { compareVersions, isValidVersion } from "./semver";
-
-export interface License {
-  /** SPDX 标识，如 CC-BY-4.0；保留所有权利用 ARR */
-  key: string;
-  label: string;
-}
+import type { ResourceLink, ResourceMeta } from "./kinds/types";
+import { compareVersions } from "./semver";
+import { checkVersion, type License } from "./submission";
 
 export interface CatalogDeps {
   db: Db;
@@ -141,6 +136,7 @@ export interface OwnResource {
   createdAt: Date;
   downloadCount: number;
   likeCount: number;
+  /** 最新的在前 */
   versions: {
     id: string;
     version: string;
@@ -149,6 +145,35 @@ export interface OwnResource {
     createdAt: Date;
     publishedAt: Date | null;
   }[];
+  /** 现在不能提交新版本的原因（有版本在审核、被下架）；能提交时为 null */
+  blocked: string | null;
+}
+
+/**
+ * 作者发新版本时看的一个资源：最近一次提交的内容（不论审核结果）。
+ * 新版本号要比它大，表单从它带出显示名、简介、许可证和链接，文件和它比较。
+ */
+export interface OwnResourceDetail {
+  id: string;
+  kind: string;
+  name: string;
+  status: ResourceStatus;
+  downloadCount: number;
+  likeCount: number;
+  /** 线上正在显示的版本号；从没公开过为 null */
+  liveVersion: string | null;
+  latest: {
+    version: string;
+    status: VersionStatus;
+    title: string;
+    summary: string;
+    license: string;
+    /** 文件包类资源的文件清单（sha256 是解码后文本的 UTF-8 字节的摘要） */
+    files: { path: string; size: number; sha256: string }[];
+    /** 外链类资源的链接 */
+    links: ResourceLink[];
+  };
+  blocked: string | null;
 }
 
 /** 一个作者公开资源的合计（主页上的数据） */
@@ -207,6 +232,19 @@ const DOWNLOAD_DEDUPE_SECONDS = 86400;
 
 const versionNotFound = () => new AppError("not_found", "catalog.version_not_found", "版本不存在");
 
+/**
+ * 现在能不能给一个资源提交新版本；不能时给出原因。提交时拦截和「我的发布」、发布表单上的提示用的是这同一条规则。
+ */
+function submissionBlock(status: ResourceStatus, versions: readonly { status: VersionStatus }[]): AppError | null {
+  if (status === "taken_down") {
+    return new AppError("forbidden", "catalog.resource_taken_down", "这个资源已被下架，不能发布新版本");
+  }
+  if (versions.some((v) => v.status === "pending_review")) {
+    return new AppError("conflict", "catalog.version_pending", "这个资源还有一个版本在审核，等它处理完或撤回后再提交");
+  }
+  return null;
+}
+
 export function createCatalog(deps: CatalogDeps) {
   const { db, kinds } = deps;
   const clock = deps.clock ?? systemClock;
@@ -250,7 +288,8 @@ export function createCatalog(deps: CatalogDeps) {
     const kind = kinds.get(input.kind);
     if (kind.delivery !== input.payload.delivery) throw new Error(`${kind.key} 的交付方式是 ${kind.delivery}`);
     if (!deps.licenses.some((l) => l.key === input.license)) throw invalid("不支持这个许可证");
-    if (!isValidVersion(input.version)) throw invalid("版本号要写成 主.次.修订，如 1.0.0");
+    const version = checkVersion(input.version, null);
+    if (version) throw invalid(version.message, { problems: [version] });
   }
 
   /** 把一个版本设为公开，并把它的元信息复制到资源上。已经公开过的不重复处理。 */
@@ -337,9 +376,6 @@ export function createCatalog(deps: CatalogDeps) {
               ),
             )
             .for("update");
-          if (r?.status === "taken_down") {
-            throw new AppError("forbidden", "catalog.resource_taken_down", "这个资源已被下架，不能发布新版本");
-          }
           if (!r) {
             [r] = await tx
               .insert(resource)
@@ -360,20 +396,15 @@ export function createCatalog(deps: CatalogDeps) {
             .select({ version: resourceVersion.version, seq: resourceVersion.seq, status: resourceVersion.status })
             .from(resourceVersion)
             .where(eq(resourceVersion.resourceId, resourceId));
-          if (existing.some((e) => e.status === "pending_review")) {
-            throw new AppError(
-              "conflict",
-              "catalog.version_pending",
-              "这个资源还有一个版本在审核，等它处理完或撤回后再提交",
-            );
-          }
-          const newest = existing
-            .map((e) => e.version)
-            .sort(compareVersions)
-            .at(-1);
-          if (newest && compareVersions(input.version, newest) <= 0) {
-            throw invalid(`版本号要比已有的 ${newest} 大`);
-          }
+          const block = submissionBlock(r!.status, existing);
+          if (block) throw block;
+          const newest =
+            existing
+              .map((e) => e.version)
+              .sort(compareVersions)
+              .at(-1) ?? null;
+          const version = checkVersion(input.version, newest);
+          if (version) throw invalid(version.message, { problems: [version] });
 
           const versionId = newId();
           await tx.insert(resourceVersion).values({
@@ -728,10 +759,54 @@ export function createCatalog(deps: CatalogDeps) {
           ),
         )
         .orderBy(desc(resourceVersion.seq));
-      return resources.map((r) => ({
+      return resources.map((r) => {
+        const own = versions.filter((v) => v.resourceId === r.id).map(({ resourceId: _owner, ...v }) => v);
+        return { ...r, versions: own, blocked: submissionBlock(r.status, own)?.message ?? null };
+      });
+    },
+
+    /** 作者自己的一个资源（不论状态），发新版本用。不存在返回 null。 */
+    async ownResource(authorId: string, kindKey: string, name: string): Promise<OwnResourceDetail | null> {
+      const [r] = await db
+        .select({
+          id: resource.id,
+          kind: resource.kind,
+          name: resource.name,
+          status: resource.status,
+          downloadCount: resource.downloadCount,
+          likeCount: resource.likeCount,
+          liveVersion: resourceVersion.version,
+        })
+        .from(resource)
+        .leftJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
+        .where(and(eq(resource.authorId, authorId), eq(resource.kind, kindKey), eq(resource.name, name)));
+      if (!r) return null;
+      const versions = await db
+        .select({
+          id: resourceVersion.id,
+          version: resourceVersion.version,
+          status: resourceVersion.status,
+          title: resourceVersion.title,
+          summary: resourceVersion.summary,
+          license: resourceVersion.license,
+          payload: resourceVersion.payload,
+        })
+        .from(resourceVersion)
+        .where(eq(resourceVersion.resourceId, r.id))
+        .orderBy(desc(resourceVersion.seq));
+      const latest = versions[0];
+      if (!latest) throw new Error(`资源 ${r.id} 没有版本`);
+      const files = await db
+        .select({ path: versionFile.path, size: versionFile.size, sha256: versionFile.sha256 })
+        .from(versionFile)
+        .where(eq(versionFile.versionId, latest.id))
+        .orderBy(asc(versionFile.path));
+      const { id: _id, payload, ...rest } = latest;
+      return {
         ...r,
-        versions: versions.filter((v) => v.resourceId === r.id).map(({ resourceId: _owner, ...v }) => v),
-      }));
+        latest: { ...rest, files, links: payload.delivery === "link" ? payload.links : [] },
+        blocked: submissionBlock(r.status, versions)?.message ?? null,
+      };
     },
 
     /** 作者对外可见的资源有几个、一共被下载和点赞多少次 */

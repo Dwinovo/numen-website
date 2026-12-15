@@ -8,13 +8,28 @@
  */
 
 /**
- * 发布表单上的一个字段怎么填：required 必填；optional 选填，hint 说明不填时用什么；
- * derived 不用填，从文件里取（hint 说明取自哪里）。和 inspect / 元信息检查的规则一致。
+ * 发布表单上的一个字段怎么填：required 必填；optional 选填，不填时用 fallback；
+ * derived 不用填，取自 fallback。和 inspect / 元信息检查的规则一致。
  */
 export interface FieldRule {
   use: "required" | "optional" | "derived";
-  hint?: string;
+  /** 不填时用什么，或者取自哪里，是个名词短语：「短名」「文件名」「SKILL.md 的 description」 */
+  fallback?: string;
 }
+
+/** 一次提交里的各项，问题标在哪一项上：发布表单把问题显示在对应的位置，提交前检查按它分组 */
+export type ProblemField = "files" | "links" | "name" | "title" | "summary" | "version" | "license";
+
+/** 一条不合格的原因 */
+export interface Problem {
+  field: ProblemField;
+  message: string;
+  /** 具体是哪个文件（上传时的路径）或哪个平台（key） */
+  key?: string;
+}
+
+export const problem = (field: ProblemField, message: string, key?: string): Problem =>
+  key === undefined ? { field, message } : { field, message, key };
 
 interface KindBase {
   /** 稳定的英文标识，存进数据库，如 `skill` */
@@ -83,7 +98,7 @@ export interface PackageKind extends KindBase {
   inspect(
     files: readonly TextFile[],
     input: PublishInput,
-  ): { ok: true; meta: PackageInspection } | { ok: false; problems: string[] };
+  ): { ok: true; meta: PackageInspection } | { ok: false; problems: Problem[] };
   install: {
     /** 压缩包里文件放在哪个目录下（空字符串表示根目录），如技能是 `短名/` */
     archiveRoot(name: string): string;

@@ -1,8 +1,8 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { type ComponentProps, type ReactNode, useEffect, useId, useState } from "react";
+import { Row } from "@/components/ui/blocks";
 import styles from "./account.module.css";
-import { Row } from "./ui";
 
 /** 展开、收起：高度和透明度一起过渡，不回弹 */
 const EXPAND = { duration: 0.25, ease: [0.4, 0, 0.2, 1] } as const;

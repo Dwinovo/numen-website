@@ -12,3 +12,15 @@ export function compareVersions(a: string, b: string): number {
   }
   return 0;
 }
+
+export type VersionBump = "patch" | "minor" | "major";
+
+/** 在 previous 之上的三个候选：修个小问题、加了新内容、大改 */
+export function nextVersions(previous: string): Record<VersionBump, string> {
+  const [major = 0, minor = 0, patch = 0] = previous.split(".").map(Number);
+  return {
+    patch: `${major}.${minor}.${patch + 1}`,
+    minor: `${major}.${minor + 1}.0`,
+    major: `${major + 1}.0.0`,
+  };
+}

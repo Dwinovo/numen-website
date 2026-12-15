@@ -1957,52 +1957,6 @@ textarea,
   color: var(--accent-ink);
 }
 
-.publish {
-  display: grid;
-  gap: 20px;
-  padding-bottom: 80px;
-  max-width: 46rem;
-}
-.dropzone {
-  border: 1.5px dashed var(--line);
-  border-radius: 24px;
-  padding: 36px 20px;
-  text-align: center;
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-  cursor: pointer;
-  background: var(--raised);
-}
-.dropzone.drag {
-  border-color: var(--accent);
-}
-.dropzone p {
-  color: var(--muted);
-  font-size: 14px;
-  max-width: 32em;
-}
-.checks {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-}
-.checks li {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.checks .ok {
-  color: var(--accent-ink);
-  font-weight: 700;
-}
-.checks .bad {
-  color: var(--danger);
-  font-weight: 700;
-}
 .form {
   display: grid;
   gap: 14px;

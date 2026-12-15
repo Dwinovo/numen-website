@@ -1,14 +1,15 @@
 import {
   type Catalog,
-  checkLinks,
-  metaFromInput,
+  checkLinkDraft,
+  checkPackageDraft,
+  type PackageFile,
+  type Problem,
   type PublishInput,
   type ResourceLink,
   type VersionFileRecord,
 } from "@numen/catalog";
 import { type Actor, AppError, type Authorizer, type ObjectStorage, type RateLimiter } from "@numen/kernel";
 import { buildArchive, sha256 } from "./archive";
-import { checkPackageFiles, type UploadedFile } from "./files";
 import { publishingPermissions } from "./permissions";
 
 /** 审核策略：一个版本提交后直接公开，还是进审核队列。由审核模块提供，经组装入口注入。 */
@@ -39,8 +40,8 @@ export interface PublishResult {
   status: "published" | "pending_review";
 }
 
-const rejected = (problems: string[]) =>
-  new AppError("invalid", "publishing.rejected", problems[0] ?? "内容不符合要求", { problems });
+const rejected = (problems: Problem[]) =>
+  new AppError("invalid", "publishing.rejected", problems[0]?.message ?? "内容不符合要求", { problems });
 
 const encoder = new TextEncoder();
 
@@ -92,21 +93,19 @@ export function createPublishing(deps: PublishingDeps) {
 
   return {
     /**
-     * 发布文件包类资源（技能、人设）：通用检查 → 类型自己的检查 → 打包存进对象存储 → 记录版本。
+     * 发布文件包类资源（技能、人设）：检查（和发布表单在浏览器里跑的是同一个函数）→ 打包存进对象存储 → 记录版本。
      */
     async publishPackage(
-      common: CommonInput & { files: readonly UploadedFile[] },
+      common: CommonInput & { files: readonly PackageFile[] },
       actor: Actor,
     ): Promise<PublishResult> {
       const kind = catalog.kinds.get(common.kind);
       await admit(common, actor);
       if (kind.delivery !== "package") throw new Error(`${kind.key} 不是文件包类资源`);
 
-      const checked = checkPackageFiles(kind.limits, common.files);
-      if (!checked.ok) throw rejected(checked.problems);
-      const inspected = kind.inspect(checked.files, common.input);
-      if (!inspected.ok) throw rejected(inspected.problems);
-      const { readmePath, ...meta } = inspected.meta;
+      const checked = checkPackageDraft(kind, { input: common.input, files: common.files });
+      if (checked.problems.length > 0 || !checked.meta) throw rejected(checked.problems);
+      const { readmePath, ...meta } = checked.meta;
 
       const archive = buildArchive(checked.files, kind.install.archiveRoot(meta.name));
       const digest = sha256(archive);
@@ -147,11 +146,9 @@ export function createPublishing(deps: PublishingDeps) {
       await admit(common, actor);
       if (kind.delivery !== "link") throw new Error(`${kind.key} 不是外链类资源`);
 
-      const links = common.links.map((l) => ({ platform: l.platform, url: l.url.trim() }));
-      const meta = metaFromInput(common.input);
-      const problems = [...(meta.ok ? [] : meta.problems), ...checkLinks(kind, links)];
-      if (problems.length > 0 || !meta.ok) throw rejected(problems);
-      return submit(common, meta.meta, { delivery: "link", links }, [], actor);
+      const checked = checkLinkDraft(kind, { input: common.input, links: common.links });
+      if (checked.problems.length > 0 || !checked.meta) throw rejected(checked.problems);
+      return submit(common, checked.meta, { delivery: "link", links: checked.links }, [], actor);
     },
 
     /** 作者撤回自己还在审核的版本 */

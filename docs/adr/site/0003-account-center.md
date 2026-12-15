@@ -1,6 +1,6 @@
 # 0003 个人中心共用一个外框，有哪些页只登记在一处
 
-- 状态：已接受，已落地
+- 状态：已接受，已落地；共用块的位置被 [catalog 0002](../catalog/0002-publish-rules-shared-with-browser.md) 修订（挪到 `components/ui/blocks.tsx`）
 - 日期：2026-12-15（用户看过设计稿后拍板）
 
 ## 背景

@@ -1,6 +1,6 @@
 /**
  * catalog：资源类型注册（技能、人设、插件链接）、资源与版本的记录和查询、下载。
- * 这是模块唯一的公开入口。
+ * 这是模块的公开入口；其中的发布规则（纯函数）另有 @numen/catalog/rules，给浏览器用。
  */
 import { type CatalogDeps, createCatalog } from "./catalog";
 
@@ -9,10 +9,10 @@ export type {
   AuthorStats,
   Catalog,
   DownloadTarget,
-  License,
   ListQuery,
   ListSort,
   OwnResource,
+  OwnResourceDetail,
   Page,
   ResourceAdminRow,
   ResourceCard,
@@ -27,26 +27,8 @@ export type {
 } from "./catalog";
 export { outbox as catalogOutbox, type VersionPayload } from "./db/schema";
 export { type CatalogEvents, catalogEventLabels } from "./events";
-export { checkLinks } from "./kinds/links";
-export { metaFromInput } from "./kinds/meta";
-export { personaKind } from "./kinds/persona";
-export { pluginKind } from "./kinds/plugin";
-export { createKindRegistry, type KindRegistry } from "./kinds/registry";
-export { skillKind } from "./kinds/skill";
-export type {
-  FieldRule,
-  LinkKind,
-  LinkPlatform,
-  PackageInspection,
-  PackageKind,
-  PackageLimits,
-  PublishInput,
-  ResourceKind,
-  ResourceLink,
-  ResourceMeta,
-  TextFile,
-} from "./kinds/types";
-export { normalizeResourceName } from "./names";
+// 发布规则（纯函数）：浏览器从 @numen/catalog/rules 直接引用，服务器这边经这里
+export * from "./rules";
 
 export type CatalogModuleDeps = CatalogDeps;
 

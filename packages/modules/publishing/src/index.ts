@@ -3,7 +3,6 @@
  * 公开还是等审核由注入的审核策略决定。作者撤回审核中的版本也在这里。
  * 这是模块唯一的公开入口。
  */
-export type { UploadedFile } from "./files";
 export { publishingPermissions } from "./permissions";
 export {
   createPublishing,

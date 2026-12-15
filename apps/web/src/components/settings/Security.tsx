@@ -2,8 +2,8 @@
 import { KeyRound, Laptop, Mail, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ExpandRow } from "@/components/account/ExpandRow";
-import { Card, Row } from "@/components/account/ui";
 import { formatRelative } from "@/components/catalog/format";
+import { Card, Row } from "@/components/ui/blocks";
 import { authClient } from "@/lib/auth-client";
 import { describeDevice } from "@/lib/device";
 import { PasswordForm, PhoneForm } from "./SettingsForms";

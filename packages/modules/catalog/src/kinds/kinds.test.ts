@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { nextVersions } from "../semver";
+import { checkVersion } from "../submission";
 import { parseFrontmatter } from "./frontmatter";
 import { checkLinks } from "./links";
 import { personaKind } from "./persona";
@@ -65,5 +67,18 @@ describe("checkLinks", () => {
     expect(checkLinks(pluginKind, [{ platform: "modrinth", url: "https://evil.com/mod/x" }])).toHaveLength(1);
     expect(checkLinks(pluginKind, [{ platform: "github", url: "http://github.com/a/b" }])).toHaveLength(1);
     expect(checkLinks(pluginKind, [])).toHaveLength(1);
+  });
+});
+
+describe("版本号", () => {
+  it("三个候选：修订、次版本、主版本", () => {
+    expect(nextVersions("1.2.9")).toEqual({ patch: "1.2.10", minor: "1.3.0", major: "2.0.0" });
+  });
+
+  it("格式不对、不比已有的大都标在版本号上", () => {
+    expect(checkVersion("1.0.0", null)).toBeNull();
+    expect(checkVersion("v1", null)?.field).toBe("version");
+    expect(checkVersion("1.2.0", "1.2.0")?.message).toBe("版本号要比已有的 1.2.0 大");
+    expect(checkVersion("1.10.0", "1.9.0")).toBeNull();
   });
 });

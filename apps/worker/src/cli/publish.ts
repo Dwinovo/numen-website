@@ -84,9 +84,9 @@ try {
     `${kind.label} ${author.username}/${result.name} ${values.version}：${result.status === "published" ? "已公开" : "等待审核"}`,
   );
 } catch (error) {
-  const details = (error as { details?: { problems?: string[] } }).details;
+  const details = (error as { details?: { problems?: { message: string }[] } }).details;
   console.error(error instanceof Error ? error.message : error);
-  for (const p of details?.problems ?? []) console.error(`  - ${p}`);
+  for (const p of details?.problems ?? []) console.error(`  - ${p.message}`);
   process.exitCode = 1;
 } finally {
   await container.close();

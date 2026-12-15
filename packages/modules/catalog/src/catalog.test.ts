@@ -25,7 +25,7 @@ async function setup() {
     kinds: createKindRegistry([skillKind, personaKind, pluginKind]),
     store: new MemoryTtlStore(clock),
     storage,
-    licenses: [{ key: "MIT", label: "MIT" }],
+    licenses: [{ key: "MIT", label: "MIT", summary: "保留版权声明就能随意用" }],
     likeReaction: "like",
     clock,
   });
@@ -206,6 +206,26 @@ describe("catalog", () => {
     expect(await visible()).toBe("0,false,false");
     await ctx.catalog.content.setAuthorHidden(author, false);
     expect(await visible()).toBe("1,true,true");
+  });
+
+  it("发新版本用的资源：最近一次提交的内容和文件清单，有版本在审核时说明不能提交", async () => {
+    expect(await ctx.catalog.ownResource(author, "skill", "mining")).toBeNull();
+    await ctx.submit(skill());
+    await ctx.submit(
+      skill({ version: "1.1.0", meta: { name: "mining", title: "挖矿 2", summary: "新简介" }, publish: false }),
+    );
+    const own = await ctx.catalog.ownResource(author, "skill", "mining");
+    expect(own).toMatchObject({
+      liveVersion: "1.0.0",
+      downloadCount: 0,
+      latest: { version: "1.1.0", status: "pending_review", title: "挖矿 2", summary: "新简介", license: "MIT" },
+      blocked: "这个资源还有一个版本在审核，等它处理完或撤回后再提交",
+    });
+    expect(own?.latest.files).toEqual([{ path: "SKILL.md", size: 5, sha256: "b".repeat(64) }]);
+    const [listed] = await ctx.catalog.resourcesOfAuthor(author);
+    expect(listed?.blocked).toBe(own?.blocked);
+    // 别人的同名资源不算
+    expect(await ctx.catalog.ownResource(newId(), "skill", "mining")).toBeNull();
   });
 
   it("没公开过的资源恢复后回到草稿", async () => {

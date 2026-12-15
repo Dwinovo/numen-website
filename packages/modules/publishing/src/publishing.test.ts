@@ -4,38 +4,11 @@ import { ManualClock, MemoryObjectStorage, MemoryRateLimiter } from "@numen/kern
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { buildArchive, sha256 } from "./archive";
-import { checkPackageFiles } from "./files";
 import { createPublishing, type ReviewPolicy } from "./publishing";
 
 const enc = new TextEncoder();
 const file = (path: string, text: string) => ({ path, bytes: enc.encode(text) });
 const skill = (name = "mining") => `---\nname: ${name}\ndescription: Find ores\n---\n# 挖矿\n`;
-
-describe("checkPackageFiles", () => {
-  const problems = (files: { path: string; bytes: Uint8Array }[]) => {
-    const r = checkPackageFiles(skillKind.limits, files);
-    return r.ok ? [] : r.problems;
-  };
-
-  it("统一路径分隔符，去掉开头的 ./", () => {
-    const r = checkPackageFiles(skillKind.limits, [file(".\\references\\a.md", "x")]);
-    expect(r.ok && r.files[0]?.path).toBe("references/a.md");
-  });
-
-  it.each(["../escape.md", "/abs.md", "C:/x.md", "a//b.md", ".hidden.md", "img.png", "noext", "a/./b.md"])(
-    "拒绝 %s",
-    (path) => {
-      expect(problems([file(path, "x")])).toHaveLength(1);
-    },
-  );
-
-  it("拒绝非 UTF-8、二进制、超大、大小写重名", () => {
-    expect(problems([{ path: "a.md", bytes: new Uint8Array([0xff, 0xfe, 0x00]) }])).toHaveLength(1);
-    expect(problems([file("a.md", "a\u0000b")])).toHaveLength(1);
-    expect(problems([file("a.md", "x".repeat(256 * 1024 + 1))])).toHaveLength(1);
-    expect(problems([file("A.md", "x"), file("a.md", "y")])).toHaveLength(1);
-  });
-});
 
 describe("buildArchive", () => {
   it("同样的内容不论顺序，压缩包完全一样", () => {
@@ -117,6 +90,9 @@ describe("publishing", () => {
       .publishPackage({ ...common, kind: "skill", files: [file("SKILL.md", "没有元信息"), file("x.exe", "x")] }, author)
       .catch((e: unknown) => e);
     expect(isAppError(error) && error.code).toBe("publishing.rejected");
+    expect(isAppError(error) && error.details?.problems).toEqual([
+      expect.objectContaining({ field: "files", key: "x.exe" }),
+    ]);
     expect(submitted).toHaveLength(0);
     expect(storage.objects.size).toBe(0);
   });
@@ -137,6 +113,23 @@ describe("publishing", () => {
       delivery: "link",
       links: [{ platform: "modrinth", url: "https://modrinth.com/mod/numen-create" }],
     });
+  });
+
+  it("插件：信息填对了、链接不对也不记录", async () => {
+    const { publishing, submitted } = setup("publish");
+    const error = await publishing
+      .publishLinks(
+        {
+          ...common,
+          kind: "plugin",
+          input: { name: "numen-create", title: "机械动力联动", summary: "让智能体会用机械动力" },
+          links: [{ platform: "curseforge", url: "https://www.mcbbs.net/thread-1" }],
+        },
+        author,
+      )
+      .catch((e: unknown) => e);
+    expect(isAppError(error) && error.code).toBe("publishing.rejected");
+    expect(submitted).toHaveLength(0);
   });
 
   it("登录用户只能以自己的名义发布，要有发布权限；系统可以代发", async () => {

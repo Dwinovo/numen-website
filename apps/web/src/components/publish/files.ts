@@ -1,3 +1,5 @@
+import type { PackageFile, TextFile } from "@numen/catalog/rules";
+
 /** 浏览器里选到的一个文件，path 是相对于资源根目录的路径 */
 export interface PickedFile {
   path: string;
@@ -39,4 +41,20 @@ export async function fromDrop(items: DataTransferItemList): Promise<PickedFile[
   };
   for (const entry of entries) await walk(entry, "");
   return out;
+}
+
+/** 读出文件内容，交给和服务器同一份的检查（@numen/catalog/rules） */
+export const readContents = (files: readonly PickedFile[]): Promise<PackageFile[]> =>
+  Promise.all(files.map(async (f) => ({ path: f.path, bytes: new Uint8Array(await f.file.arrayBuffer()) })));
+
+const encoder = new TextEncoder();
+
+/** 和服务器记录文件清单时一样：解码后的文本重新编成 UTF-8，取 SHA-256 */
+export async function digestFiles(files: readonly TextFile[]): Promise<{ path: string; sha256: string }[]> {
+  return Promise.all(
+    files.map(async (f) => {
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(f.text)));
+      return { path: f.path, sha256: Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("") };
+    }),
+  );
 }

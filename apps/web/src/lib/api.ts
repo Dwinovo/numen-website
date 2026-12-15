@@ -1,3 +1,4 @@
+import type { Problem } from "@numen/catalog/rules";
 import type { HumanChallenge } from "@numen/kernel";
 
 /** 调用站内 JSON 接口。失败时把服务端的 { error: { code, message } } 或 Better Auth 的 { code, message } 统一成 ApiError。 */
@@ -5,8 +6,8 @@ export interface ApiError {
   code: string;
   message: string;
   retryAfterSeconds?: number;
-  /** 内容检查不通过时的全部问题（发布） */
-  problems?: string[];
+  /** 内容检查不通过时的全部问题（发布），每条标着是哪一项 */
+  problems?: Problem[];
   /** 服务端要求人机验证时给出的挑战（见 human-check.ts） */
   challenge?: HumanChallenge;
 }
@@ -49,10 +50,16 @@ export function toApiError(res: Response, json: Record<string, unknown> | null):
       inner?.message ??
       (res.status === 429 ? "操作太频繁，请稍后再试" : "出错了，请稍后再试"),
     ...(retry ? { retryAfterSeconds: retry } : {}),
-    ...(Array.isArray(problems) ? { problems: problems.map(String) } : {}),
+    ...(Array.isArray(problems) ? { problems: problems.filter(isProblem) } : {}),
     ...(inner?.details?.challenge ? { challenge: inner.details.challenge } : {}),
   };
 }
+
+const isProblem = (value: unknown): value is Problem =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as Problem).field === "string" &&
+  typeof (value as Problem).message === "string";
 
 /** Better Auth 的错误码是英文，这里翻成中文。 */
 function authMessage(code: string | undefined): string | undefined {

@@ -1,8 +1,8 @@
 import { BIO_MAX, DISPLAY_NAME_MAX } from "@numen/identity";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHead } from "@/components/account/ui";
 import { ProfileForm } from "@/components/settings/SettingsForms";
+import { PageHead } from "@/components/ui/blocks";
 import { container } from "@/server/container";
 import { requireViewer } from "@/server/session";
 

@@ -1,11 +1,11 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, Empty, PageHead, Stats, Status } from "@/components/account/ui";
 import { formatCount, formatRelative, iconOf, resourceHref } from "@/components/catalog/format";
 import styles from "@/components/catalog/own.module.css";
 import { RESOURCE_STATUS, VERSION_STATUS, VERSION_TONE } from "@/components/catalog/status";
 import { ActionForm } from "@/components/forms/ActionForm";
+import { Card, Empty, PageHead, Stats, Status } from "@/components/ui/blocks";
 import { container } from "@/server/container";
 import { kindByKey } from "@/server/kinds";
 import { requireViewer } from "@/server/session";

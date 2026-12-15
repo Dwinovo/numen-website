@@ -1,11 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { Card, FieldRow } from "@/components/account/ui";
 import { NEW_PASSWORD_INPUT, newPasswordReady } from "@/components/auth/NewPasswordField";
 import { RevealButton, usePasswordReveal } from "@/components/auth/PasswordReveal";
 import { useSubmit } from "@/components/auth/useSubmit";
 import { useVerificationCode } from "@/components/auth/useVerificationCode";
+import { Card, FieldRow } from "@/components/ui/blocks";
 import { postJson } from "@/lib/api";
 import { notifyViewerChanged } from "@/lib/viewer-events";
 import styles from "./settings.module.css";

@@ -6,6 +6,7 @@
   "description": "资源类型注册（技能、人设、插件链接）、资源与版本的查询、标签",
   "exports": {
     ".": "./src/index.ts",
+    "./rules": "./src/rules.ts",
     "./migrations": "./src/migrations.ts"
   },
   "scripts": {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Empty, PageHead } from "@/components/account/ui";
 import { ResourceList } from "@/components/catalog/ResourceList";
+import { Empty, PageHead } from "@/components/ui/blocks";
 import { favoritesOf } from "@/server/catalog";
 import { kindByKey } from "@/server/kinds";
 import { requireViewer } from "@/server/session";

@@ -98,13 +98,19 @@
  *   图标 | 标题 @作者      | 下载数 点赞数
  *   图标 | 简介（最多两行） |      更新时间
  * 进场时一张接一张弹上来（全局 .rise-in）；悬停时卡片抬起 2px、边框加深，图标放大歪 5°（--spring-hover 弹簧）。
+ * 布局按所在容器（最近的 container-type 祖先）的宽度变，列表和发布页的预览共用。
  */
 .list {
+  container-type: inline-size;
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 12px;
+}
+.list > li {
+  /* 前 12 张依次错开，后面的一起进来，长列表不用等 */
+  --rise-delay: calc(min(var(--i, 0), 12) * 50ms + 60ms);
 }
 .row {
   --row-icon: 88px;
@@ -120,8 +126,6 @@
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--bg);
-  /* 前 12 张依次错开，后面的一起进来，长列表不用等 */
-  --rise-delay: calc(min(var(--i, 0), 12) * 50ms + 60ms);
   transition:
     translate var(--spring-hover-duration) var(--spring-hover),
     border-color 0.15s,
@@ -246,7 +250,10 @@ a.rowBy:hover {
   .pagerTop {
     display: none;
   }
-  /* 窄屏：图标和标题一行，简介占整行，下载数、点赞数和更新时间放到最下面 */
+}
+
+/* 窄的容器（手机上的列表、发布页的预览）：图标和标题一行，简介占整行，下载数、点赞数和更新时间放到最下面 */
+@container (max-width: 600px) {
   .row {
     --row-icon: 48px;
     grid-template-rows: auto;

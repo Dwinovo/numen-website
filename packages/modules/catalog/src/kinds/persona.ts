@@ -1,5 +1,5 @@
 import { metaFromInput } from "./meta";
-import type { PackageKind } from "./types";
+import { type PackageKind, type Problem, problem } from "./types";
 
 /**
  * 人设：一个 Markdown 文件（身份、性格、说话风格、示例对话……）。
@@ -16,7 +16,7 @@ export const personaKind: PackageKind = {
   delivery: "package",
   fields: {
     name: { use: "required" },
-    title: { use: "optional", hint: "不填就用文件名" },
+    title: { use: "optional", fallback: "文件名" },
     summary: { use: "required" },
   },
   limits: {
@@ -28,10 +28,10 @@ export const personaKind: PackageKind = {
 
   inspect(files, input) {
     const file = files[0];
-    if (files.length !== 1 || !file) return { ok: false, problems: ["人设只能是一个 .md 文件"] };
-    const problems: string[] = [];
-    if (file.path.includes("/")) problems.push("人设文件要放在根目录");
-    if (file.text.trim() === "") problems.push("人设文件是空的");
+    if (files.length !== 1 || !file) return { ok: false, problems: [problem("files", "人设只能是一个 .md 文件")] };
+    const problems: Problem[] = [];
+    if (file.path.includes("/")) problems.push(problem("files", "人设文件要放在根目录", file.path));
+    if (file.text.trim() === "") problems.push(problem("files", "人设文件是空的", file.path));
     const meta = metaFromInput(input, file.path.replace(/\.md$/i, ""));
     if (!meta.ok) problems.push(...meta.problems);
     if (problems.length > 0 || !meta.ok) return { ok: false, problems };

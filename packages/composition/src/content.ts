@@ -1,22 +1,33 @@
-import { createKindRegistry, type License, personaKind, pluginKind, skillKind } from "@numen/catalog";
+import { createKindRegistry, type License, personaKind, pluginKind, skillKind } from "@numen/catalog/rules";
 import type { ReactionKind } from "@numen/engagement";
 import type { ReportReason } from "@numen/moderation";
 
 /**
- * 站上启用的资源类型。加新类型：在 catalog 里写一个实现，再加到这里。
- * 这个文件不碰数据库，页面在构建时也能直接用（比如生成 /skills、/personas 这些路由）。
+ * 站上的静态配置：资源类型、许可证、互动、举报理由、通知的写法。
+ * 不碰数据库，页面在构建时也能直接用（比如生成 /skills、/personas 这些路由），浏览器里也能用（发布表单）：
+ * 所以这里只从各模块引用类型和纯函数（@numen/catalog/rules），不引用模块的入口。
  */
+
+/** 站上启用的资源类型。加新类型：在 catalog 里写一个实现，再加到这里。 */
 export const RESOURCE_KINDS = createKindRegistry([skillKind, personaKind, pluginKind]);
 
 /** 发布时可选的许可证 */
 export const LICENSES: readonly License[] = [
-  { key: "CC-BY-4.0", label: "署名（CC BY 4.0）" },
-  { key: "CC-BY-SA-4.0", label: "署名-相同方式共享（CC BY-SA 4.0）" },
-  { key: "CC-BY-NC-4.0", label: "署名-非商业性使用（CC BY-NC 4.0）" },
-  { key: "CC0-1.0", label: "放弃版权（CC0）" },
-  { key: "MIT", label: "MIT" },
-  { key: "LGPL-3.0-or-later", label: "LGPL 3.0（和模组相同）" },
-  { key: "ARR", label: "保留所有权利" },
+  { key: "CC-BY-4.0", label: "署名（CC BY 4.0）", summary: "可以转载、改编、商用，注明出处就行" },
+  {
+    key: "CC-BY-SA-4.0",
+    label: "署名-相同方式共享（CC BY-SA 4.0）",
+    summary: "可以转载、改编、商用，注明出处；改编后的作品也要用这个许可",
+  },
+  { key: "CC-BY-NC-4.0", label: "署名-非商业性使用（CC BY-NC 4.0）", summary: "可以转载、改编，注明出处，但不能商用" },
+  { key: "CC0-1.0", label: "放弃版权（CC0）", summary: "放弃全部权利，任何人都可以随意使用，不用注明出处" },
+  { key: "MIT", label: "MIT", summary: "可以随意使用、修改、商用，保留原来的版权声明就行" },
+  {
+    key: "LGPL-3.0-or-later",
+    label: "LGPL 3.0（和模组相同）",
+    summary: "可以使用和修改；修改后再发布，改过的部分也要用 LGPL 公开",
+  },
+  { key: "ARR", label: "保留所有权利", summary: "别人只能下载来自己用，不能转载或改编后再发布" },
 ];
 
 /** 发布官方技能和人设的系统账号 */
