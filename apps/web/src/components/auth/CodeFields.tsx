@@ -49,7 +49,7 @@ interface Props {
  */
 export function CodeFields({ channel, purpose, target, onTarget, code, onCode, error }: Props) {
   const field = CONTACT_FIELDS[channel];
-  const sender = useVerificationCode(channel, purpose);
+  const sender = useVerificationCode(channel, purpose, target);
   const submitField = codeFieldOf(channel, error);
   // 发送验证码时的错误（号码不对、太频繁、人机验证……）都显示在联系方式下面
   const sendError = sender.error;
@@ -68,13 +68,14 @@ export function CodeFields({ channel, purpose, target, onTarget, code, onCode, e
           <button
             className={styles.inlineButton}
             type="button"
-            onClick={() => void sender.send(target)}
-            disabled={!sender.canSend(target)}
+            onClick={() => void sender.send()}
+            disabled={!sender.canSend}
           >
             {sender.label}
           </button>
         }
       />
+      {sender.humanCheck}
       <AuthField
         icon={ShieldCheck}
         label="验证码"

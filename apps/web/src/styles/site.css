@@ -2103,7 +2103,7 @@ html:has(.dialog[open]) {
   }
 }
 
-/* 人机验证弹窗里放验证组件的地方：组件脚本加载完之前先占住高度，弹窗不会跳 */
+/* 表单里放人机验证组件的地方（见 useHumanCheckSlot）：组件脚本加载完之前先占住高度，表单不会跳两次 */
 .human-check-mount {
   min-height: 40px;
 }

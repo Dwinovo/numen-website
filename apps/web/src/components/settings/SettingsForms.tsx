@@ -141,7 +141,7 @@ export function PasswordForm() {
 export function PhoneForm({ current }: { current: string | null }) {
   const router = useRouter();
   const [form, setForm] = useState({ phone: "", code: "", password: "" });
-  const phoneCode = useVerificationCode("phone", "change_phone");
+  const phoneCode = useVerificationCode("phone", "change_phone", form.phone);
   const { saved, flash } = useSaved();
   const { pending, error, submit } = useSubmit(
     () => postJson("/api/identity/me/phone", form),
@@ -169,12 +169,7 @@ export function PhoneForm({ current }: { current: string | null }) {
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
             aria-invalid={!!phoneCode.error}
           />
-          <button
-            className="btn"
-            type="button"
-            onClick={() => void phoneCode.send(form.phone)}
-            disabled={!phoneCode.canSend(form.phone)}
-          >
+          <button className="btn" type="button" onClick={() => void phoneCode.send()} disabled={!phoneCode.canSend}>
             {phoneCode.label}
           </button>
         </div>
@@ -183,6 +178,7 @@ export function PhoneForm({ current }: { current: string | null }) {
         ) : (
           phoneCode.sent && <span className="hint">验证码已发送，5 分钟内有效</span>
         )}
+        {phoneCode.humanCheck}
       </div>
       <label className="field">
         验证码
