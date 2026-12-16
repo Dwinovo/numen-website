@@ -6,18 +6,6 @@ export const HERO_LEDE = "通过社区共建的开源平台，发现、安装和
 /** 标题「个人 ___ 智能体」中间轮换的词：它能陪你玩的几大类玩法，用社区里常说的叫法 */
 export const HERO_WORDS = ["陪伴", "生存", "建筑", "冒险", "科技"] as const;
 
-/** [问候语, lang, 语言名] */
-export const HELLOS: readonly (readonly [string, string, string])[] = [
-  ["你好", "zh", "中文"],
-  ["Hello", "en", "English"],
-  ["こんにちは", "ja", "日本語"],
-  ["안녕하세요", "ko", "한국어"],
-  ["Привет", "ru", "Русский"],
-  ["Hola", "es", "Español"],
-  ["Bonjour", "fr", "Français"],
-  ["Olá", "pt", "Português"],
-];
-
 export const FAQ: readonly (readonly [string, string])[] = [
   [
     "我的 API Key 安全吗？",

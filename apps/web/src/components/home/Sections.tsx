@@ -1,46 +1,7 @@
 import Link from "next/link";
-import { DISCORD_URL, DOCS, DOWNLOAD, GITHUB_URL } from "@/components/site/links";
+import { DOCS, DOWNLOAD } from "@/components/site/links";
 import { FAQ } from "./data";
-import { HelloRotator } from "./HelloRotator";
 import { Section, SectionHead } from "./SectionHead";
-
-export function Community() {
-  return (
-    <Section>
-      <div className="community reveal">
-        <div>
-          <h3>和玩家、作者一起玩。</h3>
-          <p>分享你写的技能，反馈问题，看看别人让同伴干了些什么。</p>
-          <div className="stats">
-            <span>
-              <span className="dot" />
-              Discord
-            </span>
-          </div>
-        </div>
-        <div className="cta">
-          <a className="btn btn-primary" href={DISCORD_URL} target="_blank" rel="noopener">
-            加入 Discord
-          </a>
-          <a className="btn" href={GITHUB_URL} target="_blank" rel="noopener">
-            GitHub
-          </a>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-export function Languages() {
-  return (
-    <Section>
-      <SectionHead eyebrow="多语言" title="用你习惯的语言跟它说话。" center>
-        它听得懂模型听得懂的任何语言，回答也用同一种语言。
-      </SectionHead>
-      <HelloRotator />
-    </Section>
-  );
-}
 
 export function Faq() {
   return (
@@ -58,11 +19,11 @@ export function Faq() {
   );
 }
 
-export function Closing() {
+/** 收尾：一句召唤和两个入口 */
+export function Finale() {
   return (
-    <section className="closing gutter">
-      <h2>召唤你的第一个同伴。</h2>
-      <p>免费、开源，用你自己的 API Key。</p>
+    <section className="finale gutter">
+      <h2 className="reveal">召唤你的第一个同伴。</h2>
       <div className="cta">
         <Link className="btn btn-primary btn-lg" href={DOWNLOAD.href}>
           免费下载
