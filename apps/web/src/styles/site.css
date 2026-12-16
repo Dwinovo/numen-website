@@ -1204,11 +1204,55 @@ button.menu-item {
   justify-content: center;
 }
 
-/* 游戏内界面演示的外框，界面本身见 ngui.css */
+/* 首屏的演示视频（components/home/HeroVideo.tsx） */
 .shot {
   margin: 56px 0 0;
   display: grid;
   gap: 12px;
+}
+.hero-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #8fb56f;
+  box-shadow:
+    0 30px 80px -30px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.hero-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-video-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+/* 平时藏起来，鼠标移上去、键盘聚焦、已暂停、或者没有鼠标的设备上显示 */
+.hero-video:hover .hero-video-toggle,
+.hero-video-toggle:focus-visible,
+.hero-video-toggle[data-paused] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .hero-video-toggle {
+    opacity: 1;
+  }
 }
 @keyframes caret {
   50% {

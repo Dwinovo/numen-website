@@ -3,9 +3,9 @@ import { DOWNLOAD, kindNav } from "@/components/site/links";
 import { NavIcon } from "@/components/site/NavIcon";
 import { allKinds } from "@/server/kinds";
 import { HERO_LEDE, HERO_WORDS } from "./data";
-import { GameDemo } from "./GameDemo";
 import { HeroRotator } from "./HeroRotator";
 import { HeroStage } from "./HeroStage";
+import { HeroVideo } from "./HeroVideo";
 
 export function Hero() {
   // 「发现资源」进第一种资源的列表，跟页头下拉里的第一项是同一个地方
@@ -48,7 +48,7 @@ export function Hero() {
         </div>
 
         <figure className="shot">
-          <GameDemo />
+          <HeroVideo />
         </figure>
       </div>
     </section>

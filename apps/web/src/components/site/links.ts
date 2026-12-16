@@ -1,6 +1,12 @@
 import { DOC_LOCALES } from "@/lib/docs/config";
 
 /** 站外链接集中放在这里，页头、页脚和首页共用，改地址只改一处 */
+/**
+ * 站方自己的静态文件（首页视频、大图）：COS 静态桶 + EdgeOne，和用户上传的文件（files.numenai.cn）分开。
+ * 文件名带内容哈希、永久缓存，用 worker 的 upload-static 上传（ADR site 0004）
+ */
+export const STATIC_ORIGIN = "https://static.numenai.cn";
+export const staticUrl = (key: string) => `${STATIC_ORIGIN}/${key}`;
 export const CURSEFORGE_URL = "https://www.curseforge.com/projects/1581109";
 /** Modrinth 上的项目页（用项目 ID，改了短名也不失效；ID 同模组仓库 publish.yml） */
 export const MODRINTH_URL = "https://modrinth.com/mod/b1E5VR0g";

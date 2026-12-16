@@ -5,6 +5,8 @@ import type { UrlSigner } from "../cdn/url-sign";
 export interface CosStorageOptions {
   secretId: string;
   secretKey: string;
+  /** 用临时密钥（STS、tccli 登录）时一起给的令牌；长期密钥不用 */
+  securityToken?: string | undefined;
   /** 存储桶，如 numen-1250000000 */
   bucket: string;
   /** 地域，如 ap-shanghai */
@@ -22,7 +24,11 @@ export class CosObjectStorage implements ObjectStorage {
   private readonly cos: COS;
 
   constructor(private readonly options: CosStorageOptions) {
-    this.cos = new COS({ SecretId: options.secretId, SecretKey: options.secretKey });
+    this.cos = new COS({
+      SecretId: options.secretId,
+      SecretKey: options.secretKey,
+      ...(options.securityToken ? { SecurityToken: options.securityToken } : {}),
+    });
   }
 
   private target(key: string) {

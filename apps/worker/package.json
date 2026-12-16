@@ -11,10 +11,12 @@
     "setup-db": "tsx --env-file-if-exists=.env.local src/cli/setup-db.ts",
     "grant-role": "tsx --env-file-if-exists=.env.local src/cli/grant-role.ts",
     "publish-resource": "tsx --env-file-if-exists=.env.local src/cli/publish.ts",
-    "purge-cdn": "tsx --env-file-if-exists=.env.local src/cli/purge-cdn.ts"
+    "purge-cdn": "tsx --env-file-if-exists=.env.local src/cli/purge-cdn.ts",
+    "upload-static": "tsx src/cli/upload-static.ts"
   },
   "dependencies": {
     "@numen/composition": "workspace:*",
+    "@numen/infra": "workspace:*",
     "@numen/kernel": "workspace:*",
     "tsx": "^4.23.15"
   },

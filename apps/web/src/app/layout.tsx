@@ -8,7 +8,6 @@ import { Header } from "@/components/site/Header";
 import { MotionPreferences } from "@/components/site/MotionPreferences";
 import "./globals.css";
 import "@/styles/site.css";
-import "@/styles/ngui.css";
 
 // 字体在构建时下载、随站点一起发布，浏览器不会去请求 Google
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });

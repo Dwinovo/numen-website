@@ -162,6 +162,9 @@ importers:
       '@numen/composition':
         specifier: workspace:*
         version: link:../../packages/composition
+      '@numen/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
       '@numen/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
