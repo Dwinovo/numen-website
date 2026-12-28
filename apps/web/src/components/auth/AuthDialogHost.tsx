@@ -1,10 +1,10 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import styles from "@/app/(auth)/auth.module.css";
 import { Dialog } from "@/components/site/Dialog";
 import { useViewer } from "@/lib/viewer";
 import { AuthSwitch } from "./AuthSwitch";
+import styles from "./auth.module.css";
 import { type AuthTab, closeAuth, openAuth, useAuthDialog } from "./auth-dialog";
 
 const TITLES: Record<AuthTab, string> = { login: "登录", register: "注册", reset: "找回密码" };

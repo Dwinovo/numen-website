@@ -1,50 +1,24 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { type ApiError, postJson } from "@/lib/api";
+import { type ActionProps, reasonBody, reasonReady, useAction } from "@/lib/use-action";
 import styles from "./forms.module.css";
 
-interface Props {
-  /** 提交到哪个接口（POST JSON） */
-  endpoint: string;
-  /** 固定带上的字段 */
-  body?: Record<string, unknown>;
-  /** 按钮上的字 */
-  label: string;
-  tone?: "primary" | "danger" | "plain";
-  /** 要写原因时给出：先点按钮展开输入框，原因作为 body[field] 提交（默认 reason） */
-  reason?: { label: string; placeholder?: string; required: boolean; field?: string };
-  /** 不写原因的操作，点了先弹确认 */
-  confirm?: string;
-}
-
 /**
- * 后台和「我的发布」里的一个操作：通过、拒绝、下架、封禁、撤回……
- * 都是「可能要写个原因 → 提交 → 刷新页面看结果」，所以只写这一个组件，每处只给接口和文案。
+ * 「我的发布」里的一个操作（撤回……）：可能要写个原因 → 提交 → 刷新页面看结果，每处只给接口和文案。
+ * 提交逻辑在 lib/use-action，管理后台的 AdminAction 是同一套参数的另一种样子。
  */
-export function ActionForm({ endpoint, body = {}, label, tone = "plain", reason, confirm }: Props) {
-  const router = useRouter();
+export function ActionForm({ endpoint, body = {}, label, tone = "plain", reason, confirm }: ActionProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<ApiError | null>(null);
+  const { run, pending, error } = useAction(endpoint, body);
   const buttonClass = `btn btn-sm ${tone === "primary" ? "btn-primary" : ""} ${tone === "danger" ? styles.danger : ""}`;
 
   async function send() {
-    if (pending) return;
     if (!reason && confirm && !window.confirm(confirm)) return;
-    setPending(true);
-    setError(null);
-    const result = await postJson(endpoint, reason ? { ...body, [reason.field ?? "reason"]: text.trim() } : body);
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
+    if (!(await run(reasonBody(reason, text)))) return;
     setOpen(false);
     setText("");
-    router.refresh();
   }
 
   const errorLine = error && (
@@ -93,7 +67,7 @@ export function ActionForm({ endpoint, body = {}, label, tone = "plain", reason,
       />
       {errorLine}
       <div className={styles.row}>
-        <button type="submit" className={buttonClass} disabled={pending || (reason.required && text.trim().length < 2)}>
+        <button type="submit" className={buttonClass} disabled={pending || !reasonReady(reason, text)}>
           {pending ? "处理中…" : `确认${label}`}
         </button>
         <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(false)}>

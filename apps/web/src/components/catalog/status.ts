@@ -8,6 +8,13 @@ export const RESOURCE_STATUS: Record<ResourceStatus, string> = {
   taken_down: "已下架",
 };
 
+/** 资源状态的颜色：公开是好的，未公开无所谓，下架是坏的 */
+export const RESOURCE_TONE: Record<ResourceStatus, Tone> = {
+  draft: "muted",
+  listed: "accent",
+  taken_down: "danger",
+};
+
 export const VERSION_STATUS: Record<VersionStatus, string> = {
   pending_review: "审核中",
   published: "已公开",

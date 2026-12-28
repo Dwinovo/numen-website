@@ -2,13 +2,13 @@
 import { AtSign, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import styles from "@/app/(auth)/auth.module.css";
 import { DocLink } from "@/components/legal/DocLink";
 import { GUIDELINES, PRIVACY, TERMS } from "@/components/legal/docs";
 import { profileHref } from "@/components/site/links";
 import { type ApiError, postJson } from "@/lib/api";
 import { notifyViewerChanged } from "@/lib/viewer-events";
 import { AuthField } from "./AuthField";
+import styles from "./auth.module.css";
 import { CodeFields, isCodeError } from "./CodeFields";
 import { NewPasswordField, newPasswordReady } from "./NewPasswordField";
 import { useSubmit } from "./useSubmit";

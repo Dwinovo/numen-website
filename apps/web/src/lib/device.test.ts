@@ -26,11 +26,11 @@ describe("describeDevice", () => {
       ],
       ["Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:131.0) Gecko/20100101 Firefox/131.0", "macOS · Firefox", false],
     ];
-    for (const [ua, name, mobile] of cases) expect(describeDevice(ua)).toEqual({ name, mobile });
+    for (const [ua, name, mobile] of cases) expect(describeDevice(ua)).toMatchObject({ name, mobile });
   });
 
   it("认不出时不瞎猜", () => {
-    expect(describeDevice(null)).toEqual({ name: "未知设备", mobile: false });
+    expect(describeDevice(null)).toEqual({ name: "未知设备", system: null, browser: null, mobile: false });
     expect(describeDevice("curl/8.0").name).toBe("未知设备");
   });
 });

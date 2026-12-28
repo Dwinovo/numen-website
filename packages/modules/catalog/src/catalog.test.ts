@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { type Actor, isAppError, newId } from "@numen/kernel";
-import { ManualClock, MemoryObjectStorage, MemoryTtlStore } from "@numen/kernel/testing";
+import { ManualClock, MemoryObjectStorage, MemoryTtlStore, RecordingUsageCounter } from "@numen/kernel/testing";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -20,6 +20,7 @@ async function setup() {
   await migrate(db, { migrationsFolder: catalogMigrations.folder });
   const clock = new ManualClock();
   const storage = new MemoryObjectStorage();
+  const usage = new RecordingUsageCounter();
   const catalog = createCatalog({
     db,
     kinds: createKindRegistry([skillKind, personaKind, pluginKind]),
@@ -27,12 +28,13 @@ async function setup() {
     storage,
     licenses: [{ key: "MIT", label: "MIT", summary: "保留版权声明就能随意用" }],
     likeReaction: "like",
+    usage,
     clock,
   });
   // 测试里只关心事件和数据，提交人统一用作者自己
   const submit = (input: SubmitVersionInput) => catalog.submitVersion(input, actor);
   const events = async () => (await db.select().from(outbox)).map((e) => e.type);
-  return { catalog, storage, clock, submit, events };
+  return { catalog, storage, clock, submit, events, usage };
 }
 
 const author = newId();
@@ -136,6 +138,11 @@ describe("catalog", () => {
     await ctx.catalog.download(versionId, "visitor-a");
     await ctx.catalog.download(versionId, "visitor-b");
     expect((await ctx.catalog.find("skill", author, "mining"))?.downloadCount).toBe(2);
+    // 看板的下载量和资源上的计数一致：去重后才计
+    expect(ctx.usage.counts).toEqual([
+      { metricKey: "catalog.downloads", dimensions: { kind: "skill" } },
+      { metricKey: "catalog.downloads", dimensions: { kind: "skill" } },
+    ]);
     expect(await ctx.catalog.download("not-an-id", "visitor-a")).toBeNull();
   });
 

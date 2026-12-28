@@ -128,6 +128,19 @@ export function createReports(ctx: Context, sanctions: Sanctions, deps: ReportsD
       }
     },
 
+    /** 数据看板：还没处理的举报，被举报的内容有几个、一共几条举报 */
+    async stats(actor: Actor): Promise<{ targets: number; reports: number }> {
+      await authorize(actor, perms.reportHandle.key);
+      const [row] = await db
+        .select({
+          targets: sql<number>`count(distinct (${report.targetType}, ${report.targetId}))`,
+          reports: count(),
+        })
+        .from(report)
+        .where(eq(report.status, "open"));
+      return { targets: Number(row?.targets ?? 0), reports: row?.reports ?? 0 };
+    },
+
     /** 举报队列。待处理的：被举报次数多的、等得久的在前；处理过的：最近处理的在前 */
     async queue(
       query: { filter: ReportFilter; page?: number | undefined; pageSize?: number | undefined },

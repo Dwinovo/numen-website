@@ -40,8 +40,8 @@ export const PRIVACY: LegalDoc = {
   href: "/privacy",
   label: "隐私政策",
   icon: Lock,
-  updated: "2026 年 12 月 10 日",
-  effective: "2026 年 12 月 10 日",
+  updated: "2026 年 12 月 28 日",
+  effective: "2026 年 12 月 28 日",
 };
 
 /** 侧栏目录的分组 */

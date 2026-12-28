@@ -26,6 +26,9 @@ const BROWSERS: readonly (readonly [RegExp, string])[] = [
 export interface Device {
   /** 「Windows · Chrome」，认不出的部分省掉；都认不出是「未知设备」 */
   name: string;
+  /** 系统、浏览器，认不出是 null */
+  system: string | null;
+  browser: string | null;
   /** 手机、平板 */
   mobile: boolean;
 }
@@ -35,9 +38,13 @@ const first = (rules: readonly (readonly [RegExp, string])[], ua: string) =>
 
 export function describeDevice(userAgent: string | null | undefined): Device {
   const ua = userAgent ?? "";
-  const parts = [first(SYSTEMS, ua), first(BROWSERS, ua)].filter(Boolean);
+  const system = first(SYSTEMS, ua) ?? null;
+  const browser = first(BROWSERS, ua) ?? null;
+  const parts = [system, browser].filter(Boolean);
   return {
     name: parts.length > 0 ? parts.join(" · ") : "未知设备",
+    system,
+    browser,
     mobile: /Mobile|Android|iPhone|iPad|HarmonyOS/.test(ua),
   };
 }

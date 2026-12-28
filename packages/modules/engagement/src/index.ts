@@ -8,6 +8,7 @@ import { createReactions, type ReactionKind } from "./reactions";
 export type { CommentThread, CommentView } from "./comments";
 export { outbox as engagementOutbox } from "./db/schema";
 export { type EngagementEvents, engagementEventLabels } from "./events";
+export { engagementMetrics } from "./metrics";
 export { engagementPermissions } from "./permissions";
 export type { ReactedPage, ReactionKind, ReactionState } from "./reactions";
 

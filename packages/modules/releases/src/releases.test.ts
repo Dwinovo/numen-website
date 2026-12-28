@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { AppError, SYSTEM_ACTOR } from "@numen/kernel";
-import { MemoryObjectStorage } from "@numen/kernel/testing";
+import { MemoryObjectStorage, RecordingUsageCounter } from "@numen/kernel/testing";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { describe, expect, it } from "vitest";
@@ -16,11 +16,13 @@ async function setup() {
   const db = drizzle({ client: new PGlite() });
   await migrate(db, { migrationsFolder: releasesMigrations.folder });
   const storage = new MemoryObjectStorage();
+  const usage = new RecordingUsageCounter();
   const releases = createReleases({
     db,
     storage,
     uploads: { uploadUrl: (key, ttl) => `https://upload.test/${key}?ttl=${ttl}` },
     artifact: "numen",
+    usage,
   });
   /** 像发版工作流一样：申请上传地址，把文件放进去，再登记 */
   async function ship(input: Omit<PublishInput, "files" | "source">, jars: Record<string, Uint8Array>) {
@@ -33,7 +35,7 @@ async function setup() {
       SYSTEM_ACTOR,
     );
   }
-  return { db, storage, releases, ship };
+  return { db, storage, releases, ship, usage };
 }
 
 const target = {
@@ -84,7 +86,10 @@ describe("releases", () => {
     ]);
     // 补上另一个加载器可以
     expect((await ship(target, { neoforge: jar("n"), fabric: jar("f") })).created).toBe(true);
-    expect((await db.select().from(outbox)).map((e) => e.type)).toEqual(["releases.published", "releases.published"]);
+    expect((await db.select().from(outbox)).map((e) => e.type)).toEqual([
+      "releases.published",
+      "releases.loaders_added",
+    ]);
   });
 
   it("没传上来的、不是 jar 的、格式不对的都不收", async () => {
@@ -108,7 +113,7 @@ describe("releases", () => {
   });
 
   it("下载页的顺序：MC 版本、版本号从新到旧，同一版本号稳定的渠道在前；撤回的不列、文件删掉、不能再发", async () => {
-    const { storage, releases, ship } = await setup();
+    const { storage, releases, ship, usage } = await setup();
     await ship({ ...target, mc: "1.20.1" }, { forge: jar("a") });
     await ship({ ...target, mc: "26.4.1" }, { fabric: jar("b") });
     await ship({ ...target, mc: "1.21.11" }, { fabric: jar("c") });
@@ -131,12 +136,21 @@ describe("releases", () => {
     expect(removedUrls).toEqual([]); // 测试的存储没有公开地址
     expect(storage.objects.size).toBe(before - 1);
     expect((await releases.list()).some((r) => r.mc === "1.20.1")).toBe(false);
-    expect(await releases.file("mod/1.20.1/0.1.8-beta/numen-forge-1.20.1-0.1.8-beta.jar")).toBeNull();
+    expect(await releases.download("mod/1.20.1/0.1.8-beta/numen-forge-1.20.1-0.1.8-beta.jar", "v")).toBeNull();
     const again = await ship({ ...target, mc: "1.20.1" }, { forge: jar("a") }).catch((e: AppError) => e.code);
     expect(again).toBe("releases.withdrawn");
-    expect((await releases.file("mod/26.4.1/0.1.8-beta/numen-fabric-26.4.1-0.1.8-beta.jar"))?.name).toBe(
-      "numen-fabric-26.4.1-0.1.8-beta.jar",
-    );
+    const key = "mod/26.4.1/0.1.8-beta/numen-fabric-26.4.1-0.1.8-beta.jar";
+    expect(await releases.download(key, "visitor-a")).toMatchObject({
+      type: "inline",
+      fileName: "numen-fabric-26.4.1-0.1.8-beta.jar",
+    });
+    // 每次下载都交给计数，按文件和访客去重
+    expect(usage.counts.at(-1)).toEqual({
+      metricKey: "releases.downloads",
+      dimensions: { mc: "26.4.1", loader: "fabric", channel: "beta" },
+      unique: `${key}\nvisitor-a`,
+    });
+    expect(usage.counts).toHaveLength(1);
   });
 
   it("jar 和提交都没变、只有更新日志不同：更正日志；jar 或提交也变了就拒绝，日志不动", async () => {

@@ -6,9 +6,11 @@ import { type CatalogDeps, createCatalog } from "./catalog";
 
 export type {
   AdminListQuery,
+  AdminSort,
   AuthorStats,
   Catalog,
   DownloadTarget,
+  KindStats,
   ListQuery,
   ListSort,
   OwnResource,
@@ -25,8 +27,10 @@ export type {
   VersionStatus,
   VersionSummary,
 } from "./catalog";
+export { ADMIN_SORTS } from "./catalog";
 export { outbox as catalogOutbox, type VersionPayload } from "./db/schema";
 export { type CatalogEvents, catalogEventLabels } from "./events";
+export { catalogMetrics } from "./metrics";
 // 发布规则（纯函数）：浏览器从 @numen/catalog/rules 直接引用，服务器这边经这里
 export * from "./rules";
 

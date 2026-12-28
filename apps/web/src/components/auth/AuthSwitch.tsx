@@ -1,8 +1,8 @@
 "use client";
 import { Suspense, useState } from "react";
-import styles from "@/app/(auth)/auth.module.css";
 import { MarkSquare } from "@/components/site/Brand";
 import { DialogClose } from "@/components/site/Dialog";
+import styles from "./auth.module.css";
 import type { AuthTab } from "./auth-dialog";
 import { LoginForm } from "./LoginForm";
 import { PasswordReset } from "./PasswordReset";

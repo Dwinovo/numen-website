@@ -5,6 +5,7 @@
 export type { Paged } from "./context";
 export { outbox as moderationOutbox } from "./db/schema";
 export { type ModerationEvents, moderationEventLabels } from "./events";
+export { moderationMetrics } from "./metrics";
 export { createModeration, type Moderation, type ModerationDeps } from "./moderation";
 export { moderationPermissions } from "./permissions";
 export type { ReportEntry, ReportFilter, ReportGroup, ReportReason, ReportStatus } from "./reports";

@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import type { Viewer } from "@numen/identity";
 import {
   type Actor,
@@ -53,6 +54,32 @@ export function errorResponse(error: unknown): NextResponse {
  */
 export function requestClient(request: Request): ClientInfo {
   return clientFromHeaders(request.headers, container().clientHeaders);
+}
+
+/** 访客指纹：IP 的摘要，只用来按天去重计数（下载、访客），不存原值 */
+export function visitorFingerprint(request: Request): string {
+  return createHash("sha256")
+    .update(requestClient(request).ip ?? "unknown")
+    .digest("hex")
+    .slice(0, 24);
+}
+
+/** 下载一个文件：有 CDN 地址就跳过去，没有（本地开发）就把内容发回去 */
+export function downloadResponse(
+  target:
+    | { type: "redirect"; url: string }
+    | { type: "inline"; fileName: string; body: Uint8Array; contentType: string }
+    | null,
+): Response {
+  if (!target) return NextResponse.json({ error: { code: "not_found", message: "没有这个文件" } }, { status: 404 });
+  if (target.type === "redirect") return NextResponse.redirect(target.url, 302);
+  return new Response(Buffer.from(target.body), {
+    headers: {
+      "Content-Type": target.contentType,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(target.fileName)}`,
+      "Cache-Control": "private, no-store",
+    },
+  });
 }
 
 /**

@@ -11,6 +11,7 @@ import {
   type ObjectStorage,
   systemClock,
   type TtlStore,
+  type UsageCounter,
 } from "@numen/kernel";
 import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import {
@@ -25,6 +26,7 @@ import {
 import type { CatalogEvents } from "./events";
 import type { KindRegistry } from "./kinds/registry";
 import type { ResourceLink, ResourceMeta } from "./kinds/types";
+import { catalogMetrics } from "./metrics";
 import { compareVersions } from "./semver";
 import { checkVersion, type License } from "./submission";
 
@@ -36,6 +38,8 @@ export interface CatalogDeps {
   licenses: readonly License[];
   /** 哪种互动算「点赞」：它的数量存进 likeCount，用于「点赞最多」排序和卡片展示。由组装入口配置 */
   likeReaction: string;
+  /** 下载计数（指标 catalog.downloads） */
+  usage: UsageCounter;
   clock?: Clock;
 }
 
@@ -194,7 +198,9 @@ export interface ResourceAdminRow {
   authorHidden: boolean;
   version: string | null;
   downloadCount: number;
+  likeCount: number;
   createdAt: Date;
+  updatedAt: Date;
   lastReleasedAt: Date | null;
 }
 
@@ -207,11 +213,28 @@ export interface ResourceRef {
   title: string;
 }
 
+/** 管理后台资源列表的排序：最近更新、最近创建、下载最多、点赞最多 */
+export const ADMIN_SORTS = ["updated", "created", "downloads", "likes"] as const;
+export type AdminSort = (typeof ADMIN_SORTS)[number];
+
 export interface AdminListQuery {
   q?: string | undefined;
   status?: ResourceStatus | undefined;
+  kind?: string | undefined;
+  sort?: AdminSort | undefined;
   page?: number | undefined;
   pageSize?: number | undefined;
+}
+
+/** 每种资源的数量和累计下载（数据看板） */
+export interface KindStats {
+  kind: string;
+  /** 所有状态 */
+  total: number;
+  /** 公开列出的 */
+  listed: number;
+  downloads: number;
+  likes: number;
 }
 
 export interface Page<T> {
@@ -660,6 +683,7 @@ export function createCatalog(deps: CatalogDeps) {
       const [row] = await db
         .select({
           resourceId: resource.id,
+          kind: resource.kind,
           name: resource.name,
           version: resourceVersion.version,
           payload: resourceVersion.payload,
@@ -676,6 +700,7 @@ export function createCatalog(deps: CatalogDeps) {
           .update(resource)
           .set({ downloadCount: sql`${resource.downloadCount} + 1` })
           .where(eq(resource.id, row.resourceId));
+        await deps.usage.count(catalogMetrics.downloads.key, { dimensions: { kind: row.kind } });
       }
 
       const { objectKey } = row.payload;
@@ -822,11 +847,21 @@ export function createCatalog(deps: CatalogDeps) {
       return row ?? { resources: 0, downloads: 0, likes: 0 };
     },
 
-    /** 管理后台：所有状态的资源，可按状态筛选、按短名和标题搜索。 */
+    /** 管理后台：所有状态的资源，可按状态、类型筛选，按短名和标题搜索，按更新、创建时间或下载、点赞排序。 */
     async listForAdmin(query: AdminListQuery): Promise<Page<ResourceAdminRow>> {
       const { page, pageSize, offset } = pageOf(query, 30);
       const q = query.q?.trim();
-      const where = and(query.status ? eq(resource.status, query.status) : undefined, q ? matches(q) : undefined);
+      const where = and(
+        query.status ? eq(resource.status, query.status) : undefined,
+        query.kind ? eq(resource.kind, query.kind) : undefined,
+        q ? matches(q) : undefined,
+      );
+      const order = {
+        updated: [desc(resource.updatedAt)],
+        created: [desc(resource.createdAt)],
+        downloads: [desc(resource.downloadCount), desc(resource.updatedAt)],
+        likes: [desc(resource.likeCount), desc(resource.updatedAt)],
+      }[query.sort ?? "updated"];
       const [items, [totalRow]] = await Promise.all([
         db
           .select({
@@ -839,18 +874,40 @@ export function createCatalog(deps: CatalogDeps) {
             authorHidden: resource.authorHidden,
             version: resourceVersion.version,
             downloadCount: resource.downloadCount,
+            likeCount: resource.likeCount,
             createdAt: resource.createdAt,
+            updatedAt: resource.updatedAt,
             lastReleasedAt: resource.lastReleasedAt,
           })
           .from(resource)
           .leftJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
           .where(where)
-          .orderBy(desc(resource.updatedAt), asc(resource.id))
+          .orderBy(...order, asc(resource.id))
           .limit(pageSize)
           .offset(offset),
         db.select({ total: count() }).from(resource).where(where),
       ]);
       return { items, total: totalRow?.total ?? 0, page, pageSize };
+    },
+
+    /** 数据看板：每种资源有多少、公开了多少、累计下载和点赞 */
+    async stats(): Promise<KindStats[]> {
+      const rows = await db
+        .select({
+          kind: resource.kind,
+          total: count(),
+          listed: sql<number>`count(*) filter (where ${resource.status} = 'listed' and not ${resource.authorHidden})`,
+          downloads: sql<number>`coalesce(sum(${resource.downloadCount}), 0)::bigint`,
+          likes: sql<number>`coalesce(sum(${resource.likeCount}), 0)::bigint`,
+        })
+        .from(resource)
+        .groupBy(resource.kind);
+      return rows.map((r) => ({
+        ...r,
+        listed: Number(r.listed),
+        downloads: Number(r.downloads),
+        likes: Number(r.likes),
+      }));
     },
 
     /** 按 ID 批量取资源的类型、作者和短名（后台拼链接用），不论状态 */

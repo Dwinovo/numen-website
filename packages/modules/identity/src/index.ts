@@ -27,6 +27,7 @@ export type { Auth, EmailLink } from "./auth";
 export { CONTACT_CHANNELS, type ContactChannel, normalizeEmail } from "./contact";
 export { outbox as identityOutbox } from "./db/schema";
 export { type IdentityEvents, identityEventLabels } from "./events";
+export { identityMetrics } from "./metrics";
 export { maskPhone, normalizePhone } from "./phone";
 export type { Authorization, RoleDefinition } from "./rbac/authorization";
 export { identityPermissions } from "./rbac/permissions";

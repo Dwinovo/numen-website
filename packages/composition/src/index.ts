@@ -1,3 +1,4 @@
+import { createAnalytics } from "@numen/analytics";
 import { createAudit } from "@numen/audit";
 import { catalogOutbox, createCatalogModule } from "@numen/catalog";
 import { createOutboxRelay } from "@numen/db-kit";
@@ -35,6 +36,7 @@ import {
   RESOURCE_KINDS,
 } from "./content";
 import type { AppEvents } from "./events";
+import { METRICS } from "./metrics";
 import { DEFAULT_ROLE_KEY } from "./roles";
 import { wireEvents } from "./wiring";
 
@@ -98,6 +100,9 @@ export function createContainer(env: Env = loadEnv()) {
   // 别的模块检查权限都经由 identity
   const authz = identity.authorization;
 
+  // 统计：各模块声明的指标；事件来的在 wiring 里订阅，浏览、下载由模块经 analytics.counter 计数
+  const analytics = createAnalytics({ db, authz, metrics: METRICS });
+
   const storage = createObjectStorage(env);
   const catalog = createCatalogModule({
     db,
@@ -106,6 +111,7 @@ export function createContainer(env: Env = loadEnv()) {
     storage,
     licenses: LICENSES,
     likeReaction: LIKE_REACTION,
+    usage: analytics.counter,
   });
 
   // 站上的各种内容登记在这里，下架、举报、评论、封禁后隐藏都经由它，不直接认识拥有内容的模块
@@ -152,9 +158,10 @@ export function createContainer(env: Env = loadEnv()) {
     storage: staticFiles.storage,
     uploads: staticFiles.uploads,
     artifact: "numen",
+    usage: analytics.counter,
   });
 
-  wireEvents(bus, { catalog, moderation, engagement, identity, inbox: notification.inbox, audit, contents });
+  wireEvents(bus, { catalog, moderation, engagement, identity, inbox: notification.inbox, audit, analytics, contents });
 
   /** 发件箱分发器，由 worker 进程运行；网站进程只写事件不分发 */
   const relay = createOutboxRelay({
@@ -184,6 +191,7 @@ export function createContainer(env: Env = loadEnv()) {
     engagement,
     contents,
     audit,
+    analytics,
     releases,
     async close() {
       await Promise.allSettled([database.close(), redis.quit()]);

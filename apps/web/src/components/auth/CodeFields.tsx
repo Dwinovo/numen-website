@@ -1,9 +1,9 @@
 "use client";
 import type { ContactChannel, VerificationPurpose } from "@numen/identity";
 import { ShieldCheck } from "lucide-react";
-import styles from "@/app/(auth)/auth.module.css";
 import type { ApiError } from "@/lib/api";
 import { AuthField } from "./AuthField";
+import styles from "./auth.module.css";
 import { CONTACT_FIELDS } from "./contacts";
 import { useVerificationCode } from "./useVerificationCode";
 

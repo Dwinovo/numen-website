@@ -1,9 +1,13 @@
 /**
- * analytics：访问与下载统计、看板数据。
- * 这是模块唯一的公开入口。业务还没有实现，按里程碑逐步填充；先声明本模块用到的权限。
+ * analytics：统计。各模块声明的指标（kernel 的 defineMetrics）按天累计，管理后台的数据看板从这里查。
+ * 这是模块唯一的公开入口。
  */
-import { definePermissions } from "@numen/kernel";
-
-export const analyticsPermissions = definePermissions({
-  dashboardView: { key: "analytics.view", description: "查看数据看板" },
-});
+export {
+  type Analytics,
+  type AnalyticsDeps,
+  type BreakdownRow,
+  createAnalytics,
+  type DailySeries,
+  type DayRange,
+} from "./analytics";
+export { analyticsPermissions } from "./permissions";

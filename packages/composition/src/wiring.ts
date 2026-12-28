@@ -1,3 +1,4 @@
+import type { Analytics } from "@numen/analytics";
 import type { Audit } from "@numen/audit";
 import type { Catalog } from "@numen/catalog";
 import type { Engagement } from "@numen/engagement";
@@ -22,6 +23,7 @@ export function wireEvents(
     identity: IdentityModule;
     inbox: Inbox;
     audit: Audit;
+    analytics: Analytics;
     contents: ContentDirectory;
   },
 ) {
@@ -71,4 +73,5 @@ export function wireEvents(
 
   // 所有事件都进操作日志
   bus.subscribeAll((event) => m.audit.record(event));
+  bus.subscribeAll((event) => m.analytics.record(event));
 }

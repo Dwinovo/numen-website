@@ -12,7 +12,7 @@ import {
   type ScanText,
   systemClock,
 } from "@numen/kernel";
-import { asc, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { asc, count, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import type { Auth } from "./auth";
 import { type ContactChannel, normalizeContact, normalizeEmail } from "./contact";
 import { profile, role, user, userRole } from "./db/schema";
@@ -642,6 +642,16 @@ export function createAccounts(deps: AccountsDeps) {
         await emitIdentity(tx, clock, actor, { type: "identity.user_unbanned", payload: { userId: input.userId } });
       });
       await deps.authorization.invalidateAll();
+    },
+
+    /** 数据看板：一共多少账号（不含站点自己的系统账号）、其中被封禁的 */
+    async stats(actor: Actor): Promise<{ total: number; banned: number }> {
+      if (actor.userId !== null) await deps.authorization.require(actor.userId, identityPermissions.userView.key);
+      const [row] = await db
+        .select({ total: count(), banned: sql<number>`count(*) filter (where ${profile.bannedAt} is not null)` })
+        .from(profile)
+        .where(ne(profile.kind, "system"));
+      return { total: row?.total ?? 0, banned: Number(row?.banned ?? 0) };
     },
 
     /** 管理后台的用户列表：按用户名、显示名、邮箱搜索，或者直接给用户 ID。手机号脱敏。 */

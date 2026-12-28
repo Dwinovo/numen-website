@@ -1,6 +1,6 @@
 import { type Db, escapeLike } from "@numen/db-kit";
 import type { Actor, Authorizer, DomainEvent } from "@numen/kernel";
-import { and, count, desc, eq, like, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, like, or, type SQL, sql } from "drizzle-orm";
 import { auditLog } from "./db/schema";
 import { auditPermissions } from "./permissions";
 
@@ -55,6 +55,44 @@ export function createAudit({ db, authz }: AuditDeps) {
           occurredAt: event.occurredAt,
         })
         .onConflictDoNothing();
+    },
+
+    /**
+     * 全部历史事件，按发生时间从早到晚，原样还原成领域事件（统计重建用，在服务器上由运维命令调用）。
+     * 分批读，不一次把整张表读进内存
+     */
+    async *history(batchSize = 500): AsyncIterable<DomainEvent> {
+      let after: { occurredAt: Date; id: string } | null = null;
+      for (;;) {
+        const rows: (typeof auditLog.$inferSelect)[] = await db
+          .select()
+          .from(auditLog)
+          .where(
+            after
+              ? or(
+                  gt(auditLog.occurredAt, after.occurredAt),
+                  and(eq(auditLog.occurredAt, after.occurredAt), gt(auditLog.id, after.id)),
+                )
+              : undefined,
+          )
+          .orderBy(asc(auditLog.occurredAt), asc(auditLog.id))
+          .limit(batchSize);
+        for (const r of rows) {
+          yield {
+            id: r.id,
+            type: r.type,
+            occurredAt: r.occurredAt,
+            payload: r.payload,
+            actor: {
+              userId: r.actorId,
+              client: r.ip ? { ip: r.ip, port: r.port, userAgent: r.userAgent } : null,
+            },
+          };
+        }
+        const last = rows.at(-1);
+        if (!last || rows.length < batchSize) return;
+        after = { occurredAt: last.occurredAt, id: last.id };
+      }
     },
 
     async query(

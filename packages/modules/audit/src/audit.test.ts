@@ -50,3 +50,27 @@ describe("audit", () => {
     expect(denied).toBeInstanceOf(AppError);
   });
 });
+
+describe("audit.history", () => {
+  it("按发生时间从早到晚分批读出全部事件，还原成领域事件", async () => {
+    const db = drizzle({ client: new PGlite() });
+    await migrate(db, { migrationsFolder: auditMigrations.folder });
+    const audit = createAudit({ db, authz: { async require() {} } });
+    const client = { ip: "10.0.0.1", port: 1, userAgent: "UA" };
+    const times = ["2026-01-03", "2026-01-01", "2026-01-02", "2026-01-02"];
+    const events = times.map((t, i) =>
+      createEvent(`m.e${i}`, { i }, { userId: null, client }, new Date(`${t}T00:00:00Z`)),
+    );
+    for (const e of events) await audit.record(e);
+
+    const seen = [];
+    for await (const e of audit.history(2)) seen.push(e);
+    expect(seen.map((e) => e.occurredAt.toISOString().slice(0, 10))).toEqual([
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-02",
+      "2026-01-03",
+    ]);
+    expect(seen[0]).toEqual(events[1]);
+  });
+});

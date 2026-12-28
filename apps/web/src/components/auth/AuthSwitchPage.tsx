@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import styles from "@/app/(auth)/auth.module.css";
 import { AuthSwitch } from "./AuthSwitch";
+import styles from "./auth.module.css";
 import type { AuthTab } from "./auth-dialog";
 
 /** 每一面的独立地址 */

@@ -44,5 +44,13 @@
       "tailwindDirectives": true,
       "cssModules": true
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/src/components/admin/ui/**"],
+      "linter": {
+        "enabled": false
+      }
+    }
+  ]
 }

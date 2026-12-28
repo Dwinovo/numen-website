@@ -4,8 +4,8 @@ import type { DownloadData, McTarget } from "@/components/download/types";
 import { Markdown } from "@/components/markdown/Markdown";
 import { container } from "./container";
 
-/** 本地开发没有 CDN 时，文件由这个接口转发（app/api/mod-releases/files） */
-const FALLBACK_FILES = "/api/mod-releases/files";
+/** 下载都经过这个接口计数，再跳到 CDN 上的文件（app/api/mod-releases/files） */
+const DOWNLOADS = "/api/mod-releases/files";
 
 /**
  * 下载页的数据：全部从发版记录得出。MC 版本和每个 MC 版本有哪些加载器，就是发过的那些，不另外维护列表；
@@ -35,7 +35,7 @@ export async function downloadData(): Promise<DownloadData> {
         name: f.name,
         size: f.size,
         sha256: f.sha256,
-        url: f.url ?? `${FALLBACK_FILES}/${f.objectKey}`,
+        url: `${DOWNLOADS}/${f.objectKey}`,
       })),
       changelog: <Markdown text={r.changelog} />,
     })),

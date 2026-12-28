@@ -1,7 +1,7 @@
 "use client";
 import { Lock, type LucideIcon } from "lucide-react";
 import type { InputHTMLAttributes, ReactNode } from "react";
-import styles from "@/app/(auth)/auth.module.css";
+import styles from "./auth.module.css";
 import { RevealButton, usePasswordReveal } from "./PasswordReveal";
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "placeholder"> {

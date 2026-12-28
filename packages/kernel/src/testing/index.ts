@@ -2,6 +2,7 @@
  * 端口的内存实现：给单元测试和本地开发用。纯 TypeScript，不依赖任何外部服务。
  */
 import type { Clock } from "../clock";
+import type { UsageCounter } from "../metrics";
 import type {
   EmailMessage,
   EmailSender,
@@ -113,5 +114,13 @@ export class MemoryObjectStorage implements ObjectStorage {
   }
   publicUrl() {
     return null;
+  }
+}
+
+/** 记下所有计数，测试里检查模块有没有在该计数的时候计数 */
+export class RecordingUsageCounter implements UsageCounter {
+  readonly counts: { metricKey: string; dimensions?: Record<string, string>; unique?: string }[] = [];
+  async count(metricKey: string, options: { dimensions?: Record<string, string>; unique?: string } = {}) {
+    this.counts.push({ metricKey, ...options });
   }
 }

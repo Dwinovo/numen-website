@@ -13,7 +13,8 @@
     "publish-resource": "tsx --env-file-if-exists=.env.local src/cli/publish.ts",
     "purge-cdn": "tsx --env-file-if-exists=.env.local src/cli/purge-cdn.ts",
     "upload-static": "tsx src/cli/upload-static.ts",
-    "releases": "tsx --env-file-if-exists=.env.local src/cli/releases.ts"
+    "releases": "tsx --env-file-if-exists=.env.local src/cli/releases.ts",
+    "analytics": "tsx --env-file-if-exists=.env.local src/cli/analytics.ts"
   },
   "dependencies": {
     "@numen/composition": "workspace:*",

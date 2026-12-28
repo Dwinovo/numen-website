@@ -4,6 +4,7 @@
  */
 export { CHANNELS, type Channel, outbox as releasesOutbox } from "./db/schema";
 export { type ReleasesEvents, releasesEventLabels } from "./events";
+export { releasesMetrics } from "./metrics";
 export {
   createReleases,
   type PublishInput,

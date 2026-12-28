@@ -2,11 +2,11 @@
 import { UserRound } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import styles from "@/app/(auth)/auth.module.css";
 import { postJson } from "@/lib/api";
 import { safeNext } from "@/lib/safe-next";
 import { notifyViewerChanged } from "@/lib/viewer-events";
 import { AuthField, PasswordField } from "./AuthField";
+import styles from "./auth.module.css";
 import { CodeFields, isCodeError } from "./CodeFields";
 import { useSubmit } from "./useSubmit";
 

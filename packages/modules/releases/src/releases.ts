@@ -10,10 +10,12 @@ import {
   newId,
   type ObjectStorage,
   systemClock,
+  type UsageCounter,
 } from "@numen/kernel";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { CHANNELS, type Channel, outbox, release, releaseFile } from "./db/schema";
-import type { ReleasesEvents } from "./events";
+import type { ReleaseFilesPayload } from "./events";
+import { releasesMetrics } from "./metrics";
 import { compareDotted, isDottedVersion } from "./versions";
 
 export interface ReleasesDeps {
@@ -24,6 +26,8 @@ export interface ReleasesDeps {
   uploads: DirectUpload;
   /** jar 文件名的前缀：<前缀>-<加载器>-<MC 版本>-<发布版本号>.jar，如 numen */
   artifact: string;
+  /** 下载计数（指标 releases.downloads） */
+  usage: UsageCounter;
   clock?: Clock;
 }
 
@@ -133,7 +137,7 @@ const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03
  * 同样的内容重复登记什么也不变（发版会重跑）；同一个版本换了 jar 或提交，一律拒绝。
  * 只有更新日志不同，就是更正日志：照新的改（ADR releases 0003）。运维也能单独改（editChangelog）。
  */
-export function createReleases({ db, storage, uploads, artifact, clock = systemClock }: ReleasesDeps) {
+export function createReleases({ db, storage, uploads, artifact, usage, clock = systemClock }: ReleasesDeps) {
   type Row = typeof release.$inferSelect;
   type FileRow = typeof releaseFile.$inferSelect;
 
@@ -266,7 +270,7 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
         );
         const releaseId = existing?.row.id ?? newId();
         const now = clock.now();
-        const payload: ReleasesEvents["releases.published"] = {
+        const payload: ReleaseFilesPayload = {
           releaseId,
           mc: input.mc,
           version: input.version,
@@ -298,7 +302,9 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
                 sha256: f.sha256,
               })),
             );
-            await appendEvents(tx, outbox, [createEvent("releases.published", payload, actor, now)]);
+            await appendEvents(tx, outbox, [
+              createEvent(existing ? "releases.loaders_added" : "releases.published", payload, actor, now),
+            ]);
           });
         } catch (error) {
           if (uniqueViolation(error)) {
@@ -369,16 +375,49 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
       return { changed: true };
     },
 
-    /** 存储里的文件（本地开发没有 CDN 时由应用转发下载）；只认登记过、没撤回的 */
-    async file(objectKey: string) {
+    /**
+     * 下载一个 jar 并计数（同一访客一天内重复下载同一个文件只算一次）。只认登记过、没撤回的。
+     * 有 CDN 地址就跳过去，没有（本地开发）由应用转发内容
+     */
+    async download(
+      objectKey: string,
+      visitor: string,
+    ): Promise<
+      | { type: "redirect"; url: string }
+      | { type: "inline"; fileName: string; body: Uint8Array; contentType: string }
+      | null
+    > {
       const [row] = await db
-        .select({ name: releaseFile.name })
+        .select({ name: releaseFile.name, loader: releaseFile.loader, mc: release.mc, channel: release.channel })
         .from(releaseFile)
         .innerJoin(release, eq(release.id, releaseFile.releaseId))
         .where(and(eq(releaseFile.objectKey, objectKey), isNull(release.withdrawnAt)));
       if (!row) return null;
+      await usage.count(releasesMetrics.downloads.key, {
+        dimensions: { mc: row.mc, loader: row.loader, channel: row.channel },
+        unique: `${objectKey}\n${visitor}`,
+      });
+      const url = storage.publicUrl(objectKey);
+      if (url) return { type: "redirect", url };
       const object = await storage.get(objectKey);
-      return object && { name: row.name, ...object };
+      if (!object) throw new Error(`对象存储里找不到 ${objectKey}`);
+      return { type: "inline", fileName: row.name, body: object.body, contentType: object.contentType };
+    },
+
+    /** 看板：一共有几个版本号、覆盖多少个 MC 版本，最近几次发版 */
+    async overview(recent = 5) {
+      const rows = await db.select().from(release).where(isNull(release.withdrawnAt));
+      const latest = [...rows].sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()).slice(0, recent);
+      return {
+        versions: new Set(rows.map((r) => releaseLabel(r.version, r.channel))).size,
+        mcVersions: new Set(rows.map((r) => r.mc)).size,
+        releases: rows.length,
+        latest: latest.map((r) => ({
+          mc: r.mc,
+          label: releaseLabel(r.version, r.channel),
+          publishedAt: r.publishedAt,
+        })),
+      };
     },
   };
 }

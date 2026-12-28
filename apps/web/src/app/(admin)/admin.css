@@ -1,0 +1,171 @@
+/*
+ * 管理后台的样式：Tailwind v4 + shadcn/ui 的设计变量。只由 (admin) 根布局引入，和前台的 site.css 互不相干。
+ * 颜色跟随系统的浅色/深色；主色是品牌绿（和前台的 --primary 一致）。
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.985 0.002 145);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #2d8526;
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --warning: oklch(0.666 0.179 58.318);
+  --success: #2d8526;
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: #3e9f33;
+  /*
+   * 图表配色：品牌绿、蓝、洋红，按这个顺序取，一张图最多三组。
+   * 三色两两之间色盲也分得开（OKLab ΔE ≥ 9），对卡片底色的对比都在 3:1 以上；深色主题用同色相调亮的一档
+   */
+  --chart-1: #2d8526;
+  --chart-2: #257de0;
+  --chart-3: #d9558c;
+  --sidebar: oklch(0.975 0.003 145);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: #2d8526;
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.94 0.012 145);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: #3e9f33;
+  /* 品牌方形图标的底色（components/site/Brand），同前台 */
+  --mark-tile: #fbf8f3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.185 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: #4cbb40;
+    --primary-foreground: oklch(0.145 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --warning: oklch(0.769 0.188 70.08);
+    --success: #4cbb40;
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: #4cbb40;
+    --chart-1: #3da832;
+    --chart-2: #338ced;
+    --chart-3: #e24d8b;
+    --sidebar: oklch(0.17 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: #4cbb40;
+    --sidebar-primary-foreground: oklch(0.145 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: #4cbb40;
+    --mark-tile: #0e0e10;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-noto-sc), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* 用户头像（components/site/Avatar）：和前台 site.css 里的 .avatar 同一个算法，底色和墨色换成后台的变量 */
+.avatar {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 22%;
+}
+.avatar[data-round] {
+  border-radius: 999px;
+}
+.avatar-bg {
+  fill: color-mix(in oklab, hsl(var(--hue) 60% 50%) 16%, var(--card));
+}
+.avatar-cell {
+  fill: color-mix(in oklab, hsl(var(--hue) 55% 50%) 70%, var(--foreground));
+}
+
+/*
+ * 后台里嵌前台的内容组件（Markdown 正文、文件浏览器）：这些组件的样式用前台 site.css 的变量名，
+ * 和 shadcn 的变量撞名（前台的 --muted 是次要文字色，这里的 --muted 是浅底色），所以在这一块里按前台的含义
+ * 重新给一遍，取后台的颜色。这一块里只放前台组件，不要再放用 shadcn 变量的东西
+ */
+.site-content {
+  --bg: var(--card);
+  --raised: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  --fg: var(--card-foreground);
+  --muted: var(--muted-foreground);
+  --line: var(--border);
+  --accent: var(--primary);
+  --accent-ink: var(--primary);
+  --danger: var(--destructive);
+  --f-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --spring-hover: ease-out;
+  --spring-hover-duration: 150ms;
+  color: var(--fg);
+}

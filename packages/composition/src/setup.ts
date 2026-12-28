@@ -1,3 +1,4 @@
+import { analyticsMigrations } from "@numen/analytics/migrations";
 import { auditMigrations } from "@numen/audit/migrations";
 import { catalogMigrations } from "@numen/catalog/migrations";
 import { engagementMigrations } from "@numen/engagement/migrations";
@@ -19,6 +20,7 @@ const MIGRATIONS: readonly ModuleMigrations[] = [
   notificationMigrations,
   auditMigrations,
   releasesMigrations,
+  analyticsMigrations,
 ];
 
 /**

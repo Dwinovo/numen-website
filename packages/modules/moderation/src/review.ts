@@ -268,6 +268,24 @@ export function createReview(ctx: Context, deps: ReviewDeps) {
       return { items, total: totalRow?.total ?? 0, page, pageSize };
     },
 
+    /** 数据看板：还有多少待审核、其中被自动检查标记的、最早的一条等了多久 */
+    async stats(actor: Actor): Promise<{ open: number; flagged: number; oldestSubmittedAt: Date | null }> {
+      await authorize(actor, perms.reviewView.key);
+      const [row] = await db
+        .select({
+          open: count(),
+          flagged: sql<number>`count(*) filter (where ${reviewCase.flagged})`,
+          oldest: sql<string | null>`min(${reviewCase.submittedAt})`,
+        })
+        .from(reviewCase)
+        .where(inArray(reviewCase.status, OPEN));
+      return {
+        open: row?.open ?? 0,
+        flagged: Number(row?.flagged ?? 0),
+        oldestSubmittedAt: row?.oldest ? new Date(row.oldest) : null,
+      };
+    },
+
     /** 一条审核：提交快照和每一步的结论。版本内容由调用方向 catalog 取 */
     async detail(caseId: string, actor: Actor): Promise<{ case: CaseSummary; records: ReviewRecord[] } | null> {
       await authorize(actor, perms.reviewView.key);
