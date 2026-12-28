@@ -24,7 +24,8 @@
     "@numen/kernel": "workspace:*",
     "@numen/moderation": "workspace:*",
     "@numen/notification": "workspace:*",
-    "@numen/publishing": "workspace:*"
+    "@numen/publishing": "workspace:*",
+    "@numen/releases": "workspace:*"
   },
   "devDependencies": {
     "@numen/tsconfig": "workspace:*"

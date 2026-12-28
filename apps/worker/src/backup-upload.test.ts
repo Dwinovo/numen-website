@@ -1,22 +1,9 @@
 import { mkdtemp, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ObjectStorage, StoredObject } from "@numen/kernel";
+import { MemoryObjectStorage } from "@numen/kernel/testing";
 import { describe, expect, it } from "vitest";
 import { createBackupUploader } from "./backup-upload";
-
-class MemoryStorage implements ObjectStorage {
-  readonly objects = new Map<string, StoredObject>();
-  async put(key: string, body: Uint8Array, options: { contentType: string }) {
-    this.objects.set(key, { body, contentType: options.contentType });
-  }
-  async get(key: string) {
-    return this.objects.get(key) ?? null;
-  }
-  publicUrl() {
-    return null;
-  }
-}
 
 describe("backup upload", () => {
   it("uploads recent dumps once and skips old or unrelated files", async () => {
@@ -29,7 +16,7 @@ describe("backup upload", () => {
     await writeFile(join(dir, "README"), "x");
     await utimes(join(dir, "numen-20261202-040000.dump"), now, now);
 
-    const storage = new MemoryStorage();
+    const storage = new MemoryObjectStorage();
     const uploader = createBackupUploader({ dir, storage, log: () => {} });
     expect(await uploader.run(now)).toEqual(["numen-20261202-040000.dump"]);
     expect([...storage.objects.keys()]).toEqual(["postgres/numen-20261202-040000.dump"]);
@@ -37,7 +24,7 @@ describe("backup upload", () => {
   });
 
   it("does nothing when the directory is missing", async () => {
-    const uploader = createBackupUploader({ dir: "/no/such/dir", storage: new MemoryStorage(), log: () => {} });
+    const uploader = createBackupUploader({ dir: "/no/such/dir", storage: new MemoryObjectStorage(), log: () => {} });
     expect(await uploader.run()).toEqual([]);
   });
 });

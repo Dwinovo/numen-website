@@ -56,6 +56,27 @@ const schema = z
     STORAGE_URL_SIGN_KEY: optional,
 
     /**
+     * 站方自己发布的静态文件（模组 jar）：local 是本机目录 STORAGE_LOCAL_DIR/static（开发用），cos 是静态资源桶（线上）。
+     * 和用户上传的文件分开：这里的文件公开下载、不签名、内容不变（ADR site 0004、releases 0001）
+     */
+    STATIC_STORAGE_PROVIDER: z.enum(["local", "cos"]).default("local"),
+    /** 静态资源桶，如 numen-static-1250000000，地域同 COS_REGION */
+    STATIC_COS_BUCKET: optional,
+    /** 静态文件对外的地址前缀，如 https://static.numenai.cn；不填就由应用转发 */
+    STATIC_PUBLIC_BASE_URL: z.url().optional(),
+    /** 发给上传方的直传地址走 COS 全球加速域名（桶要先开全球加速） */
+    STATIC_UPLOAD_ACCELERATE: z.stringbool().default(false),
+
+    /**
+     * 模组发版入口（/api/mod-releases）认谁：none 是不开放（本地开发），github 是模组仓库发版工作流的 GitHub OIDC 令牌。
+     * 只认 RELEASE_GITHUB_REPOSITORY_ID 这个仓库（数字 ID）的 RELEASE_GITHUB_WORKFLOW 这个工作流，令牌的受众是 SITE_URL
+     */
+    RELEASE_PUBLISHER: z.enum(["none", "github"]).default("none"),
+    RELEASE_GITHUB_REPOSITORY_ID: optional,
+    /** 如 Dwinovo/minecraft-numen/.github/workflows/publish.yml */
+    RELEASE_GITHUB_WORKFLOW: optional,
+
+    /**
      * 数据库备份的异地副本：none 是只留在服务器上（本地开发），cos 是 worker 把 BACKUP_DIR 里新导出的备份传到 COS_BACKUP_BUCKET。
      * 那个桶开了版本控制和 30 天自动删除，网站的密钥对它只有写入权限，删不掉也读不到。
      */
@@ -88,6 +109,7 @@ const schema = z
         env.SMS_PROVIDER === "tencent" ||
           env.EMAIL_PROVIDER === "tencent" ||
           env.STORAGE_PROVIDER === "cos" ||
+          env.STATIC_STORAGE_PROVIDER === "cos" ||
           env.BACKUP_UPLOAD_PROVIDER === "cos" ||
           env.CDN_PROVIDER === "edgeone" ||
           env.HUMAN_CHECK_PROVIDER === "tencent",
@@ -107,8 +129,10 @@ const schema = z
         env.EMAIL_PROVIDER === "tencent",
         ["EMAIL_FROM", "TENCENT_SES_TEMPLATE_VERIFICATION_CODE", "TENCENT_SES_TEMPLATE_EMAIL_VERIFICATION"],
       ],
-      [env.STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
+      [env.STORAGE_PROVIDER === "local" || env.STATIC_STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
       [env.STORAGE_PROVIDER === "cos", ["COS_BUCKET"]],
+      [env.STATIC_STORAGE_PROVIDER === "cos", ["STATIC_COS_BUCKET"]],
+      [env.RELEASE_PUBLISHER === "github", ["RELEASE_GITHUB_REPOSITORY_ID", "RELEASE_GITHUB_WORKFLOW"]],
       [env.BACKUP_UPLOAD_PROVIDER === "cos", ["COS_BACKUP_BUCKET"]],
       [env.CDN_PROVIDER === "edgeone", ["EDGEONE_ZONE_ID", "CDN_PURGE_HOSTS"]],
       [env.HUMAN_CHECK_PROVIDER === "tencent", ["TENCENT_CAPTCHA_APP_ID", "TENCENT_CAPTCHA_APP_SECRET_KEY"]],
@@ -117,7 +141,7 @@ const schema = z
         ["ALIYUN_ACCESS_KEY_ID", "ALIYUN_ACCESS_KEY_SECRET", "ALIYUN_CAPTCHA_SCENE_ID", "ALIYUN_CAPTCHA_PREFIX"],
       ],
     ];
-    if (env.STORAGE_PROVIDER === "local" && env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
+    if (env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
       ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "必须是绝对路径" });
     }
     for (const [active, keys] of required) {

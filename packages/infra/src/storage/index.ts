@@ -1,6 +1,6 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
-import type { ObjectStorage, StoredObject } from "@numen/kernel";
+import { AppError, type DirectUpload, type ObjectStorage, type StoredObject } from "@numen/kernel";
 
 /**
  * 开发用：对象存在本机目录里。没有公开地址，下载由应用读出来转发。
@@ -37,7 +37,19 @@ export class LocalObjectStorage implements ObjectStorage {
     }
   }
 
+  async delete(key: string) {
+    const file = this.path(key);
+    await Promise.all([rm(file, { force: true }), rm(`${file}.type`, { force: true })]);
+  }
+
   publicUrl(): string | null {
     return null;
+  }
+}
+
+/** 本机目录没有能给外面直接 PUT 的地址：要直传就配 COS（STATIC_STORAGE_PROVIDER=cos） */
+export class NoDirectUpload implements DirectUpload {
+  uploadUrl(): string {
+    throw new AppError("unavailable", "storage.direct_upload_unavailable", "这个环境的存储不支持直传");
   }
 }

@@ -108,6 +108,9 @@ export class MemoryObjectStorage implements ObjectStorage {
   async get(key: string) {
     return this.objects.get(key) ?? null;
   }
+  async delete(key: string) {
+    this.objects.delete(key);
+  }
   publicUrl() {
     return null;
   }

@@ -1,0 +1,345 @@
+import { createHash } from "node:crypto";
+import { appendEvents, type Db, uniqueViolation } from "@numen/db-kit";
+import {
+  type Actor,
+  AppError,
+  type Clock,
+  createEvent,
+  type DirectUpload,
+  isId,
+  newId,
+  type ObjectStorage,
+  systemClock,
+} from "@numen/kernel";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { CHANNELS, type Channel, outbox, release, releaseFile } from "./db/schema";
+import type { ReleasesEvents } from "./events";
+import { compareDotted, isDottedVersion } from "./versions";
+
+export interface ReleasesDeps {
+  db: Db;
+  /** 静态文件的存储：jar 的正式位置和等着核对的上传都在这里 */
+  storage: ObjectStorage;
+  /** 给上传方签发直传地址 */
+  uploads: DirectUpload;
+  /** jar 文件名的前缀：<前缀>-<加载器>-<MC 版本>-<发布版本号>.jar，如 numen */
+  artifact: string;
+  clock?: Clock;
+}
+
+/** 一次发版落在哪：哪个 MC 版本、哪个版本号、哪个渠道 */
+export interface ReleaseTarget {
+  mc: string;
+  version: string;
+  channel: Channel;
+}
+
+export interface UploadSlot {
+  loader: string;
+  uploadId: string;
+  /** PUT 这个地址把 jar 传上来 */
+  putUrl: string;
+  expiresAt: Date;
+}
+
+export interface PublishInput extends ReleaseTarget {
+  commit: string;
+  /** Markdown 原文 */
+  changelog: string;
+  /** 每个加载器一个，uploadId 来自 createUploads */
+  files: readonly { loader: string; uploadId: string }[];
+  /** 谁发的，进操作日志：CI 运行的网址，或者「命令行」 */
+  source: string;
+  /** 补登以前的版本时用原来的发布时间；不给就是现在 */
+  publishedAt?: Date | undefined;
+}
+
+export interface ReleaseFileView {
+  loader: string;
+  name: string;
+  size: number;
+  sha256: string;
+  objectKey: string;
+  /** 公开下载地址（CDN）；null 表示没有，由应用读出来转发（本地开发） */
+  url: string | null;
+}
+
+export interface ReleaseView extends ReleaseTarget {
+  id: string;
+  /** 发布版本号：正式版就是版本号，预发布带渠道（0.1.8-beta） */
+  label: string;
+  commit: string;
+  changelog: string;
+  publishedAt: Date;
+  files: ReleaseFileView[];
+}
+
+const UPLOAD_TTL_SECONDS = 3600;
+const MAX_JAR_BYTES = 128 * 1024 * 1024;
+const MAX_LOADERS = 8;
+const MAX_CHANGELOG_LENGTH = 20_000;
+const LOADER = /^[a-z][a-z0-9]{1,31}$/;
+const COMMIT = /^[0-9a-f]{40}$/;
+const JAR_TYPE = "application/java-archive";
+
+/**
+ * 直传上来、还没核对的文件放在 incoming/ 下（桶上有生命周期规则，一天后自动删）；核对过的才写到 mod/ 下的正式位置。
+ * 命令行补登时也先把文件传到这里，再走同一个 publish
+ */
+export const uploadKey = (uploadId: string) => `incoming/${uploadId}`;
+
+/** 发布版本号，和模组仓库的叫法一致：正式版就是版本号，预发布是 <版本号>-<渠道> */
+export const releaseLabel = (version: string, channel: Channel) =>
+  channel === "release" ? version : `${version}-${channel}`;
+
+const invalid = (code: string, message: string, details?: Record<string, unknown>) =>
+  new AppError("invalid", `releases.${code}`, message, details);
+const conflict = (code: string, message: string, details?: Record<string, unknown>) =>
+  new AppError("conflict", `releases.${code}`, message, details);
+
+function checkMc(mc: string) {
+  if (!isDottedVersion(mc)) throw invalid("mc_invalid", `MC 版本格式不对：${mc}`);
+}
+
+function checkTarget({ mc, version, channel }: ReleaseTarget) {
+  checkMc(mc);
+  if (!isDottedVersion(version))
+    throw invalid("version_invalid", `版本号要是 0.1.8 这样的数字（不带渠道）：${version}`);
+  if (!CHANNELS.includes(channel)) throw invalid("channel_invalid", `渠道只能是 ${CHANNELS.join("、")}`);
+}
+
+function checkLoaders(loaders: readonly string[]) {
+  if (loaders.length === 0 || loaders.length > MAX_LOADERS) {
+    throw invalid("loaders_invalid", `一次发版要有 1 到 ${MAX_LOADERS} 个加载器`);
+  }
+  if (new Set(loaders).size !== loaders.length) throw invalid("loaders_duplicate", "加载器重复了");
+  for (const loader of loaders) {
+    if (!LOADER.test(loader)) throw invalid("loader_invalid", `加载器名不对：${loader}`);
+  }
+}
+
+const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
+/** jar 就是 zip：开头是本地文件头 PK\x03\x04 */
+const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+
+/**
+ * 模组发版。上传方（模组仓库的发版工作流）先 createUploads 拿直传地址、把 jar 直接 PUT 进对象存储，
+ * 再 publish 登记：这里读回文件、自己算大小和 SHA-256、统一命名后放到正式位置，一次事务写进这次发版的所有文件。
+ * 同样的内容重复登记什么也不变（发版会重跑）；同一个版本换了内容、换了提交或更新日志，一律拒绝。
+ */
+export function createReleases({ db, storage, uploads, artifact, clock = systemClock }: ReleasesDeps) {
+  type Row = typeof release.$inferSelect;
+  type FileRow = typeof releaseFile.$inferSelect;
+
+  const fileView = (f: FileRow): ReleaseFileView => ({
+    loader: f.loader,
+    name: f.name,
+    size: f.size,
+    sha256: f.sha256,
+    objectKey: f.objectKey,
+    url: storage.publicUrl(f.objectKey),
+  });
+
+  const view = (r: Row, files: readonly FileRow[]): ReleaseView => ({
+    id: r.id,
+    mc: r.mc,
+    version: r.version,
+    channel: r.channel,
+    label: releaseLabel(r.version, r.channel),
+    commit: r.commit,
+    changelog: r.changelog,
+    publishedAt: r.publishedAt,
+    files: files.map(fileView).sort((a, b) => a.loader.localeCompare(b.loader)),
+  });
+
+  async function filesOf(ids: readonly string[]) {
+    if (ids.length === 0) return new Map<string, FileRow[]>();
+    const rows = await db
+      .select()
+      .from(releaseFile)
+      .where(inArray(releaseFile.releaseId, [...ids]));
+    const map = new Map<string, FileRow[]>();
+    for (const f of rows) map.set(f.releaseId, [...(map.get(f.releaseId) ?? []), f]);
+    return map;
+  }
+
+  async function find(target: ReleaseTarget) {
+    const [row] = await db
+      .select()
+      .from(release)
+      .where(and(eq(release.mc, target.mc), eq(release.version, target.version), eq(release.channel, target.channel)));
+    if (!row) return null;
+    return { row, files: (await filesOf([row.id])).get(row.id) ?? [] };
+  }
+
+  async function readStaged(file: { loader: string; uploadId: string }) {
+    const object = isId(file.uploadId) ? await storage.get(uploadKey(file.uploadId)) : null;
+    if (!object) {
+      throw invalid("upload_missing", `${file.loader} 的文件没有传上来，或者上传地址已经过期`, {
+        loader: file.loader,
+      });
+    }
+    const { body } = object;
+    if (body.byteLength > MAX_JAR_BYTES) throw invalid("file_too_large", `${file.loader} 的文件太大了`);
+    if (!isZip(body)) throw invalid("not_a_jar", `${file.loader} 传上来的不是 jar 文件`);
+    return { loader: file.loader, body, size: body.byteLength, sha256: sha256(body) };
+  }
+
+  return {
+    /** 给这个 MC 版本的几个加载器各签发一个直传地址 */
+    createUploads(input: { mc: string; loaders: readonly string[] }): UploadSlot[] {
+      checkMc(input.mc);
+      checkLoaders(input.loaders);
+      const expiresAt = new Date(clock.now().getTime() + UPLOAD_TTL_SECONDS * 1000);
+      return input.loaders.map((loader) => {
+        const uploadId = newId();
+        return { loader, uploadId, putUrl: uploads.uploadUrl(uploadKey(uploadId), UPLOAD_TTL_SECONDS), expiresAt };
+      });
+    },
+
+    /** 登记一次发版。created：这次写进了新文件；false 表示和已有的完全一样，什么也没变 */
+    async publish(input: PublishInput, actor: Actor): Promise<{ created: boolean; release: ReleaseView }> {
+      checkTarget(input);
+      checkLoaders(input.files.map((f) => f.loader));
+      if (!COMMIT.test(input.commit)) throw invalid("commit_invalid", "提交号要是完整的 40 位");
+      if (input.changelog.length > MAX_CHANGELOG_LENGTH) throw invalid("changelog_too_long", "更新日志太长了");
+
+      const existing = await find(input);
+      if (existing) {
+        const { row } = existing;
+        if (row.withdrawnAt)
+          throw conflict("withdrawn", `${releaseLabel(row.version, row.channel)} 已经撤回，不能再发`);
+        if (row.commit !== input.commit) {
+          throw conflict("commit_changed", `这个版本已经用提交 ${row.commit.slice(0, 7)} 发过了`, {
+            commit: row.commit,
+          });
+        }
+        if (row.changelog !== input.changelog) throw conflict("changelog_changed", "这个版本已经发过，更新日志不一样");
+      }
+
+      const staged = await Promise.all(input.files.map(readStaged));
+      const known = new Map((existing?.files ?? []).map((f) => [f.loader, f]));
+      for (const s of staged) {
+        const prev = known.get(s.loader);
+        if (prev && prev.sha256 !== s.sha256) {
+          throw conflict("file_changed", `这个版本的 ${s.loader} 已经发过，内容不一样`, { loader: s.loader });
+        }
+      }
+
+      const fresh = staged.filter((s) => !known.has(s.loader));
+      if (fresh.length > 0) {
+        const label = releaseLabel(input.version, input.channel);
+        const files = fresh.map((s) => {
+          const name = `${artifact}-${s.loader}-${input.mc}-${label}.jar`;
+          return { ...s, name, objectKey: `mod/${input.mc}/${label}/${name}` };
+        });
+        // 先放好文件再写记录：记录写不进去（并发、断线），重来时同样的字节覆盖同一个位置，没人知道这个地址
+        await Promise.all(
+          files.map((f) =>
+            storage.put(f.objectKey, f.body, { contentType: JAR_TYPE, immutable: true, downloadName: f.name }),
+          ),
+        );
+        const releaseId = existing?.row.id ?? newId();
+        const now = clock.now();
+        const payload: ReleasesEvents["releases.published"] = {
+          releaseId,
+          mc: input.mc,
+          version: input.version,
+          channel: input.channel,
+          commit: input.commit,
+          loaders: files.map((f) => f.loader),
+          source: input.source,
+        };
+        try {
+          await db.transaction(async (tx) => {
+            if (!existing) {
+              await tx.insert(release).values({
+                id: releaseId,
+                mc: input.mc,
+                version: input.version,
+                channel: input.channel,
+                commit: input.commit,
+                changelog: input.changelog,
+                publishedAt: input.publishedAt ?? now,
+              });
+            }
+            await tx.insert(releaseFile).values(
+              files.map((f) => ({
+                releaseId,
+                loader: f.loader,
+                name: f.name,
+                objectKey: f.objectKey,
+                size: f.size,
+                sha256: f.sha256,
+              })),
+            );
+            await appendEvents(tx, outbox, [createEvent("releases.published", payload, actor, now)]);
+          });
+        } catch (error) {
+          if (uniqueViolation(error)) {
+            throw conflict("concurrent", "这个版本正被另一个请求同时登记，稍后重试");
+          }
+          throw error;
+        }
+      }
+
+      await Promise.all(input.files.map((f) => storage.delete(uploadKey(f.uploadId))));
+      const saved = await find(input);
+      if (!saved) throw new Error("刚登记的版本查不到");
+      return { created: fresh.length > 0, release: view(saved.row, saved.files) };
+    },
+
+    /** 下载页：所有没撤回的版本。MC 版本从新到旧，同一 MC 版本里版本号从新到旧，同一版本号按渠道稳定的在前 */
+    async list(): Promise<ReleaseView[]> {
+      const rows = await db.select().from(release).where(isNull(release.withdrawnAt));
+      const files = await filesOf(rows.map((r) => r.id));
+      return rows
+        .sort(
+          (a, b) =>
+            compareDotted(b.mc, a.mc) ||
+            compareDotted(b.version, a.version) ||
+            CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel),
+        )
+        .map((r) => view(r, files.get(r.id) ?? []));
+    },
+
+    /**
+     * 撤回：下载页不再列出、文件删掉，同一个版本不能再发。返回删掉的文件的公开地址，调用方拿去刷新 CDN
+     * （文件是永久缓存的，不刷新边缘节点还会继续发）。已经撤回的再撤一次什么也不做
+     */
+    async withdraw(target: ReleaseTarget, reason: string, actor: Actor): Promise<{ removedUrls: string[] }> {
+      checkTarget(target);
+      const found = await find(target);
+      if (!found) throw new AppError("not_found", "releases.not_found", "没有这个版本");
+      if (found.row.withdrawnAt) return { removedUrls: [] };
+      const now = clock.now();
+      await db.transaction(async (tx) => {
+        await tx.update(release).set({ withdrawnAt: now, withdrawReason: reason }).where(eq(release.id, found.row.id));
+        await appendEvents(tx, outbox, [
+          createEvent(
+            "releases.withdrawn",
+            { releaseId: found.row.id, mc: target.mc, version: target.version, channel: target.channel, reason },
+            actor,
+            now,
+          ),
+        ]);
+      });
+      await Promise.all(found.files.map((f) => storage.delete(f.objectKey)));
+      return { removedUrls: found.files.flatMap((f) => storage.publicUrl(f.objectKey) ?? []) };
+    },
+
+    /** 存储里的文件（本地开发没有 CDN 时由应用转发下载）；只认登记过、没撤回的 */
+    async file(objectKey: string) {
+      const [row] = await db
+        .select({ name: releaseFile.name })
+        .from(releaseFile)
+        .innerJoin(release, eq(release.id, releaseFile.releaseId))
+        .where(and(eq(releaseFile.objectKey, objectKey), isNull(release.withdrawnAt)));
+      if (!row) return null;
+      const object = await storage.get(objectKey);
+      return object && { name: row.name, ...object };
+    },
+  };
+}
+
+export type Releases = ReturnType<typeof createReleases>;

@@ -1,4 +1,4 @@
-import type { ObjectStorage, StoredObject } from "@numen/kernel";
+import type { DirectUpload, ObjectStorage, StoredObject } from "@numen/kernel";
 import COS from "cos-nodejs-sdk-v5";
 import type { UrlSigner } from "../cdn/url-sign";
 
@@ -15,12 +15,14 @@ export interface CosStorageOptions {
   publicBaseUrl?: string | undefined;
   /** CDN 开了鉴权时，给公开地址加签名 */
   signUrl?: UrlSigner | undefined;
+  /** 直传地址走全球加速域名（桶要先开全球加速）：上传方在海外（GitHub Actions）时快很多 */
+  accelerateUploads?: boolean | undefined;
 }
 
 const YEAR = 365 * 86400;
 
-/** 腾讯云 COS。存储桶本身私有，公开的文件经 CDN 回源访问 */
-export class CosObjectStorage implements ObjectStorage {
+/** 腾讯云 COS。存储桶本身私有，公开的文件经 CDN 回源访问；直传用预签名的 PUT 地址 */
+export class CosObjectStorage implements ObjectStorage, DirectUpload {
   private readonly cos: COS;
 
   constructor(private readonly options: CosStorageOptions) {
@@ -65,6 +67,21 @@ export class CosObjectStorage implements ObjectStorage {
       if ((error as { statusCode?: number }).statusCode === 404) return null;
       throw error;
     }
+  }
+
+  async delete(key: string) {
+    await this.cos.deleteObject(this.target(key));
+  }
+
+  uploadUrl(key: string, expiresSeconds: number): string {
+    return this.cos.getObjectUrl({
+      ...this.target(key),
+      Method: "PUT",
+      Sign: true,
+      Expires: expiresSeconds,
+      Protocol: "https:",
+      UseAccelerate: this.options.accelerateUploads ?? false,
+    });
   }
 
   publicUrl(key: string): string | null {

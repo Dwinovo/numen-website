@@ -1,0 +1,29 @@
+import { CHANNELS } from "@numen/releases";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { container } from "@/server/container";
+import { ciEndpoint } from "@/server/http";
+import { assertCallerMayPublish } from "@/server/release-api";
+
+const body = z.object({
+  mc: z.string().max(16),
+  version: z.string().max(32),
+  channel: z.enum(CHANNELS),
+  commit: z.string().max(40),
+  changelog: z.string().max(20_000),
+  files: z.array(z.object({ loader: z.string().max(32), uploadId: z.string().max(64) })).max(8),
+});
+
+/**
+ * 发版第二步：登记这次发版（文件已经直传上来）。201 是新发布，200 是和已有的完全一样（重跑），
+ * 409 是这个版本已经有不一样的内容或者已撤回
+ */
+export const POST = ciEndpoint(async ({ request, caller, actor }) => {
+  const input = body.parse(await request.json());
+  assertCallerMayPublish(caller, input.mc, input.commit);
+  const { created, release } = await container().releases.publish({ ...input, source: caller.run }, actor);
+  return NextResponse.json(
+    { release },
+    { status: created ? 201 : 200, headers: { "Cache-Control": "private, no-store" } },
+  );
+});

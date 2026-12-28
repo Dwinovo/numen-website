@@ -9,7 +9,7 @@ import { CosObjectStorage } from "@numen/infra";
  *
  *   pnpm --filter @numen/worker upload-static [--dir media] <文件>...
  *
- * 在运维的电脑上跑，用运维自己的密钥（网站运行时的密钥碰不到这个桶）：
+ * 在运维的电脑上跑，用运维自己的密钥（网站运行时的密钥只能碰模组 jar 用的 incoming/、mod/ 两个前缀）：
  * TENCENT_SECRET_ID、TENCENT_SECRET_KEY、STATIC_COS_BUCKET，可选 COS_REGION（默认 ap-shanghai）；
  * 用临时密钥（如 tccli 登录得到的）时再给 TENCENT_SESSION_TOKEN。
  * 打印出来的 key 填进代码（如 components/home/HeroVideo.tsx）。

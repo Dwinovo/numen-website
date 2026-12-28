@@ -93,11 +93,39 @@ export interface ObjectStorage {
     options: { contentType: string; immutable?: boolean; downloadName?: string },
   ): Promise<void>;
   get(key: string): Promise<StoredObject | null>;
+  /** 删掉一个对象；不存在也不报错 */
+  delete(key: string): Promise<void>;
   /**
    * 浏览器能直接访问的地址（CDN），可能带有时效的签名，每次下载现取；
    * 返回 null 表示没有公开地址，由应用自己读出来转发
    */
   publicUrl(key: string): string | null;
+}
+
+/**
+ * 直传：给调用方一个有时效的地址，让它把文件直接 PUT 进对象存储，不经过网站服务器
+ * （大文件、跨境的上传方，比如 GitHub Actions 发版）。只签发地址，不读不写；传上来的东西由业务代码再读回来核对
+ */
+export interface DirectUpload {
+  /** key 的 PUT 地址，expiresSeconds 秒内有效 */
+  uploadUrl(key: string, expiresSeconds: number): string;
+}
+
+/**
+ * 机器调用方（CI 流水线）的身份：调用方带着外部签发的短期凭证（GitHub Actions 的 OIDC 令牌），
+ * 实现核对签名、受众，以及是不是允许的那个仓库的那条流水线；不认识就返回 null。
+ * 业务接口只看核对出来的分支和提交，不认识具体是哪家 CI
+ */
+export interface CiCaller {
+  /** 流水线跑在哪条分支上；不是分支（tag、PR）为 null */
+  branch: string | null;
+  commit: string;
+  /** 这次运行的网址，记进操作日志 */
+  run: string;
+}
+
+export interface CiVerifier {
+  verify(token: string): Promise<CiCaller | null>;
 }
 
 /**
@@ -127,11 +155,12 @@ export interface ContentScanner {
 }
 
 /**
- * CDN：发布新版本后让边缘节点丢掉缓存的旧页面（旧页面引用的脚本在新版本里已经不存在）。
- * 只管「全部刷新」，按网址刷新以后需要再加。
+ * CDN：发布新版本后让边缘节点丢掉缓存的旧页面（旧页面引用的脚本在新版本里已经不存在）；
+ * 删掉的文件（撤回的模组版本）按网址刷新，不然边缘节点还会按永久缓存继续发
  */
 export interface CdnPurger {
   purgeAll(): Promise<void>;
+  purgeUrls(urls: readonly string[]): Promise<void>;
 }
 
 /**

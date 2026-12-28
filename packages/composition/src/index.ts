@@ -12,7 +12,9 @@ import {
   createHumanVerifier,
   createObjectStorage,
   createRedis,
+  createReleasePublisherVerifier,
   createSmsSender,
+  createStaticStorage,
   type Env,
   loadEnv,
   RedisRateLimiter,
@@ -22,6 +24,7 @@ import { type ClientHeaderNames, createContentDirectory, InProcessEventBus, type
 import { createModeration, moderationOutbox } from "@numen/moderation";
 import { createNotificationModule } from "@numen/notification";
 import { createPublishing } from "@numen/publishing";
+import { createReleases, releasesOutbox } from "@numen/releases";
 import {
   COMMENTABLE,
   CONTENT_TYPES,
@@ -142,12 +145,21 @@ export function createContainer(env: Env = loadEnv()) {
 
   const audit = createAudit({ db, authz });
 
+  // 模组发版：jar 放静态资源桶，公开下载；发版工作流凭 GitHub OIDC 令牌直传、登记（ADR releases 0001）
+  const staticFiles = createStaticStorage(env);
+  const releases = createReleases({
+    db,
+    storage: staticFiles.storage,
+    uploads: staticFiles.uploads,
+    artifact: "numen",
+  });
+
   wireEvents(bus, { catalog, moderation, engagement, identity, inbox: notification.inbox, audit, contents });
 
   /** 发件箱分发器，由 worker 进程运行；网站进程只写事件不分发 */
   const relay = createOutboxRelay({
     db,
-    outboxes: [identityOutbox, catalogOutbox, moderationOutbox, engagementOutbox],
+    outboxes: [identityOutbox, catalogOutbox, moderationOutbox, engagementOutbox, releasesOutbox],
     bus,
     onError: (error, event) => console.error(`[outbox] ${event.type} ${event.id} 分发失败，稍后重试`, error),
   });
@@ -157,8 +169,10 @@ export function createContainer(env: Env = loadEnv()) {
     clientHeaders,
     /** 数据库备份的异地副本放哪里（worker 定时上传）；null 表示不传 */
     backupStorage: createBackupStorage(env),
-    /** 发布后刷新 CDN 缓存（部署脚本经 worker 的 purge-cdn 命令调用） */
+    /** 发布后刷新 CDN 缓存（部署脚本经 worker 的 purge-cdn 命令调用）；撤回模组版本后按网址刷新 */
     cdn: createCdnPurger(env),
+    /** 模组发版入口认的调用方（发版工作流） */
+    releasePublisher: createReleasePublisherVerifier(env),
     database,
     redis,
     relay,
@@ -170,6 +184,7 @@ export function createContainer(env: Env = loadEnv()) {
     engagement,
     contents,
     audit,
+    releases,
     async close() {
       await Promise.allSettled([database.close(), redis.quit()]);
     },

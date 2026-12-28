@@ -5,6 +5,7 @@ import { identityMigrations } from "@numen/identity/migrations";
 import { type ModuleMigrations, runMigrations } from "@numen/infra";
 import { moderationMigrations } from "@numen/moderation/migrations";
 import { notificationMigrations } from "@numen/notification/migrations";
+import { releasesMigrations } from "@numen/releases/migrations";
 import { OFFICIAL_ACCOUNT } from "./content";
 import type { Container } from "./index";
 import { BUILTIN_ROLES, PERMISSIONS } from "./roles";
@@ -17,6 +18,7 @@ const MIGRATIONS: readonly ModuleMigrations[] = [
   engagementMigrations,
   notificationMigrations,
   auditMigrations,
+  releasesMigrations,
 ];
 
 /**

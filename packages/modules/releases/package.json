@@ -1,0 +1,24 @@
+{
+  "name": "@numen/releases",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "模组发版：每个 MC 版本每次发版的 jar 和更新日志，下载页从这里读",
+  "exports": {
+    ".": "./src/index.ts",
+    "./migrations": "./src/migrations.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@numen/db-kit": "workspace:*",
+    "@numen/kernel": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@numen/tsconfig": "workspace:*"
+  }
+}

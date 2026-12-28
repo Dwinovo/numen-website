@@ -1,6 +1,14 @@
 import "server-only";
 import type { Viewer } from "@numen/identity";
-import { type Actor, AppError, type ClientInfo, clientFromHeaders, type ErrorKind, isAppError } from "@numen/kernel";
+import {
+  type Actor,
+  AppError,
+  type CiCaller,
+  type ClientInfo,
+  clientFromHeaders,
+  type ErrorKind,
+  isAppError,
+} from "@numen/kernel";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { container } from "./container";
@@ -74,6 +82,29 @@ export function mutation<P = Record<string, never>>(
       if (!viewer) throw new AppError("unauthorized", "request.unauthorized", "请先登录");
       const actor: Actor = { userId: viewer.userId, client: requestClient(request) };
       const result = await handler({ request, params: await params, viewer, actor });
+      if (result instanceof NextResponse) return result;
+      return NextResponse.json(result ?? { ok: true }, { headers: { "Cache-Control": "private, no-store" } });
+    } catch (error) {
+      return errorResponse(error);
+    }
+  };
+}
+
+/**
+ * CI 流水线（模组仓库的发版工作流）调用的接口共用的外壳：从 Authorization: Bearer 取它的短期令牌，
+ * 交给 releasePublisher 核对是不是允许的仓库和工作流，再把错误转成统一的 JSON。不看 Cookie，也不查来源页面。
+ * handler 返回 NextResponse 就原样返回，否则作为 JSON
+ */
+export function ciEndpoint(handler: (ctx: { request: Request; caller: CiCaller; actor: Actor }) => Promise<unknown>) {
+  return async (request: Request): Promise<NextResponse> => {
+    try {
+      const token = request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+      if (!token)
+        throw new AppError("unauthorized", "ci.token_missing", "缺少凭证（Authorization: Bearer <OIDC 令牌>）");
+      const caller = await container().releasePublisher.verify(token);
+      if (!caller) throw new AppError("forbidden", "ci.token_rejected", "凭证无效、过期，或者不是允许的仓库和工作流");
+      const actor: Actor = { userId: null, client: requestClient(request) };
+      const result = await handler({ request, caller, actor });
       if (result instanceof NextResponse) return result;
       return NextResponse.json(result ?? { ok: true }, { headers: { "Cache-Control": "private, no-store" } });
     } catch (error) {

@@ -1,70 +1,50 @@
 "use client";
-import { Download, GitCommitHorizontal } from "lucide-react";
 import { Fragment, useState } from "react";
-import { formatBytes, formatDate, formatRelative } from "@/components/catalog/format";
+import { formatBytes, formatDate } from "@/components/catalog/format";
 import { Accordion } from "@/components/site/Accordion";
 import { Mark } from "@/components/site/Brand";
-import { BrandIcon, GITHUB, PLATFORMS } from "@/components/site/brands";
+import { BrandIcon, PLATFORMS } from "@/components/site/brands";
 import { DownloadButton } from "@/components/site/DownloadButton";
-import { GITHUB_URL } from "@/components/site/links";
 import { SelectMenu } from "@/components/site/SelectMenu";
 import { useScramble } from "@/components/site/useScramble";
 import { ChannelSwitch } from "./ChannelSwitch";
 import styles from "./download.module.css";
-import type { ChangeKind, Channel, DownloadData, Loader, ModBuild, ModFile } from "./types";
+import { loaderInfo } from "./loaders";
+import type { Channel, DownloadData, ModRelease } from "./types";
 
 type TagTone = "neutral" | "solid" | "accent" | "info" | "success" | "warning" | "destructive";
 
-/**
- * 加载器的名字和 logo（public/images/loaders）。logo 都取自各自官方的仓库：
- * NeoForge 是 neoforged/NeoForge 的 .idea/icon.svg，Fabric 是 FabricMC/fabric-docs 的 public/favicon.png，
- * Forge 是 MinecraftForge/MinecraftForge 的 docs/assets/Forge_logo.svg 里的铁砧（深色模式换成浅色，不然看不见）
- */
-const LOADERS: Record<Loader, { label: string; icon: string }> = {
-  fabric: { label: "Fabric", icon: "/images/loaders/fabric.png" },
-  neoforge: { label: "NeoForge", icon: "/images/loaders/neoforge.svg" },
-  forge: { label: "Forge", icon: "/images/loaders/forge.svg" },
-};
 /** 渠道名照 Modrinth / CurseForge 的叫法用英文，玩家看惯了 */
-const CHANNEL_LABEL: Record<Channel, string> = { release: "Release", beta: "Beta", alpha: "Alpha", dev: "Dev" };
+const CHANNEL_LABEL: Record<Channel, string> = { release: "Release", beta: "Beta", alpha: "Alpha" };
 /** 同一版本的几个渠道排列的先后：越稳定越靠前，位置固定，不随发布先后变 */
 const CHANNEL_ORDER: readonly Channel[] = ["release", "beta", "alpha"];
-/** 渠道的颜色：Release 绿、Beta 蓝、Alpha 琥珀、Dev 灰。Release 是常态，只在要和别的渠道并排挑的时候才打标签 */
-const CHANNEL_TONE: Record<Channel, TagTone> = { release: "success", beta: "info", alpha: "warning", dev: "neutral" };
-/** 改动种类的标签：新功能深色实心，改进蓝、修复绿，不兼容红色实心（同参考的 New / Improved / Fixed / Breaking） */
-const CHANGE_TAG: Record<ChangeKind, { label: string; tone: TagTone }> = {
-  feat: { label: "新功能", tone: "solid" },
-  improve: { label: "改进", tone: "info" },
-  fix: { label: "修复", tone: "success" },
-  breaking: { label: "不兼容", tone: "destructive" },
-};
+/** 渠道的颜色：Release 绿、Beta 蓝、Alpha 琥珀。Release 是常态，只在要和别的渠道并排挑的时候才打标签 */
+const CHANNEL_TONE: Record<Channel, TagTone> = { release: "success", beta: "info", alpha: "warning" };
 
-/** 这次构建里这个加载器的文件 */
-const fileOf = (b: ModBuild, loader: Loader) => b.files.find((f) => f.loader === loader);
+/** 这次发版里这个加载器的文件 */
+const fileOf = (b: ModRelease, loader: string) => b.files.find((f) => f.loader === loader);
 
 /**
- * 下载页的主体，从上到下三块（照 Node.js 的下载页）：
+ * 下载页的主体，从上到下两块（照 Node.js 的下载页）：
  * 1. 发布版本：一句话选好「适用于 Minecraft 几的什么加载器版言出法随几」，下面一个框里是这个文件和下载按钮；
  *    下拉只选到版本号；文件框左边拨渠道（这个版本没发的渠道变灰），中间是这个渠道的文件，右边下载；
- * 2. 实时构建：模组仓库每次提交自动打的包，同一个 MC 版本和加载器；
- * 3. 更新日志：这个组合的全部发布版本，从新到旧；上面选了哪个版本，就只展开哪个。
- * 文件都在 CDN 上，按钮直接链过去；页面被 CDN 缓存，选择只在浏览器里做，不改地址。
+ * 2. 更新日志：这个组合的全部发布版本，从新到旧；上面选了哪个版本，就只展开哪个。
+ * 有哪些 MC 版本、加载器、版本全从发版记录来（server/releases.tsx）。文件都在 CDN 上，按钮直接链过去；
+ * 页面被 CDN 缓存，选择只在浏览器里做，不改地址。
+ * 模组仓库每次提交自动打包的「实时构建」等那边有了流程再加回来（git 历史里有原来的设计）。
  */
-export function DownloadCenter({ data, now }: { data: DownloadData; now: Date }) {
-  // 默认选最近一次发版的 MC 版本
+export function DownloadCenter({ data }: { data: DownloadData }) {
+  // 默认选最新的 MC 版本（发版记录按 MC 版本从新到旧排）
   const [mc, setMc] = useState(data.releases[0]?.mc ?? data.targets[0]?.mc ?? "");
   const loaders = data.targets.find((t) => t.mc === mc)?.loaders ?? [];
-  const [chosenLoader, setLoader] = useState<Loader | undefined>(loaders[0]);
+  const [chosenLoader, setLoader] = useState<string | undefined>(loaders[0]);
   // 换了 MC 版本、原来的加载器那边没有时，落到第一个
   const loader = chosenLoader && loaders.includes(chosenLoader) ? chosenLoader : loaders[0];
   const [chosenVersion, setVersion] = useState<string | undefined>();
   // 更新日志里点过开关的条目。默认只开选中版本的几条，点一下就和默认反过来
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
 
-  const ofTarget = (pool: readonly ModBuild[]) =>
-    pool.filter((b) => b.mc === mc && loader !== undefined && fileOf(b, loader) !== undefined);
-  const releases = ofTarget(data.releases);
-  const devBuilds = ofTarget(data.devBuilds);
+  const releases = data.releases.filter((b) => b.mc === mc && loader !== undefined && fileOf(b, loader) !== undefined);
   // 版本号（新的在前，去重）；换了条件、原来选的版本号不在里面了，就选最新的
   const versions = [...new Set(releases.map((b) => b.version))];
   const version = chosenVersion !== undefined && versions.includes(chosenVersion) ? chosenVersion : versions[0];
@@ -102,9 +82,9 @@ export function DownloadCenter({ data, now }: { data: DownloadData; now: Date })
           的
           <SelectMenu
             label="加载器"
-            options={loaders.map((l) => ({ key: l, ...LOADERS[l] }))}
+            options={loaders.map((l) => ({ key: l, ...loaderInfo(l) }))}
             current={loader ?? ""}
-            onChange={(key) => setLoader(key as Loader)}
+            onChange={setLoader}
           />
           <span>
             版<b className={styles.pickerBrand}>言出法随</b>
@@ -123,7 +103,7 @@ export function DownloadCenter({ data, now }: { data: DownloadData; now: Date })
           {variants.length > 0 && loader ? (
             <ReleaseFile builds={variants} loader={loader} />
           ) : (
-            <p className={`empty ${styles.empty}`}>这个组合还没有发布版本，可以看看下面的实时构建。</p>
+            <p className={`empty ${styles.empty}`}>这个组合还没有发布版本。</p>
           )}
           <footer className={styles.fileFoot}>
             <p>
@@ -140,32 +120,6 @@ export function DownloadCenter({ data, now }: { data: DownloadData; now: Date })
               。由于上述平台需对新版本进行审核，其上架时间通常晚于本站。
             </p>
           </footer>
-        </div>
-      </section>
-
-      <section id="dev" className={`rise-in ${styles.dev}`} aria-labelledby="dev-title">
-        <header className={styles.sectionHead}>
-          <h2 id="dev-title">实时构建</h2>
-        </header>
-        <p className={styles.sectionDesc}>
-          由最新的
-          <a className={styles.brandLink} href={GITHUB.url} target="_blank" rel="noopener">
-            <BrandIcon brand={GITHUB} className={styles.brandIcon} />
-            代码仓库
-          </a>
-          实时构建模组文件，适合尝鲜，使用前请务必备份。
-        </p>
-        <div className={styles.devCard}>
-          {devBuilds.length > 0 && loader ? (
-            <ul className={styles.devList}>
-              {devBuilds.map((b, index) => {
-                const file = fileOf(b, loader);
-                return file && <DevRow key={b.id} build={b} file={file} now={now} latest={index === 0} />;
-              })}
-            </ul>
-          ) : (
-            <p className={`empty ${styles.empty}`}>这个组合还没有实时构建。</p>
-          )}
         </div>
       </section>
 
@@ -195,7 +149,7 @@ export function DownloadCenter({ data, now }: { data: DownloadData; now: Date })
  * 文件名和下载按钮之间的空地上，一个高度模糊的品牌方块极慢地自转、漂移，像一团光。底色从左往右一层很淡的渠道色，跟着渠道变。
  * 拨过的渠道换版本后还留着；新版本没发这个渠道，就落到它发过的最稳定的那个。
  */
-function ReleaseFile({ builds, loader }: { builds: readonly ModBuild[]; loader: Loader }) {
+function ReleaseFile({ builds, loader }: { builds: readonly ModRelease[]; loader: string }) {
   const [chosen, setChosen] = useState<Channel | undefined>();
   const build = builds.find((b) => b.channel === chosen) ?? builds[0];
   const file = build && fileOf(build, loader);
@@ -234,14 +188,13 @@ function ReleaseFile({ builds, loader }: { builds: readonly ModBuild[]; loader: 
   );
 }
 
-/** 更新日志一条的标题行：版本号、渠道、最新、有不兼容改动时一个红标签、日期 */
-function LogHead({ build, latest }: { build: ModBuild; latest: boolean }) {
+/** 更新日志一条的标题行：版本号、渠道、最新、日期 */
+function LogHead({ build, latest }: { build: ModRelease; latest: boolean }) {
   return (
     <span className={styles.logHeadRow}>
       <span className={styles.logVersion}>{build.version}</span>
       <ChannelBadge channel={build.channel} />
       {latest && <Tag tone="accent">最新</Tag>}
-      {build.changelog.some((g) => g.kind === "breaking") && <Tag tone="destructive">不兼容</Tag>}
       <time className={styles.logDate} dateTime={build.publishedAt.toISOString()}>
         {formatDate(build.publishedAt)}
       </time>
@@ -249,48 +202,9 @@ function LogHead({ build, latest }: { build: ModBuild; latest: boolean }) {
   );
 }
 
-/** 更新日志一条的内容：一条改动一行，前面一个种类标签 */
-function LogBody({ build }: { build: ModBuild }) {
-  return (
-    <ul className={styles.changes}>
-      {build.changelog.flatMap((group) =>
-        group.items.map((item) => (
-          <li key={`${group.kind}-${item}`}>
-            <Tag tone={CHANGE_TAG[group.kind].tone}>{CHANGE_TAG[group.kind].label}</Tag>
-            <span>{item}</span>
-          </li>
-        )),
-      )}
-    </ul>
-  );
-}
-
-/**
- * 一个实时构建（照 21st.dev 的 Prompt Versions）：左边一个提交图标；上行是提交号（链到 GitHub）、最新、时间和大小，
- * 下行是原样的提交说明；右边下载。
- */
-function DevRow({ build, file, now, latest }: { build: ModBuild; file: ModFile; now: Date; latest: boolean }) {
-  return (
-    <li data-latest={latest || undefined}>
-      <GitCommitHorizontal className={styles.devIcon} size={16} aria-hidden="true" />
-      <div className={styles.devMain}>
-        <div className={styles.devMeta}>
-          <a className={styles.devSha} href={`${GITHUB_URL}/commit/${build.commit.sha}`}>
-            {build.commit.sha}
-          </a>
-          {latest && <Tag tone="accent">最新</Tag>}
-          <time dateTime={build.publishedAt.toISOString()} title={formatDate(build.publishedAt)}>
-            {formatRelative(build.publishedAt, now)}
-          </time>
-          <span>{formatBytes(file.size)}</span>
-        </div>
-        <p className={styles.devMessage}>{build.commit.message}</p>
-      </div>
-      <a className={styles.devDownload} href={file.url} download aria-label={`下载 ${file.name}`}>
-        <Download size={16} aria-hidden="true" />
-      </a>
-    </li>
-  );
+/** 更新日志一条的内容：发版流程生成的 Markdown，服务端已经渲染好 */
+function LogBody({ build }: { build: ModRelease }) {
+  return <div className={styles.changelog}>{build.changelog}</div>;
 }
 
 function ChannelBadge({ channel }: { channel: Channel }) {

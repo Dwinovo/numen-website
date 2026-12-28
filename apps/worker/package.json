@@ -12,12 +12,14 @@
     "grant-role": "tsx --env-file-if-exists=.env.local src/cli/grant-role.ts",
     "publish-resource": "tsx --env-file-if-exists=.env.local src/cli/publish.ts",
     "purge-cdn": "tsx --env-file-if-exists=.env.local src/cli/purge-cdn.ts",
-    "upload-static": "tsx src/cli/upload-static.ts"
+    "upload-static": "tsx src/cli/upload-static.ts",
+    "releases": "tsx --env-file-if-exists=.env.local src/cli/releases.ts"
   },
   "dependencies": {
     "@numen/composition": "workspace:*",
     "@numen/infra": "workspace:*",
     "@numen/kernel": "workspace:*",
+    "@numen/releases": "workspace:*",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
