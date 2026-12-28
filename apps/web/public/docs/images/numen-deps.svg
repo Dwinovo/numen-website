@@ -33,7 +33,7 @@
 
   <!-- 引擎 jar -->
   <rect x="32" y="250" width="556" height="320" rx="8" fill="none" stroke="#3E6FA8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="572" y="540" text-anchor="end" font-size="13" fill="#3E6FA8">引擎 jar（模组 numen_api）</text>
+  <text x="572" y="540" text-anchor="end" font-size="13" fill="#3E6FA8">引擎 jar（模组 numen）</text>
 
   <rect x="56" y="274" width="508" height="72" rx="8" fill="#E3EDF7" stroke="#3E6FA8" stroke-width="1.5"/>
   <text x="310" y="303" text-anchor="middle" font-size="16" font-weight="700" fill="#1F2328">Numen API</text>

@@ -1,13 +1,16 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # 把模组内置的技能和人设作为官方资源上架（作者 numen，直接公开）。
 # 用法：apps/worker/scripts/publish-official.sh <模组仓库>/plugins/minecraft/common/src/main/resources/numen [版本号]
 # 同一版本号重复执行会报「版本号要比已有的大」，模组内容更新后换一个更大的版本号再跑。
-set -euo pipefail
+# 只用 POSIX sh 和 worker 自己的 tsx：本机（读 .env.local）和线上 worker 镜像里（Alpine，没有 bash 和 pnpm）都能跑，
+# 线上：把资源目录挂进一次性容器，docker compose run --rm -v <目录>:/res:ro migrate sh scripts/publish-official.sh /res
+set -eu
 
-SRC="${1:?要给出模组资源目录（含 skills/ 和 persona/）}"
+SRC="$(cd "${1:?要给出模组资源目录（含 skills/ 和 persona/）}" && pwd)"
 VERSION="${2:-1.0.0}"
 LICENSE="LGPL-3.0-or-later"
-publish() { pnpm --silent --filter @numen/worker run publish-resource "$@" --author numen --version "$VERSION" --license "$LICENSE"; }
+cd "$(dirname "$0")/.."
+publish() { node_modules/.bin/tsx --env-file-if-exists=.env.local src/cli/publish.ts "$@" --author numen --version "$VERSION" --license "$LICENSE"; }
 
 # 技能：短名取自 SKILL.md；这里补中文显示名和简介
 skill() { publish skill "$SRC/skills/minecraft/$1" --title "$2" --summary "$3"; }
