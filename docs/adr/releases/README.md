@@ -5,4 +5,5 @@
 | 编号 | 日期 | 决定 | 状态 |
 |---|---|---|---|
 | [0001](0001-mod-jars-via-ci-direct-upload.md) | 12-28 | 发版工作流凭 GitHub OIDC 直传静态资源桶、按 MC 版本登记，网站自己核对大小和哈希；下载页全部从发版记录得出 | 已接受，已落地；被 0002 修订 |
-| [0002](0002-editable-changelog-and-upload-acceleration.md) | 12-28 | 运维可以改写已发版本的更新日志（发版接口照旧拒绝不一致）；直传开 COS 全球加速 | 已接受，已落地 |
+| [0002](0002-editable-changelog-and-upload-acceleration.md) | 12-28 | 运维可以改写已发版本的更新日志（发版接口照旧拒绝不一致）；直传开 COS 全球加速 | 已接受，已落地；接口部分被 0003 取代 |
+| [0003](0003-republish-corrects-changelog.md) | 12-28 | 同一版本重新登记时 jar 和提交都没变、只有更新日志不同，就更正日志并返回 200 | 已接受，已落地 |

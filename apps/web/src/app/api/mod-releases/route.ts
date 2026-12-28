@@ -15,8 +15,8 @@ const body = z.object({
 });
 
 /**
- * 发版第二步：登记这次发版（文件已经直传上来）。201 是新发布，200 是和已有的完全一样（重跑），
- * 409 是这个版本已经有不一样的内容或者已撤回
+ * 发版第二步：登记这次发版（文件已经直传上来）。201 是新发布，200 是 jar 和提交都和已有的一样
+ * （重跑；更新日志不同就照新的更正），409 是这个版本的 jar 或提交不一样，或者已撤回
  */
 export const POST = ciEndpoint(async ({ request, caller, actor }) => {
   const input = body.parse(await request.json());

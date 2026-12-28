@@ -13,7 +13,7 @@ export interface ReleasesEvents {
     source: string;
   };
   "releases.withdrawn": { releaseId: string; mc: string; version: string; channel: string; reason: string };
-  /** 运维改写了已发版本的更新日志 */
+  /** 改了已发版本的更新日志：发版流程重新登记时更正，或者运维改写 */
   "releases.changelog_edited": { releaseId: string; mc: string; version: string; channel: string };
 }
 

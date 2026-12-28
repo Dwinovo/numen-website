@@ -130,8 +130,8 @@ const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03
 /**
  * 模组发版。上传方（模组仓库的发版工作流）先 createUploads 拿直传地址、把 jar 直接 PUT 进对象存储，
  * 再 publish 登记：这里读回文件、自己算大小和 SHA-256、统一命名后放到正式位置，一次事务写进这次发版的所有文件。
- * 同样的内容重复登记什么也不变（发版会重跑）；同一个版本换了内容、换了提交或更新日志，一律拒绝。
- * 更新日志发出去以后只有运维能改（editChangelog）：发版流程里两份日志对不上是出错了，人工改写是另一回事。
+ * 同样的内容重复登记什么也不变（发版会重跑）；同一个版本换了 jar 或提交，一律拒绝。
+ * 只有更新日志不同，就是更正日志：照新的改（ADR releases 0003）。运维也能单独改（editChangelog）。
  */
 export function createReleases({ db, storage, uploads, artifact, clock = systemClock }: ReleasesDeps) {
   type Row = typeof release.$inferSelect;
@@ -178,6 +178,21 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
     return { row, files: (await filesOf([row.id])).get(row.id) ?? [] };
   }
 
+  async function writeChangelog(row: Row, changelog: string, actor: Actor) {
+    const now = clock.now();
+    await db.transaction(async (tx) => {
+      await tx.update(release).set({ changelog }).where(eq(release.id, row.id));
+      await appendEvents(tx, outbox, [
+        createEvent(
+          "releases.changelog_edited",
+          { releaseId: row.id, mc: row.mc, version: row.version, channel: row.channel },
+          actor,
+          now,
+        ),
+      ]);
+    });
+  }
+
   async function readStaged(file: { loader: string; uploadId: string }) {
     const object = isId(file.uploadId) ? await storage.get(uploadKey(file.uploadId)) : null;
     if (!object) {
@@ -220,7 +235,6 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
             commit: row.commit,
           });
         }
-        if (row.changelog !== input.changelog) throw conflict("changelog_changed", "这个版本已经发过，更新日志不一样");
       }
 
       const staged = await Promise.all(input.files.map(readStaged));
@@ -230,6 +244,11 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
         if (prev && prev.sha256 !== s.sha256) {
           throw conflict("file_changed", `这个版本的 ${s.loader} 已经发过，内容不一样`, { loader: s.loader });
         }
+      }
+
+      // 文件和提交都核对过了，才认更正日志：被拒的请求不会顺带改掉日志
+      if (existing && existing.row.changelog !== input.changelog) {
+        await writeChangelog(existing.row, input.changelog, actor);
       }
 
       const fresh = staged.filter((s) => !known.has(s.loader));
@@ -346,18 +365,7 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
       if (found.row.withdrawnAt)
         throw conflict("withdrawn", `${releaseLabel(target.version, target.channel)} 已经撤回`);
       if (found.row.changelog === changelog) return { changed: false };
-      const now = clock.now();
-      await db.transaction(async (tx) => {
-        await tx.update(release).set({ changelog }).where(eq(release.id, found.row.id));
-        await appendEvents(tx, outbox, [
-          createEvent(
-            "releases.changelog_edited",
-            { releaseId: found.row.id, mc: target.mc, version: target.version, channel: target.channel },
-            actor,
-            now,
-          ),
-        ]);
-      });
+      await writeChangelog(found.row, changelog, actor);
       return { changed: true };
     },
 

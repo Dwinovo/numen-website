@@ -67,7 +67,7 @@ describe("releases", () => {
     expect(storage.objects.get(release.files[0]!.objectKey)?.contentType).toBe("application/java-archive");
   });
 
-  it("同样的内容重跑什么也不变；换了文件、提交、更新日志都拒绝", async () => {
+  it("同样的内容重跑什么也不变；换了文件、提交都拒绝", async () => {
     const { db, ship } = await setup();
     await ship(target, { neoforge: jar("n") });
     expect((await ship(target, { neoforge: jar("n") })).created).toBe(false);
@@ -81,10 +81,6 @@ describe("releases", () => {
     expect(await err(ship({ ...target, commit: "e".repeat(40) }, { neoforge: jar("n") }))).toEqual([
       "conflict",
       "releases.commit_changed",
-    ]);
-    expect(await err(ship({ ...target, changelog: "另一份" }, { neoforge: jar("n") }))).toEqual([
-      "conflict",
-      "releases.changelog_changed",
     ]);
     // 补上另一个加载器可以
     expect((await ship(target, { neoforge: jar("n"), fabric: jar("f") })).created).toBe(true);
@@ -141,6 +137,32 @@ describe("releases", () => {
     expect((await releases.file("mod/26.4.1/0.1.8-beta/numen-fabric-26.4.1-0.1.8-beta.jar"))?.name).toBe(
       "numen-fabric-26.4.1-0.1.8-beta.jar",
     );
+  });
+
+  it("jar 和提交都没变、只有更新日志不同：更正日志；jar 或提交也变了就拒绝，日志不动", async () => {
+    const { db, releases, ship } = await setup();
+    await ship(target, { neoforge: jar("n") });
+    const fixed = { ...target, changelog: "### 修复\n\n- 改正的" };
+    const { created, release } = await ship(fixed, { neoforge: jar("n") });
+    expect(created).toBe(false);
+    expect(release.changelog).toBe(fixed.changelog);
+    expect((await db.select().from(outbox)).map((e) => e.type)).toEqual([
+      "releases.published",
+      "releases.changelog_edited",
+    ]);
+
+    const code = (p: Promise<unknown>) =>
+      p.then(
+        () => null,
+        (e: AppError) => e.code,
+      );
+    expect(await code(ship({ ...target, changelog: "### 别的" }, { neoforge: jar("changed") }))).toBe(
+      "releases.file_changed",
+    );
+    expect(await code(ship({ ...target, commit: "e".repeat(40), changelog: "### 别的" }, { neoforge: jar("n") }))).toBe(
+      "releases.commit_changed",
+    );
+    expect((await releases.list())[0]?.changelog).toBe(fixed.changelog);
   });
 
   it("运维改写更新日志：文件不动、记进操作日志，之后按新日志重跑也不算变化；撤回的、空的不改", async () => {
