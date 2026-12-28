@@ -21,30 +21,30 @@ description: "言出法随的三层架构：Minecraft、开放给大语言模型
 
 ~~~lua
 -- 手持背包里的蛋糕右键女仆，驯服就完成了
-numen.use.entity(maid, {item = "minecraft:cake"})
+minecraft.use_entity(maid, {item = "minecraft:cake"})
 ~~~
 
-但言出法随的身体是服务端上的玩家实体，没有自己的客户端。如果一个界面是服务端的标准容器菜单，比如箱子、熔炉这种只靠格子交互的界面，智能体照样能用 `numen.use.block` 打开、用 `numen.gui` 操作格子，不需要插件；可如果界面里有按钮、输入框，或者依赖客户端才有的状态，智能体就用不了了。指令也是同理，智能体能用 `numen.mc.run` 执行它有权限执行的任何指令，不需要插件。它右键这类方块时，右键在服务端产生的效果照常生效，只是界面不会出现。右键一个已驯服的女仆并不会打开女仆界面。这时插件就需要把界面里的功能封装成 Lua API，比如切换女仆的工作模式、修改她的日程。智能体虽然看不到界面，得到的结果却和普通玩家点界面完全一样，就像这样（完整实现见 [`plugins/tlm`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/tlm)）：
+但言出法随的身体是服务端上的玩家实体，没有自己的客户端，也不会去操作界面里的格子。原版的箱子、熔炉这些方块，内置的 Minecraft 插件已经提供了现成的 Lua API，比如用 `minecraft.put`、`minecraft.take` 存取箱子里的东西，用 `minecraft.furnace_input` 往熔炉里放原料，不需要另写插件；模组自己的界面就没有这样的 API 了，不管它是只靠格子交互，还是有按钮、输入框，或者依赖客户端才有的状态，智能体都用不了。指令则不需要插件，智能体能用 `minecraft.run_command` 执行它有权限执行的任何指令。它右键模组的方块时，右键在服务端产生的效果照常生效，只是界面不会出现。右键一个已驯服的女仆并不会打开女仆界面。这时插件就需要把界面里的功能封装成 Lua API，比如切换女仆的工作模式、修改她的日程。智能体虽然看不到界面，得到的结果却和普通玩家点界面完全一样，就像这样（完整实现见 [`plugins/tlm`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/tlm)）：
 
 ~~~lua
--- 812 是女仆的实体编号，可以从 numen.scan.entities 的结果里读到
+-- maid@3f9a1c 是女仆的编号，可以从 minecraft.entities 的结果里读到
 -- 把她的工作模式切换成种地
-tlm.maid.task("touhou_little_maid:farm", {maid = 812})
+tlm.maid_task("touhou_little_maid:farm", {maid = "maid@3f9a1c"})
 -- 修改她的日程：晚上干活，白天睡觉
-tlm.maid.config(812, {schedule = "night"})
+tlm.maid_config("maid@3f9a1c", {schedule = "night"})
 ~~~
 
 "[是，史蒂夫模型](https://github.com/YesSteveModel/YesSteveModel)"的插件也是如此。你可能会问，"是，史蒂夫模型"本身就有更换模型的指令，为什么还要注册新的 API？
 
-原因在于，截至 2026 年 10 月它仍未完全开源，我们只能通过指令与它交互。智能体本身能用 `numen.mc.run` 执行指令，`numen.mc.run("help <指令>")` 还会列出这条指令接下来能填什么。可是"是，史蒂夫模型"更换模型的指令需要管理员权限，智能体通常没有，连这条指令都看不到，自然也不知道有哪些模型、每个模型的 id 是什么。就像走进一家没有菜单的餐馆，知道可以点菜，却不知道厨房里有哪些菜。所以插件以服务器的权限、只对智能体自己执行这条指令，把"列出可用的模型"和"换成指定的模型"封装成了 Lua API，换完还会读回它身上穿的模型，确认真的换成了（完整实现见 [`plugins/ysm`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/ysm)）：
+原因在于，截至 2026 年 10 月它仍未完全开源，我们只能通过指令与它交互。智能体本身能用 `minecraft.run_command` 执行指令，`minecraft.run_command("help <指令>")` 还会列出这条指令接下来能填什么。可是"是，史蒂夫模型"更换模型的指令需要管理员权限，智能体通常没有，连这条指令都看不到，自然也不知道有哪些模型、每个模型的 id 是什么。就像走进一家没有菜单的餐馆，知道可以点菜，却不知道厨房里有哪些菜。所以插件以服务器的权限、只对智能体自己执行这条指令，把"列出可用的模型"和"换成指定的模型"封装成了 Lua API，换完还会读回它身上穿的模型，确认真的换成了（完整实现见 [`plugins/ysm`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/ysm)）：
 
 ~~~lua
 -- 查看外观信息，一次返回三样东西：
 -- 现在穿的模型、所有能换的模型清单、当前模型可选的贴图
-local looks = ysm.model.options()
+local looks = ysm.models()
 -- 按清单里的 id 换成指定的模型
 -- 注意要用 id（如 "misc/1_alex"），不是模型的显示名
-ysm.model.switch("misc/1_alex")
+ysm.switch_model("misc/1_alex")
 ~~~
 
 基于这套架构，可以总结出一条原则。服务端的玩家实体本身能完成的事，优先用[技能](./skills)教会它；它完成不了的事，比如只存在于客户端的界面和功能，就只能用[插件](./plugins)封装成 Lua API 供它调用。

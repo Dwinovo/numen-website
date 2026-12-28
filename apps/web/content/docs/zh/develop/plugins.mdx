@@ -7,7 +7,7 @@ description: "为言出法随编写插件，向智能体注册新的 Lua API，�
 
 插件是连接其他模组与言出法随的桥梁。它向智能体注册新的 Lua API，让智能体能做到原版交互做不到的事，比如操作只在客户端存在的界面，或者调用一条没有补全、不知道该填什么的指令。
 
-插件既可以由模组作者直接写进自己的模组，也可以由任何人写成一个独立的兼容模组，同时依赖目标模组和言出法随。言出法随内置的五个插件对接时用的也是本章介绍的同一个入口，只是它们没有自己的模组入口，而是打包在言出法随里，由言出法随在目标模组存在时调用它们各自的 `install(...)`（参数各不相同），所以参考它们时只看其中 `NumenPlugins.register` 那一段即可。如果你还不确定某个模组需要插件还是技能，请先阅读[架构概览](./)。
+插件既可以由模组作者直接写进自己的模组，也可以由任何人写成一个独立的兼容模组，同时依赖目标模组和言出法随。言出法随内置的联动插件对接时用的也是本章介绍的同一个入口，只是它们没有自己的模组入口，而是打包在言出法随里，由言出法随在目标模组存在时调用它们各自的 `install(...)`（参数各不相同），所以参考它们时只看其中 `NumenPlugins.register` 那一段即可。如果你还不确定某个模组需要插件还是技能，请先阅读[架构概览](./)。
 
 ---
 
@@ -24,7 +24,7 @@ description: "为言出法随编写插件，向智能体注册新的 Lua API，�
 
 ### 添加依赖
 
-如果你还不了解言出法随由哪些部分组成、该依赖哪个坐标，请先阅读[依赖关系](./dependencies)。下面以最常见的情况为例，只依赖精简 API。如果你依赖的是 0.1.4，请先看依赖关系页里"0.1.4 的已知问题"，那个版本需要换一种写法。
+如果你还不了解言出法随由哪些部分组成、该依赖哪个坐标，请先阅读[依赖关系](./dependencies)。下面以最常见的情况为例，只依赖精简 API。如果你依赖的是 0.1.4，请先看依赖关系页里"0.1.4 的已知问题"，那个版本需要换一种写法。本章按 0.1.7 起的 API 来写，更早的版本里 Lua 函数还分组，写法不同。
 
 言出法随的 API 发布在 [numen-maven](https://github.com/Dwinovo/numen-maven)。插件只需要在编译时依赖精简版的 API 包（classifier 为 `api`），运行时的引擎由玩家安装的言出法随提供，你的模组不需要携带任何言出法随的代码。
 
@@ -50,7 +50,7 @@ dependencies {
 
 ```toml
 [[dependencies.mymod]]
-    modId = "numen_api"
+    modId = "numen"
     type = "optional"
     versionRange = "*"
     ordering = "AFTER"
@@ -61,7 +61,7 @@ dependencies {
 
 ```toml
 [[dependencies.mymod_numen]]
-    modId = "numen_api"
+    modId = "numen"
     type = "required"
     versionRange = "*"
     ordering = "AFTER"
@@ -77,7 +77,7 @@ dependencies {
 
 `ordering = "AFTER"` 让你的模组在言出法随之后构造。即使顺序反了，`NumenPlugins.register` 也会等言出法随就绪再执行，这里只是和言出法随自己的写法保持一致。
 
-`ApiError`、`ErrorKind` 等少数类型不在精简 API 里，而在 `agent` 模块中，它会随精简 API 的依赖信息自动带进编译类路径。如果编译时找不到它们，可以用 `./gradlew dependencies --configuration compileClasspath` 查看是否带进来了。
+`ApiError`、`ErrorKind` 等少数类型不在精简 API 里，而在 `script` 模块中，它会随精简 API 的依赖信息自动带进编译类路径。如果编译时找不到它们，可以用 `./gradlew dependencies --configuration compileClasspath` 查看是否带进来了。
 
 ## 第一步 登记插件
 
@@ -91,7 +91,7 @@ dependencies {
 public class MyMod {
     public MyMod(IEventBus bus) {
         // 只有装了言出法随，才加载对接代码
-        if (ModList.get().isLoaded("numen_api")) {
+        if (ModList.get().isLoaded("numen")) {
             MyModNumen.install();
         }
     }
@@ -102,68 +102,69 @@ public class MyMod {
 // 对接代码单独一个类
 public final class MyModNumen {
     static void install() {
-        // "mymod" 是你的名字空间，你注册的函数在 Lua 里都写成 mymod.<组>.<函数>
+        // "mymod" 是你的名字空间，你注册的函数在 Lua 里都写成 mymod.<函数>
         NumenPlugins.register("mymod", numen -> {
-            numen.api("mana", "Your mana and the spells you can cast.", ManaApi.class);
+            numen.api(ManaApi.class);
         });
     }
 }
 ```
 
-名字空间一般就用你的模组 id 或它的简写。它必须以小写字母开头，只含小写字母、数字和下划线，最长 48 个字符，并且不能和 Lua 的关键字、言出法随已占用的名字（比如 `numen`）或已有的模块名重复。在模组构造时登记即可，引擎内部的各个部分什么时候就绪，由言出法随替你等。
+名字空间一般就用你的模组 id 或它的简写。它必须以小写字母开头，只含小写字母、数字和下划线，最长 48 个字符，不能是 Lua 的关键字或 Lua 自带的全局名（比如 `string`、`table`），也不能和已被占用的名字空间（比如 Numen API 的 `numen`、内置 Minecraft 插件的 `minecraft`）重复。在模组构造时登记即可，引擎内部的各个部分什么时候就绪，由言出法随替你等。
 
 ## 第二步 编写一组 Lua API
 
-`numen.api(组名, 一句话说明, 类)` 把一个类里的函数登记成一组 Lua API。组名用一个领域名词，比如 `mana`，于是这组函数在 Lua 里就是 `mymod.mana.xxx`。一句话说明会出现在模型每一轮都能看到的 API 索引里，所以要写清楚这一组管什么。
+`numen.api(类)` 把一个类里的函数登记成 Lua API，函数直接挂在你的名字空间下，比如下面 `ManaApi` 里的 `mana` 和 `cast`，在 Lua 里就是 `mymod.mana` 和 `mymod.cast`。起名有个习惯：身体的动作用一个动词（`walk`、`dig`），读一样东西用名词（`self`、`items`），找东西用 `find_` 加名词（`find_block`）。模型每一轮只能看到装了哪些名字空间，要用时再查，所以建议再用 `numen.guide(Markdown 文本)` 给你的名字空间写一份说明，讲清楚这个插件管什么、几个函数怎样配合。
 
 下面是 `ManaApi` 的完整写法。本章用到的类型分别在这些包里。
 
 | 包 | 类型 |
 |---|---|
-| `com.dwinovo.numen.api` | `NumenPlugins`、`NumenApi`、`CompanionEvent` |
-| `com.dwinovo.numen.sdk` | `@Fn` 等注解、`ServerCall`、`ClientCall`、`Pending`、`Job`、`EntityRef`、`Call`、`ApiTester` |
-| `com.dwinovo.numen.agent.script` | `ApiError`、`ErrorKind` |
-| `com.dwinovo.numen.permission` | `Action` |
-| `com.dwinovo.numen.entity` | `NumenPlayer`（智能体的身体）、`BodyDelta` |
+| `com.dwinovo.numen.api` | `NumenPlugins`、`NumenApi`、`CompanionEvent`、`Questions` |
+| `com.dwinovo.numen.api.sdk` | `@Fn` 等注解、`ServerCall`、`ClientCall`、`Pending`、`Job`、`EntityRef`、`Call`、`ApiTester` |
+| `com.dwinovo.numen.script` | `ApiError`、`ErrorKind` |
+| `com.dwinovo.numen.api.permission` | `Action` |
+| `com.dwinovo.numen.api.entity` | `NumenPlayer`（智能体的身体） |
+| `com.dwinovo.numen.api.describe` | `Describer` |
 
 
 ```java
-import com.dwinovo.numen.sdk.*;                     // @Fn、@Doc、ServerCall、EntityRef、Call 等
-import com.dwinovo.numen.agent.script.ApiError;     // 来自自动带入的 agent 模块
-import com.dwinovo.numen.agent.script.ErrorKind;
+import com.dwinovo.numen.api.sdk.*;                 // @Fn、@Doc、ServerCall、EntityRef、Call 等
+import com.dwinovo.numen.script.ApiError;           // 来自自动带入的 script 模块
+import com.dwinovo.numen.script.ErrorKind;
 import net.minecraft.world.entity.Entity;
 import java.util.Optional;
 
 public final class ManaApi {
 
-    // ---- mymod.mana.get() ----
+    // ---- mymod.mana() ----
 
     /** 返回值是一个 record，在 Lua 里会变成一张表 {current = 80, max = 100} */
     public record Mana(@Doc("Mana you have now.") int current,
                        @Doc("Most mana you can hold.") int max) {}
 
     @Fn("Your mana now and the most you can hold.")
-    @Example("mymod.mana.get()")
+    @Example("mymod.mana()")
     @Note("Read-only.")
-    @SeeAlso("mymod.mana.cast")
-    public static Mana get(ServerCall call) {
+    @SeeAlso("mymod.cast")
+    public static Mana mana(ServerCall call) {
         // call.her() 是智能体的身体，一个服务端的玩家实体
         MagicData data = MagicData.of(call.her());
-        return new Mana(data.mana(), data.maxMana());
+        return new ManaState(data.mana(), data.maxMana());
     }
 
-    // ---- mymod.mana.cast(spell, {target = ...}) ----
+    // ---- mymod.cast(spell, {target = ...}) ----
 
     /** 参数也是一个 record，每个组件是一个参数 */
     public record Cast(@Doc("The spell's id, e.g. fireball.") String spell,
-                       @Doc("The entity to cast it on: an id or an entity from numen.scan.entities.")
+                       @Doc("The entity to cast it on: an id or an entity from minecraft.entities.")
                        @Omitted("cast it in front of you")
                        Optional<EntityRef> target) {}
 
     @Fn("Cast one of your spells.")
-    @Example("mymod.mana.cast(\"heal\")")
-    @Example("mymod.mana.cast(\"fireball\", {target = 184})")
-    @SeeAlso("mymod.mana.get")
+    @Example("mymod.cast(\"heal\")")
+    @Example("mymod.cast(\"fireball\", {target = \"zombie@3f9a1c\"})")
+    @SeeAlso("mymod.mana")
     public static void cast(ServerCall call, Cast args) {
         MagicData data = MagicData.of(call.her());
         Spell spell = Spells.byId(args.spell());
@@ -171,7 +172,7 @@ public final class ManaApi {
             // 失败一律抛 ApiError，说清楚错在哪，再给一行能照抄的下一步
             throw new ApiError(ErrorKind.NOT_FOUND,
                     "there is no spell '" + args.spell() + "'",
-                    Call.of("mymod.spell.list"));
+                    Call.of("mymod.spells"));
         }
         if (data.mana() < spell.cost()) {
             throw new ApiError(ErrorKind.NO_MATERIAL,
@@ -189,12 +190,12 @@ public final class ManaApi {
 
 ```lua
 -- 先看看还剩多少法力
-local mana = mymod.mana.get()
+local mana = mymod.mana()
 
 -- 法力够的话，对最近的一只怪物放火球
 if mana.current >= 20 then
-  local foe = numen.scan.entities("hostile")[1]
-  mymod.mana.cast("fireball", {target = foe})
+  local foe = minecraft.entities("hostile")[1]
+  mymod.cast("fireball", {target = foe})
 end
 ```
 
@@ -206,21 +207,21 @@ end
 |---|---|
 | 方法名 | Lua 里的函数名。驼峰会换成下划线，`castSpell` 就是 `cast_spell`。名字和 Java 关键字冲突时，用 `@Fn(value = "...", name = "switch")` 这样指定，方法本身可以叫 `switch_`。 |
 | 第一个参数 | 函数在哪里执行，见下文"在服务端还是客户端执行"。 |
-| 第二个参数 | 一个 record，它的每个组件是一个参数。不是 `Optional` 的按顺序作为位置参数，`Optional` 的放进最后的选项表，比如 `{target = 184}`。函数不收参数时，省略第二个参数。 |
+| 第二个参数 | 一个 record，它的每个组件是一个参数。不是 `Optional` 的按顺序作为位置参数，`Optional` 的放进最后的选项表，比如 `{target = "zombie@3f9a1c"}`。函数不收参数时，省略第二个参数。 |
 | 返回类型 | 交回什么，以及什么时候交回，见下文"交回结果"。 |
 
 参数还有两个注解，用来写出更顺手的调用方式。
 
 | 注解 | 作用 | 例子 |
 |---|---|---|
-| `@Positional` | 写在一个 `Optional` 参数上，让它作为可以省略的位置参数，而不是放进选项表。它必须是最后一个位置参数。 | `numen.gui.put("minecraft:coal", 8)` 里的 `8` |
-| `@Rest` | 写在最后一个 `List` 参数上，收下其余全部位置参数。 | `numen.scan.blocks("iron_ore", "deepslate_iron_ore")` |
+| `@Positional` | 写在一个 `Optional` 参数上，让它作为可以省略的位置参数，而不是放进选项表。它必须是最后一个位置参数。 | `minecraft.put(chest, "minecraft:coal", 8)` 里的 `8` |
+| `@Rest` | 写在最后一个 `List` 参数上，收下其余全部位置参数。 | `minecraft.find_blocks("iron_ore", "deepslate_iron_ore")` |
 
 方法必须是 `public static`，所在的类也必须是 `public`。
 
 ### 给模型看的说明
 
-模型对你的函数一无所知，它能读到的只有你写在注解里的说明。这些说明会自动生成 API 索引和帮助，模型可以随时用 `numen.api.help("mymod.mana.cast")` 查看一个函数的完整用法。
+模型对你的函数一无所知，它能读到的只有你写在注解里的说明。这些说明会自动生成 API 索引和帮助，模型可以随时用 `ApiSearch` 工具查看一个函数的完整用法，比如查 `select:mymod.cast`。
 
 | 注解 | 写什么 |
 |---|---|
@@ -252,7 +253,7 @@ end
 | `Pending<R>` | 要等一会儿才有结果，比如等主人同意、等下一个游戏刻，或者等一件几秒内必然做完的短动作。等待期间不占用智能体的身体。 |
 | `Job<R>` | 一件要占用身体、持续一段时间的活，比如一路走过去、一直战斗到目标倒下。它会占用智能体唯一的任务槽，程序等它收尾才拿到结果。 |
 
-`Job` 和"几秒内必然做完的短动作"都需要你自己写一个任务（`TaskRecord` 和它对应的 `Task`），本章不展开，可以参考 [`plugins/kaleidoscope`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/kaleidoscope) 里的 `PotActRecord` 与 `PotActTask`。大多数 API 用不到它，当场返回或用 `Pending` 等一下就够了。
+`Job` 和"几秒内必然做完的短动作"都需要你自己写一个任务（`TaskRecord` 和它对应的 `Task`），本章不展开，可以参考 [`plugins/kaleidoscope`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/kaleidoscope) 里的 `PotActRecord` 与 `PotActTask`，以及它在登记时用 `numen.taskRunner` 说明这种任务由谁来执行。大多数 API 用不到它，当场返回或用 `Pending` 等一下就够了。
 
 参数和返回值支持这些类型，它们会自动和 Lua 的值互相转换。
 
@@ -282,22 +283,22 @@ end
 
 智能体对世界做的、会影响到别人的事，比如右键别人的实体、执行一条指令，是否允许由言出法随的权限层统一裁决，主人可以设置规则，必要时还会弹窗询问主人。所以你的函数里**不要自己写"能不能做"的判断**，而是使用 `ServerCall` 提供的原语，权限层会在执行的那一刻替你裁决。
 
-- `call.use(实体, 够不够得着, 动作)` 用于对一只实体做某件事。第二个参数是 `ServerCall.Reach`，一般写 `ServerCall.Reach.hand()`，表示和玩家伸手能交互的距离一样，需要更远就写 `Reach.hand(多出的格数)`。它会检查够不够得着、过权限层，放行之后再执行你的动作。[`plugins/tlm`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/tlm) 里设置女仆工作模式的函数就是这样写的。
+- `call.use(实体, 够不够得着, 动作)` 用于对一只实体做某件事。第二个参数是 `ServerCall.Reach`，一般写 `ServerCall.Reach.hand()`，表示和玩家伸手能交互的距离一样，需要更远就写 `Reach.hand(多出的格数)`。它会检查够不够得着、过权限层，放行之后再执行你的动作。够不着就当场以 `OUT_OF_REACH` 失败，函数不会替智能体走过去。[`plugins/tlm`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/tlm) 里设置女仆工作模式的函数就是这样写的。
 - `call.authorize(动作)` 用于其他需要裁决的事，返回一个 `Pending`，放行后才继续。
 - `call.onHer()` 用于以服务器的权限执行一条只作用于智能体自己的指令。比如 `call.onHer().run("ysm model set", "misc/1_alex")` 实际执行的是 `ysm model set <智能体的名字> misc/1_alex`，目标总是智能体自己，紧跟在你给的前缀后面。它不适合需要把别人当目标、或者以智能体为来源执行的指令。
 
 权限层只管会影响到世界和别人的事。只作用于智能体自己的事，比如把它自己传送走、消耗它自己的经验，不需要过权限层，直接做即可，但要把它的身体变了什么如实告诉它，见下文"告诉智能体发生了什么"。
 
-`call.authorize` 收的"动作"是 `com.dwinovo.numen.permission.Action`，用它的工厂方法描述要做的事。它是一个固定的集合，只有下表这些。如果你要做的事找不到贴合的一种，不要硬套，可以改为执行对应的指令（指令本身会过权限层），或者到 GitHub 提 issue 请求新增。
+`call.authorize` 收的"动作"是 `com.dwinovo.numen.api.permission.Action`，用它的工厂方法描述要做的事。它是一个固定的集合，只有下表这些。如果你要做的事找不到贴合的一种，不要硬套，可以改为执行对应的指令（指令本身会过权限层），或者到 GitHub 提 issue 请求新增。
 
 | 工厂方法 | 描述的动作 |
 |---|---|
 | `Action.useBlock(坐标, 方块状态)` | 右键一个方块 |
 | `Action.breakBlock(坐标, 方块状态)` | 挖掉一个方块 |
 | `Action.place(坐标, 当前方块状态, 物品)` | 在某处放置方块 |
-| `Action.take(容器坐标, 方块状态, 物品)` | 从容器里取东西 |
 | `Action.useEntity(实体)`、`Action.attack(实体)` | 右键、攻击一只实体 |
-| `Action.drop(物品)` | 丢弃物品 |
+| `Action.drop(物品, 件数)` | 丢弃物品 |
+| `Action.useItem(物品)` | 使用手里的物品，比如对着空气右键 |
 | `Action.command(整行指令, 指令树的根)` | 执行一条游戏指令。根用 `server.getCommands().getDispatcher().getRoot()` 取得 |
 
 对方块做事时，先自己确认够不够得着，再过权限层。比如启动一台机器：
@@ -309,7 +310,7 @@ public static Pending<Started> start(ServerCall call, Start args) {
     // 站在原地够不着，就让模型先走过去
     if (!call.her().canInteractWithBlock(at, 0.0)) {
         throw new ApiError(ErrorKind.OUT_OF_REACH, "the machine is too far away",
-                Call.of("numen.move.to", at, Map.of("arrive", "near", "range", 2)));
+                Call.of("minecraft.walk", at, 2));
     }
     // 过权限层，放行之后才真正改动机器
     return call.authorize(Action.useBlock(at, state)).then(v -> {
@@ -322,37 +323,30 @@ public static Pending<Started> start(ServerCall call, Start args) {
 
 ## 第三步 教智能体用好这些 API
 
-API 只给了智能体能力，什么时候用、怎样用得好，还需要[技能](./skills)来教。把技能放在模组资源的 `skills/` 目录下，在登记插件时交给言出法随。
+API 只给了智能体能力，什么时候用、怎样用得好，还需要[技能](./skills)来教。把技能放在模组资源的 `numen/skills/mymod/` 目录下，在登记插件时把整个 `numen/` 目录交给言出法随。
 
 ```java
 NumenPlugins.register("mymod", numen -> {
-    numen.api("mana", "Your mana and the spells you can cast.", ManaApi.class);
+    numen.api(ManaApi.class);
 
-    // 把 jar 里的 skills 目录交给言出法随，其下每个子文件夹是一个技能
+    // 把 jar 里的 numen 目录交给言出法随，numen/skills/mymod/ 下每个子文件夹是一个技能
     // findResource 对不存在的路径也会返回一个 Path，所以先确认它存在
-    Path skills = ModList.get().getModFileById("mymod").getFile().findResource("skills");
-    if (Files.isDirectory(skills)) {
-        numen.bundleSkills(skills);
+    Path content = ModList.get().getModFileById("mymod").getFile().findResource("numen");
+    if (Files.isDirectory(content)) {
+        numen.bundleContent(content);
     }
 });
 ```
 
-这些技能直接从你的 jar 里读取，不会复制到玩家的磁盘上，卸载模组后随之消失。玩家也可以在自己的技能目录里放一个同名技能来覆盖你的版本。在专用服务器上 `bundleSkills` 什么都不做，技能只在玩家的客户端上生效，你不需要自己判断。
+主人的客户端启动时，这些技能会同步进他电脑上的技能库（`config/numen/client/library/skills/mymod/`），此后读的都是库里的那一份。主人改过的技能不会被你的下一版覆盖，主人删掉的也不会被放回；卸载你的模组后，没改过的随之删除。玩家也可以自己写一个同名技能来覆盖你的版本。`bundleContent` 在服务端和客户端都要执行，直接写在 `register` 的块里即可，你不需要自己判断当前是哪一端。
 
 ## 进阶
 
 ### 用 Lua 模块组合 API
 
-有些事是几个 API 的固定组合，比如"一直放治疗术，直到满血"。与其每次都让模型自己写循环，不如把它写成一个 Lua 模块随模组发布。把 `.lua` 文件放在一个目录里，交给 `bundleModules`。
+有些事是几个 API 的固定组合，比如"一直放治疗术，直到满血"。与其每次都让模型自己写循环，不如把它写成一个 Lua 模块随模组发布。Lua 模块也放在交给 `bundleContent` 的 `numen/` 目录里，在服务端直接从你的 jar 里读取。
 
-```java
-Path modules = ModList.get().getModFileById("mymod").getFile().findResource("modules");
-if (Files.isDirectory(modules)) {
-    numen.bundleModules(modules);
-}
-```
-
-模块名是你的名字空间加文件名，`mana.lua` 就是 `mymod.mana`。和某个 API 组同名的模块，会把它的函数加进那一组。
+`numen/modules/mymod/mymod.lua` 里的函数直接加进 `mymod` 这个名字空间，下面的 `heal_up` 在 Lua 里就是 `mymod.heal_up()`；`numen/modules/mymod/<库名>.lua` 则是你名字空间下的一个库，函数写成 `mymod.<库名>.<函数>`。
 
 ```lua
 -- 法力相关的组合动作
@@ -361,9 +355,9 @@ local M = {}
 -- 一直放治疗术，直到满血或法力耗尽，返回放了几次
 function M.heal_up()
   local count = 0
-  while numen.status.self().hp < numen.status.self().max_hp do
-    if mymod.mana.get().current < 10 then break end
-    mymod.mana.cast("heal")
+  while minecraft.self().hp < minecraft.self().max_hp do
+    if mymod.mana().current < 10 then break end
+    mymod.cast("heal")
     count = count + 1
   end
   return count
@@ -372,19 +366,18 @@ end
 return M
 ```
 
-文件开头那行注释和每个函数上面的注释，就是模型在 API 索引和帮助里看到的说明，请认真写。
+文件开头那行注释和每个函数上面的注释，就是模型用 `ApiSearch` 查到的说明，请认真写。
 
 ### 告诉智能体发生了什么
 
 言出法随的原则是，智能体的身体发生的任何变化都要让它知道。按变化发生的时机，有两种告诉它的方式。
 
-**变化发生在你的 API 调用里**，比如施法消耗了经验、传送移动了位置，就在这次调用的结果里说明。返回值写清楚结果；身体上顺带发生的变化，可以用 `BodyDelta` 在动作前拍一张快照，动作后取出变化，再用 `Pending` 的 `report` 写进这次调用的回执。
+**变化发生在你的 API 调用里**，比如施法消耗了经验、传送移动了位置，就在这次调用的结果里说明。返回值写清楚结果；身体上顺带发生、返回值里装不下的变化，用 `Pending` 的 `report` 写进这次调用的回执。
 
 ```java
-BodyDelta before = BodyDelta.open(call.her());
 teleport(call.her(), target);                 // 你的动作
 Pending<Arrived> result = Pending.create();
-result.report(String.join("; ", before.changes(call.her())));  // 背包、经验、血量、骑乘变了什么
+result.report("it cost you 3 levels of experience");  // 顺带发生的变化，写进回执
 result.complete(new Arrived(target.name()));
 return result;
 ```
@@ -419,22 +412,27 @@ public final class MyModNumen {
 }
 ```
 
-`numen.on` 只用来订阅言出法随自己的 `CompanionEvent`，共有五种，`SPAWN`（进入世界）、`REMOVE`（离开世界）、`DEATH`（死亡）、`HURT`（受伤）和 `ABORT`（主人打断了它，手上没做完的活该放弃了）。你模组的事件照常在自己的事件总线上监听。事件会像智能体收到的其他消息一样交给模型，文本和 API 说明一样建议用英文写。
+`numen.on` 只用来订阅言出法随自己的 `CompanionEvent`，共有八种，`SPAWN`（进入世界）、`REMOVE`（离开世界）、`DEATH`（死亡）、`HURT`（受伤）、`ABORT`（主人打断了它，手上没做完的活该放弃了）、`RUN_STARTED` 与 `RUN_ENDED`（它的大脑开始、结束一次连续的思考和行动）和 `TASK_FINISHED`（它派出去的一件活收尾了）。你模组的事件照常在自己的事件总线上监听。事件会像智能体收到的其他消息一样交给模型，文本和 API 说明一样建议用英文写。
 
-言出法随已经会自动告诉智能体这些事，不需要你再发：死亡（`death`）、换维度（`dimension_change`）、饿了（`hungry`）、背包满了（`inventory_full`）、东西掉了（`dropped`）、主人受伤（`owner_hurt`）、获得进度奖励（`advancement_reward`）、后台任务结束（`task_finished`）、定时器到点（`timer`）等。
+言出法随已经会自动告诉智能体这些事，不需要你再发：死亡（`death`）、换维度（`dimension_change`）、饿了（`hungry`）、东西掉了（`dropped`）、主人受伤（`owner_hurt`）、获得进度奖励（`advancement_reward`）、后台任务结束（`task_finished`）、定时器到点（`timer`）等。
 
 ### 每一轮都附上的状态
 
-如果你的模组给智能体身上加了某种持续的状态，比如当前法力、身上的诅咒，可以用 `contributeBodyState` 在每一轮把它附在请求里，让模型随时知道。
+如果你的模组给智能体身上加了某种持续的状态，比如当前法力、身上的诅咒，可以给"这只实体怎么样"这道题（`Questions.ENTITY`）登记一个回答者。字段用一个 record 声明，标上 `everyTurn()` 后，模型每一轮都能在状态里看到它，程序里也能用 `minecraft.self().mymod_mana` 读到。
 
 ```java
-numen.contributeBodyState(body -> {
-    MagicData data = MagicData.of(body);
-    return "<mana>" + data.mana() + "/" + data.maxMana() + "</mana>";
-});
+public record ManaState(@Doc("Mana you have now.") int mymodMana,
+                        @Doc("Most mana you can hold.") int mymodMaxMana) {}
+
+numen.answer(Questions.ENTITY, "mymod_mana", Describer.of("mymod", ManaState.class, (her, entity) -> {
+    // 不认得这只实体就返回 null，这一项不会出现
+    if (!(entity instanceof Player player)) return null;
+    MagicData data = MagicData.of(player);
+    return new ManaState(data.mana(), data.maxMana());
+}).everyTurn());
 ```
 
-不要放每个游戏刻都在变的值，比如精确的剩余秒数或坐标，那样每一刻都会触发一次同步。偶尔才变的值（比如法力、余额）没有问题，它只在变化时同步；变得太频繁的，就让模型调用 API 去查。
+一个字段只能有一个主人，所以字段名带上你自己的前缀，比如 `mymod_mana`。回答者在服务端主线程上被调用，别在里面做慢事。会逐刻变的值（比如效果还剩几秒）用 `@Countdown` 标注，交剩下的刻数，言出法随会换算成整秒。
 
 ### 其他入口
 
@@ -443,12 +441,12 @@ numen.contributeBodyState(body -> {
 | 方法 | 用途 |
 |---|---|
 | `numen.onClient(...)` | 包一段只在客户端才有意义的代码，比如注册头像、渲染相关的东西。专用服务器上整段不执行，你不需要自己判断当前是哪一端。 |
-| `numen.contributeState(...)` | 和 `contributeBodyState` 类似，但用于只有主人客户端才知道的事，比如客户端渲染的外观。 |
+| `numen.library(...)` | 登记一个只算东西、不动身体也不改世界的库，在 Lua 里写成 `mymod.<库名>.<函数>`。 |
 | `numen.registerGear(...)` | 登记一处能穿戴东西的位置，比如饰品栏，让智能体的穿戴系统认得它。参考 [`plugins/curios`](https://github.com/Dwinovo/minecraft-numen/tree/1.21.1/plugins/curios)。 |
 | `numen.configDir()` | 言出法随与插件共用的配置目录，你的配置文件放在这里，文件名带上自己的模组 id。 |
 | `numen.codec(...)` | 登记一种类型和 Lua 值之间怎样互转，见"交回结果"。 |
 
-`api`、`bundleModules`、`registerEventType`、`registerGear` 这些登记在服务端和客户端都要执行，请直接写在 `register` 的块里，不要放进 `onClient`。
+`api`、`library`、`bundleContent`、`answer`、`registerEventType`、`registerGear` 这些登记在服务端和客户端都要执行，请直接写在 `register` 的块里，不要放进 `onClient`。
 
 ## 检查你的插件
 
@@ -464,13 +462,13 @@ NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) ->
                 .forEach(l -> LOGGER.info("[lint] {}", l)));
 ```
 
-报告要读通你写的例子，例子里如果调用了 `numen.scan` 这类言出法随自带的函数，就需要完整的言出法随在场，所以请在装了言出法随的开发环境里运行。这段代码只用于开发，发布前删掉，或者只在开发环境里注册它。
+报告要读通你写的例子，例子里如果调用了 `minecraft.entities` 这类内置 Minecraft 插件的函数，就需要完整的言出法随在场，所以请在装了言出法随的开发环境里运行。这段代码只用于开发，发布前删掉，或者只在开发环境里注册它。
 
 至于写法好不好，模型用得顺不顺，最终要看[评测](../deep-dive/evaluation)的分数。
 
 ## 参考实现
 
-言出法随内置的五个插件都只通过本章介绍的公共入口对接，可以作为编写插件的模板。
+言出法随内置的联动插件都只通过本章介绍的公共入口对接，下面几个可以作为编写插件的模板。
 
 | 插件 | 对接的模组 | 值得参考的地方 |
 |---|---|---|

@@ -114,7 +114,7 @@ I kept researching and found the pioneer CC: Tweaked, plus Super Factory Manager
 
 Once we chose Lua, all we had to do was register atomic actions as a **Lua API**, and the model controls those atomic actions through Turing-complete Lua scripts. Both of the goals above were met:
 
-- **No more mindlessly piling up tools**: we only provide a Lua API, and when the model needs something it calls a helper such as `numen.api.help("numen.move")` to get the details;
+- **No more mindlessly piling up tools**: we only provide a Lua API, and when the model needs something it looks up the details itself with the `ApiSearch` tool, such as `select:minecraft.walk`;
 - **The model controls its own workflows**: for example, steering clear of certain areas while pathfinding.
 
 Together with skills, this approach was without doubt a success, and it even greatly reduced the burden of supporting other mods.
