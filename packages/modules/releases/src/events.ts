@@ -13,10 +13,13 @@ export interface ReleasesEvents {
     source: string;
   };
   "releases.withdrawn": { releaseId: string; mc: string; version: string; channel: string; reason: string };
+  /** 运维改写了已发版本的更新日志 */
+  "releases.changelog_edited": { releaseId: string; mc: string; version: string; channel: string };
 }
 
 /** 操作日志里显示的名称 */
 export const releasesEventLabels: Record<keyof ReleasesEvents, string> = {
   "releases.published": "发布模组版本",
   "releases.withdrawn": "撤回模组版本",
+  "releases.changelog_edited": "改写模组版本的更新日志",
 };

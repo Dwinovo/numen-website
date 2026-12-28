@@ -8,7 +8,7 @@ import { CHANNELS, type Channel, uploadKey } from "@numen/releases";
 
 /**
  * 运维用的模组发版命令（ADR releases 0001）。平时发版由模组仓库的工作流走接口（/api/mod-releases），
- * 这里管补登（比如接入之前已经发过的版本）和撤回：
+ * 这里管补登（比如接入之前已经发过的版本）、改更新日志和撤回：
  *
  *   releases stage <加载器>=<jar>...
  *       把 jar 传进静态资源桶等着登记，打印每个的 <加载器>=<uploadId>。只连对象存储，可以在运维自己的电脑上跑
@@ -16,6 +16,9 @@ import { CHANNELS, type Channel, uploadKey } from "@numen/releases";
  *   releases publish --mc 1.21.1 --version 0.1.8 --channel beta --commit <40 位> [--published-at <时间>] \
  *       [--changelog-file <文件>] <加载器>=<uploadId>...
  *       登记一次发版，和接口走同一个 publish；更新日志不给文件就从标准输入读
+ *   releases changelog --version 0.1.8 --channel beta [--mc 1.21.1]... [--changelog-file <文件>]
+ *       改写已发版本的更新日志（文件、提交号不动）；不给 --mc 就是这个版本号和渠道下的所有 MC 版本，
+ *       不给文件就从标准输入读
  *   releases withdraw --mc 1.21.1 --version 0.1.8 --channel beta --reason "启动崩溃"
  *       撤回：下载页不再列出，文件删掉并刷新 CDN
  */
@@ -24,7 +27,7 @@ const { values, positionals } = parseArgs({
   args: rest,
   allowPositionals: true,
   options: {
-    mc: { type: "string" },
+    mc: { type: "string", multiple: true },
     version: { type: "string" },
     channel: { type: "string" },
     commit: { type: "string" },
@@ -43,12 +46,22 @@ function pairs(): [string, string][] {
   });
 }
 
-function target() {
-  const { mc, version, channel } = values;
-  if (!mc || !version || !channel) throw new Error("要给出 --mc、--version、--channel");
+function versionAndChannel() {
+  const { version, channel } = values;
+  if (!version || !channel) throw new Error("要给出 --version、--channel");
   if (!(CHANNELS as readonly string[]).includes(channel)) throw new Error(`渠道只能是 ${CHANNELS.join("、")}`);
-  return { mc, version, channel: channel as Channel };
+  return { version, channel: channel as Channel };
 }
+
+/** 只对一个 MC 版本的命令 */
+function target() {
+  const mc = values.mc ?? [];
+  if (mc.length !== 1) throw new Error("要给出一个 --mc");
+  return { mc: mc[0] as string, ...versionAndChannel() };
+}
+
+const readChangelog = async () =>
+  values["changelog-file"] ? readFile(values["changelog-file"], "utf8") : text(process.stdin);
 
 async function stage() {
   const { storage } = createStaticStorage(loadEnv());
@@ -63,9 +76,7 @@ async function stage() {
 
 async function publish() {
   if (!values.commit) throw new Error("要给出 --commit");
-  const changelog = values["changelog-file"]
-    ? await readFile(values["changelog-file"], "utf8")
-    : await text(process.stdin);
+  const changelog = await readChangelog();
   const publishedAt = values["published-at"] ? new Date(values["published-at"]) : undefined;
   if (publishedAt && Number.isNaN(publishedAt.getTime())) throw new Error("--published-at 不是合法的时间");
   const container = createContainer();
@@ -88,6 +99,26 @@ async function publish() {
   }
 }
 
+async function changelog() {
+  const { version, channel } = versionAndChannel();
+  const text = await readChangelog();
+  const container = createContainer();
+  try {
+    const mcs = values.mc?.length
+      ? values.mc
+      : (await container.releases.list())
+          .filter((r) => r.version === version && r.channel === channel)
+          .map((r) => r.mc);
+    if (mcs.length === 0) throw new Error("没有这个版本");
+    for (const mc of mcs) {
+      const { changed } = await container.releases.editChangelog({ mc, version, channel }, text, SYSTEM_ACTOR);
+      console.info(`${changed ? "已改" : "没有变化"}：${mc}`);
+    }
+  } finally {
+    await container.close();
+  }
+}
+
 async function withdraw() {
   if (!values.reason) throw new Error("要给出 --reason");
   const container = createContainer();
@@ -100,10 +131,10 @@ async function withdraw() {
   }
 }
 
-const COMMANDS: Record<string, () => Promise<void>> = { stage, publish, withdraw };
+const COMMANDS: Record<string, () => Promise<void>> = { stage, publish, changelog, withdraw };
 const run = command ? COMMANDS[command] : undefined;
 if (!run) {
-  console.error("用法：releases stage|publish|withdraw …（见 apps/worker/src/cli/releases.ts 开头）");
+  console.error("用法：releases stage|publish|changelog|withdraw …（见 apps/worker/src/cli/releases.ts 开头）");
   process.exit(2);
 }
 await run();

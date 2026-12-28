@@ -143,6 +143,33 @@ describe("releases", () => {
     );
   });
 
+  it("运维改写更新日志：文件不动、记进操作日志，之后按新日志重跑也不算变化；撤回的、空的不改", async () => {
+    const { db, releases, ship } = await setup();
+    const { release } = await ship(target, { neoforge: jar("n") });
+    const edited = "### 新增\n\n- 人工写的";
+    expect(await releases.editChangelog(target, edited, SYSTEM_ACTOR)).toEqual({ changed: true });
+    expect(await releases.editChangelog(target, edited, SYSTEM_ACTOR)).toEqual({ changed: false });
+    const [after] = await releases.list();
+    expect(after).toMatchObject({ changelog: edited, files: release.files });
+    expect((await db.select().from(outbox)).map((e) => e.type)).toEqual([
+      "releases.published",
+      "releases.changelog_edited",
+    ]);
+    expect((await ship({ ...target, changelog: edited }, { neoforge: jar("n") })).created).toBe(false);
+
+    const code = (p: Promise<unknown>) =>
+      p.then(
+        () => null,
+        (e: AppError) => e.code,
+      );
+    expect(await code(releases.editChangelog(target, "  ", SYSTEM_ACTOR))).toBe("releases.changelog_empty");
+    expect(await code(releases.editChangelog({ ...target, mc: "1.20.1" }, edited, SYSTEM_ACTOR))).toBe(
+      "releases.not_found",
+    );
+    await releases.withdraw(target, "测试", SYSTEM_ACTOR);
+    expect(await code(releases.editChangelog(target, "### 修复\n\n- y", SYSTEM_ACTOR))).toBe("releases.withdrawn");
+  });
+
   it("16 个 MC 版本同时发布互不影响", async () => {
     const { releases, ship } = await setup();
     const mcs = Array.from({ length: 16 }, (_, i) => `1.${i + 5}.1`);

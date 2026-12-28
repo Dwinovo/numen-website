@@ -118,6 +118,11 @@ function checkLoaders(loaders: readonly string[]) {
   }
 }
 
+function checkChangelog(changelog: string) {
+  if (changelog.trim() === "") throw invalid("changelog_empty", "更新日志不能是空的");
+  if (changelog.length > MAX_CHANGELOG_LENGTH) throw invalid("changelog_too_long", "更新日志太长了");
+}
+
 const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 /** jar 就是 zip：开头是本地文件头 PK\x03\x04 */
 const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
@@ -126,6 +131,7 @@ const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03
  * 模组发版。上传方（模组仓库的发版工作流）先 createUploads 拿直传地址、把 jar 直接 PUT 进对象存储，
  * 再 publish 登记：这里读回文件、自己算大小和 SHA-256、统一命名后放到正式位置，一次事务写进这次发版的所有文件。
  * 同样的内容重复登记什么也不变（发版会重跑）；同一个版本换了内容、换了提交或更新日志，一律拒绝。
+ * 更新日志发出去以后只有运维能改（editChangelog）：发版流程里两份日志对不上是出错了，人工改写是另一回事。
  */
 export function createReleases({ db, storage, uploads, artifact, clock = systemClock }: ReleasesDeps) {
   type Row = typeof release.$inferSelect;
@@ -202,7 +208,7 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
       checkTarget(input);
       checkLoaders(input.files.map((f) => f.loader));
       if (!COMMIT.test(input.commit)) throw invalid("commit_invalid", "提交号要是完整的 40 位");
-      if (input.changelog.length > MAX_CHANGELOG_LENGTH) throw invalid("changelog_too_long", "更新日志太长了");
+      checkChangelog(input.changelog);
 
       const existing = await find(input);
       if (existing) {
@@ -326,6 +332,33 @@ export function createReleases({ db, storage, uploads, artifact, clock = systemC
       });
       await Promise.all(found.files.map((f) => storage.delete(f.objectKey)));
       return { removedUrls: found.files.flatMap((f) => storage.publicUrl(f.objectKey) ?? []) };
+    },
+
+    /**
+     * 改写已经发出去的版本的更新日志（运维用，比如把自动生成的提交记录换成人工写的）。文件、提交号不动；
+     * 和现有的一样就什么也不做。返回 changed：这次有没有改
+     */
+    async editChangelog(target: ReleaseTarget, changelog: string, actor: Actor): Promise<{ changed: boolean }> {
+      checkTarget(target);
+      checkChangelog(changelog);
+      const found = await find(target);
+      if (!found) throw new AppError("not_found", "releases.not_found", "没有这个版本");
+      if (found.row.withdrawnAt)
+        throw conflict("withdrawn", `${releaseLabel(target.version, target.channel)} 已经撤回`);
+      if (found.row.changelog === changelog) return { changed: false };
+      const now = clock.now();
+      await db.transaction(async (tx) => {
+        await tx.update(release).set({ changelog }).where(eq(release.id, found.row.id));
+        await appendEvents(tx, outbox, [
+          createEvent(
+            "releases.changelog_edited",
+            { releaseId: found.row.id, mc: target.mc, version: target.version, channel: target.channel },
+            actor,
+            now,
+          ),
+        ]);
+      });
+      return { changed: true };
     },
 
     /** 存储里的文件（本地开发没有 CDN 时由应用转发下载）；只认登记过、没撤回的 */
