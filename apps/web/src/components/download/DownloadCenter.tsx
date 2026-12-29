@@ -29,8 +29,9 @@ const fileOf = (b: { files: readonly ModFile[] }, loader: string) => b.files.fin
  * 下载页的主体，从上到下三块（照 Node.js 的下载页）：
  * 1. 发布版本：一句话选好「适用于 Minecraft 几的什么加载器版言出法随几」，下面一个框里是这个文件和下载按钮；
  *    下拉只选到版本号；文件框左边拨渠道（这个版本没发的渠道变灰），中间是这个渠道的文件，右边下载；
- * 2. 实时构建：模组仓库每次提交自动打的包，选中的 MC 版本有才出现；不算「最新版本」，默认选的还是正式渠道；
- * 3. 更新日志：这个组合的全部发布版本，从新到旧；上面选了哪个版本，就只展开哪个。
+ * 2. 更新日志：这个组合的全部发布版本，从新到旧；上面选了哪个版本，就只展开哪个；
+ * 3. 实时构建：模组仓库每次提交自动打的包，一直在，不跟上面的选择走：所有 MC 版本的从新到旧列在一起，
+ *    每行标着 MC 版本，右边每个加载器一个下载；不算「最新版本」，上面默认选的还是正式渠道。
  * 有哪些 MC 版本、加载器、版本全从发版记录来（server/releases.tsx），哪个 MC 版本有实时构建也一样，不写死。
  * 文件都在 CDN 上，按钮经计数接口跳过去；页面被 CDN 缓存，选择只在浏览器里做，不改地址。
  */
@@ -46,12 +47,6 @@ export function DownloadCenter({ data }: { data: DownloadData }) {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
 
   const releases = data.releases.filter((b) => b.mc === mc && loader !== undefined && fileOf(b, loader) !== undefined);
-  // 这个 MC 版本有实时构建才显示那一块；块里列这个加载器的文件
-  const builds = data.builds.filter((b) => b.mc === mc);
-  const buildFiles = builds.flatMap((build) => {
-    const file = loader === undefined ? undefined : fileOf(build, loader);
-    return file ? [{ build, file }] : [];
-  });
   // 版本号（新的在前，去重）；换了条件、原来选的版本号不在里面了，就选最新的
   const versions = [...new Set(releases.map((b) => b.version))];
   const version = chosenVersion !== undefined && versions.includes(chosenVersion) ? chosenVersion : versions[0];
@@ -148,33 +143,31 @@ export function DownloadCenter({ data }: { data: DownloadData }) {
         </section>
       )}
 
-      {builds.length > 0 && (
-        <section className={`rise-in ${styles.dev}`} aria-labelledby="dev-title">
-          <header className={styles.sectionHead}>
-            <h2 id="dev-title">实时构建</h2>
-            <span>只保留最近 {data.buildsKept} 次</span>
-          </header>
-          <p className={styles.sectionDesc}>
-            由
-            <a className={styles.brandLink} href={GITHUB.url} target="_blank" rel="noopener">
-              <BrandIcon brand={GITHUB} className={styles.brandIcon} />
-              代码仓库
-            </a>
-            每次提交自动构建，适合尝鲜，使用前请务必备份存档。
-          </p>
-          <div className={styles.devCard}>
-            {buildFiles.length > 0 ? (
-              <ul className={styles.devList}>
-                {buildFiles.map(({ build, file }, index) => (
-                  <DevRow key={build.id} build={build} file={file} now={data.now} latest={index === 0} />
-                ))}
-              </ul>
-            ) : (
-              <p className={`empty ${styles.empty}`}>这个加载器还没有实时构建。</p>
-            )}
-          </div>
-        </section>
-      )}
+      <section className={`rise-in ${styles.dev}`} aria-labelledby="dev-title">
+        <header className={styles.sectionHead}>
+          <h2 id="dev-title">实时构建</h2>
+          <span>每个 MC 版本只保留最近 {data.buildsKept} 次</span>
+        </header>
+        <p className={styles.sectionDesc}>
+          实时构建是
+          <a className={styles.brandLink} href={GITHUB.url} target="_blank" rel="noopener">
+            <BrandIcon brand={GITHUB} className={styles.brandIcon} />
+            代码仓库
+          </a>
+          每次提交后自动打出的包，带着还没正式发布的改动，可能不稳定。适合想尝鲜的玩家，使用前请务必备份存档。
+        </p>
+        <div className={styles.devCard}>
+          {data.builds.length > 0 ? (
+            <ul className={styles.devList}>
+              {data.builds.map((build, index) => (
+                <DevRow key={build.id} build={build} now={data.now} latest={index === 0} />
+              ))}
+            </ul>
+          ) : (
+            <p className={`empty ${styles.empty}`}>还没有实时构建。</p>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
@@ -224,10 +217,10 @@ function ReleaseFile({ builds, loader }: { builds: readonly ModRelease[]; loader
 }
 
 /**
- * 一次实时构建（照 21st.dev 的 Prompt Versions）：左边一个提交图标；上行是提交号（链到 GitHub）、最新、时间和大小，
- * 下行是原样的提交标题；右边下载。
+ * 一次实时构建（照 21st.dev 的 Prompt Versions）：左边一个提交图标；上行是提交号（链到 GitHub）、最新、MC 版本和时间，
+ * 下行是原样的提交标题；右边每个加载器一个下载（logo + 名字，悬停看文件名和大小）。
  */
-function DevRow({ build, file, now, latest }: { build: ModBuild; file: ModFile; now: Date; latest: boolean }) {
+function DevRow({ build, now, latest }: { build: ModBuild; now: Date; latest: boolean }) {
   return (
     <li data-latest={latest || undefined}>
       <GitCommitHorizontal className={styles.devIcon} size={16} aria-hidden="true" />
@@ -237,16 +230,36 @@ function DevRow({ build, file, now, latest }: { build: ModBuild; file: ModFile; 
             {build.commit.slice(0, 9)}
           </a>
           {latest && <Tag tone="accent">最新</Tag>}
+          <span>Minecraft {build.mc}</span>
           <time dateTime={build.publishedAt.toISOString()} title={formatDate(build.publishedAt)}>
             {formatRelative(build.publishedAt, now)}
           </time>
-          <span>{formatBytes(file.size)}</span>
         </div>
         <p className={styles.devMessage}>{build.message}</p>
       </div>
-      <a className={styles.devDownload} href={file.url} download aria-label={`下载 ${file.name}`}>
-        <Download size={16} aria-hidden="true" />
-      </a>
+      <div className={styles.devDownloads}>
+        {build.files.map((file) => {
+          const info = loaderInfo(file.loader);
+          return (
+            <a
+              key={file.loader}
+              className={styles.devDownload}
+              href={file.url}
+              download
+              title={`${file.name} · ${formatBytes(file.size)}`}
+              aria-label={`下载 ${file.name}（${formatBytes(file.size)}）`}
+            >
+              {info.icon ? (
+                // biome-ignore lint/performance/noImgElement: 14px 的官方小图标，原图直接用，用不着 next/image
+                <img className={styles.devLoaderIcon} src={info.icon} alt="" width={14} height={14} />
+              ) : (
+                <Download size={14} aria-hidden="true" />
+              )}
+              {info.label}
+            </a>
+          );
+        })}
+      </div>
     </li>
   );
 }

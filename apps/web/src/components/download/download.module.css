@@ -285,7 +285,7 @@
   vertical-align: -2px;
 }
 
-/* ---------- 实时构建：一行一个，上行提交号、最新、时间、大小，下行提交标题，右边下载 ---------- */
+/* ---------- 实时构建：一行一个，上行提交号、最新、MC 版本、时间，下行提交标题，右边每个加载器一个下载 ---------- */
 .dev {
   min-width: 0;
   --rise-delay: 120ms;
@@ -304,7 +304,7 @@
 }
 .devList li {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 32px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
   padding: 12px 12px 12px 16px;
@@ -328,7 +328,7 @@
   gap: 4px;
   min-width: 0;
 }
-/* 上行：提交号 最新 时间 大小，小号灰字 */
+/* 上行：提交号 最新 MC 版本 时间，小号灰字 */
 .devMeta {
   display: flex;
   flex-wrap: wrap;
@@ -354,16 +354,33 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-/* 下载：主题色的淡底小方块 */
+/* 下载：每个加载器一个主题色淡底的小按钮，加载器 logo + 名字 */
+.devDownloads {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .devDownload {
-  display: grid;
-  place-items: center;
-  width: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 32px;
+  padding-inline: 10px;
   border-radius: 8px;
   background: color-mix(in oklab, var(--accent) 10%, transparent);
   color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
   transition: background-color 0.15s ease;
+}
+.devLoaderIcon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
 }
 .devDownload:hover {
   background: color-mix(in oklab, var(--accent) 20%, transparent);
@@ -417,5 +434,17 @@
   .channels {
     grid-row: span 2;
     --channels-w: 104px;
+  }
+  /* 窄屏：实时构建的下载按钮挪到提交标题下面 */
+  .devList li {
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+  }
+  .devIcon {
+    margin-top: 2px;
+  }
+  .devDownloads {
+    grid-column: 2;
+    justify-content: flex-start;
   }
 }

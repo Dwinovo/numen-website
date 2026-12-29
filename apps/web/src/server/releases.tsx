@@ -8,14 +8,17 @@ import { container } from "./container";
 /** 下载都经过这个接口计数，再跳到 CDN 上的文件（app/api/mod-releases/files） */
 const DOWNLOADS = "/api/mod-releases/files";
 
+/** 一次发版的文件，按加载器的先后排（实时构建一行里并排几个加载器的下载，次序和下拉里一样） */
 const filesOf = (r: ReleaseView): ModFile[] =>
-  r.files.map((f) => ({
-    loader: f.loader,
-    name: f.name,
-    size: f.size,
-    sha256: f.sha256,
-    url: `${DOWNLOADS}/${f.objectKey}`,
-  }));
+  r.files
+    .map((f) => ({
+      loader: f.loader,
+      name: f.name,
+      size: f.size,
+      sha256: f.sha256,
+      url: `${DOWNLOADS}/${f.objectKey}`,
+    }))
+    .sort((a, b) => compareLoaders(a.loader, b.loader));
 
 /**
  * 下载页的数据：全部从发版记录得出。MC 版本和每个 MC 版本有哪些加载器，就是发过的那些（含实时构建），不另外维护列表；
