@@ -29,7 +29,7 @@ const fileOf = (b: { files: readonly ModFile[] }, loader: string) => b.files.fin
  * 下载页的主体，从上到下三块（照 Node.js 的下载页）：
  * 1. 发布版本：一句话选好「适用于 Minecraft 几的什么加载器版言出法随几」，下面一个框里是这个文件和下载按钮；
  *    下拉只选到版本号；文件框左边拨渠道（这个版本没发的渠道变灰），中间是这个渠道的文件，右边下载；
- * 2. 更新日志：这个组合的全部发布版本，从新到旧；上面选了哪个版本，就只展开哪个；
+ * 2. 更新日志：这个组合的全部发布版本，从新到旧；默认全收着，玩家自己点开；
  * 3. 实时构建：模组仓库每次提交自动打的包，一直在，不跟上面的选择走：所有 MC 版本的从新到旧列在一起，
  *    每行标着 MC 版本，右边每个加载器一个下载；不算「最新版本」，上面默认选的还是正式渠道。
  * 有哪些 MC 版本、加载器、版本全从发版记录来（server/releases.tsx），哪个 MC 版本有实时构建也一样，不写死。
@@ -43,8 +43,8 @@ export function DownloadCenter({ data }: { data: DownloadData }) {
   // 换了 MC 版本、原来的加载器那边没有时，落到第一个
   const loader = chosenLoader && loaders.includes(chosenLoader) ? chosenLoader : loaders[0];
   const [chosenVersion, setVersion] = useState<string | undefined>();
-  // 更新日志里点过开关的条目。默认只开选中版本的几条，点一下就和默认反过来
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  // 更新日志里点开的条目，默认一条都不开
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
 
   const releases = data.releases.filter((b) => b.mc === mc && loader !== undefined && fileOf(b, loader) !== undefined);
   // 版本号（新的在前，去重）；换了条件、原来选的版本号不在里面了，就选最新的
@@ -55,18 +55,13 @@ export function DownloadCenter({ data }: { data: DownloadData }) {
     .filter((b) => b.version === version)
     .sort((a, b) => CHANNEL_ORDER.indexOf(a.channel) - CHANNEL_ORDER.indexOf(b.channel));
 
-  const isOpen = (id: string) => variants.some((b) => b.id === id) !== toggled.has(id);
+  const isOpen = (id: string) => opened.has(id);
   const toggle = (id: string) =>
-    setToggled((prev) => {
+    setOpened((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  // 换了版本：更新日志里重新只展开这个版本的几条
-  const pickVersion = (v: string) => {
-    setVersion(v);
-    setToggled(new Set());
-  };
 
   return (
     <div className={styles.center}>
@@ -96,7 +91,7 @@ export function DownloadCenter({ data }: { data: DownloadData }) {
               label="言出法随版本"
               options={versions.map((v) => ({ key: v, label: v }))}
               current={version ?? ""}
-              onChange={pickVersion}
+              onChange={setVersion}
             />
           )}
         </fieldset>
