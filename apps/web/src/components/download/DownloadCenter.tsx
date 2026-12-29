@@ -130,6 +130,24 @@ export function DownloadCenter({ data }: { data: DownloadData }) {
         </div>
       </section>
 
+      {releases.length > 0 && (
+        <section className={`rise-in ${styles.log}`} aria-labelledby="changelog-title">
+          <header className={styles.sectionHead}>
+            <h2 id="changelog-title">更新日志</h2>
+            <span>{releases.length} 个版本</span>
+          </header>
+          <Accordion
+            open={isOpen}
+            onToggle={toggle}
+            items={releases.map((b, index) => ({
+              key: b.id,
+              head: <LogHead build={b} latest={index === 0} />,
+              content: <LogBody build={b} />,
+            }))}
+          />
+        </section>
+      )}
+
       {builds.length > 0 && (
         <section className={`rise-in ${styles.dev}`} aria-labelledby="dev-title">
           <header className={styles.sectionHead}>
@@ -155,24 +173,6 @@ export function DownloadCenter({ data }: { data: DownloadData }) {
               <p className={`empty ${styles.empty}`}>这个加载器还没有实时构建。</p>
             )}
           </div>
-        </section>
-      )}
-
-      {releases.length > 0 && (
-        <section className={`rise-in ${styles.log}`} aria-labelledby="changelog-title">
-          <header className={styles.sectionHead}>
-            <h2 id="changelog-title">更新日志</h2>
-            <span>{releases.length} 个版本</span>
-          </header>
-          <Accordion
-            open={isOpen}
-            onToggle={toggle}
-            items={releases.map((b, index) => ({
-              key: b.id,
-              head: <LogHead build={b} latest={index === 0} />,
-              content: <LogBody build={b} />,
-            }))}
-          />
         </section>
       )}
     </div>

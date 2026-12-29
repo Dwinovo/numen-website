@@ -5,7 +5,7 @@
   padding-block: 28px 96px;
 }
 
-/* ---------- 从上到下三块：发布版本、实时构建（有才显示）、更新日志 ---------- */
+/* ---------- 从上到下三块：发布版本、更新日志、实时构建（有才显示） ---------- */
 .center {
   display: grid;
   gap: 56px;
@@ -288,7 +288,7 @@
 /* ---------- 实时构建：一行一个，上行提交号、最新、时间、大小，下行提交标题，右边下载 ---------- */
 .dev {
   min-width: 0;
-  --rise-delay: 80ms;
+  --rise-delay: 120ms;
 }
 /* 实时构建的卡片（照 21st.dev 的 Prompt Versions）：一个提交一行 */
 .devCard {
@@ -372,7 +372,7 @@
 /* ---------- 更新日志（照 cnippet 的 Changelog Accordion） ---------- */
 .log {
   min-width: 0;
-  --rise-delay: 120ms;
+  --rise-delay: 80ms;
 }
 /* 标题行：版本号 标签 …… 日期，间距 10px */
 .logHeadRow {
