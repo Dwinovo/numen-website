@@ -4,6 +4,7 @@
 import type { Clock } from "../clock";
 import type { UsageCounter } from "../metrics";
 import type {
+  CdnPurger,
   EmailMessage,
   EmailSender,
   ObjectStorage,
@@ -101,8 +102,10 @@ export class RecordingEmailSender implements EmailSender {
   }
 }
 
+/** publicBase 给了就像有 CDN：公开地址是 <publicBase>/<key>；不给就没有公开地址（由应用转发） */
 export class MemoryObjectStorage implements ObjectStorage {
   readonly objects = new Map<string, StoredObject>();
+  constructor(private readonly publicBase?: string) {}
   async put(key: string, body: Uint8Array, options: { contentType: string }) {
     this.objects.set(key, { body, contentType: options.contentType });
   }
@@ -112,8 +115,20 @@ export class MemoryObjectStorage implements ObjectStorage {
   async delete(key: string) {
     this.objects.delete(key);
   }
-  publicUrl() {
-    return null;
+  publicUrl(key: string) {
+    return this.publicBase ? `${this.publicBase}/${key}` : null;
+  }
+}
+
+/** 记下刷新过哪些网址 */
+export class RecordingCdnPurger implements CdnPurger {
+  readonly purgedUrls: string[] = [];
+  purgedAll = 0;
+  async purgeAll() {
+    this.purgedAll += 1;
+  }
+  async purgeUrls(urls: readonly string[]) {
+    this.purgedUrls.push(...urls);
   }
 }
 

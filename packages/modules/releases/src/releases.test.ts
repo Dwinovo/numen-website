@@ -1,28 +1,32 @@
 import { PGlite } from "@electric-sql/pglite";
 import { AppError, SYSTEM_ACTOR } from "@numen/kernel";
-import { MemoryObjectStorage, RecordingUsageCounter } from "@numen/kernel/testing";
+import { ManualClock, MemoryObjectStorage, RecordingCdnPurger, RecordingUsageCounter } from "@numen/kernel/testing";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { describe, expect, it } from "vitest";
 import { outbox } from "./db/schema";
 import { releasesMigrations } from "./migrations";
-import { createReleases, type PublishInput, uploadKey } from "./releases";
+import { BUILDS_KEPT, createReleases, type PublishInput, uploadKey } from "./releases";
 
 const COMMIT = "f".repeat(40);
 /** 最小的「jar」：zip 本地文件头加一点内容 */
 const jar = (text: string) => new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode(text)]);
 
-async function setup() {
+async function setup({ publicBase }: { publicBase?: string } = {}) {
   const db = drizzle({ client: new PGlite() });
   await migrate(db, { migrationsFolder: releasesMigrations.folder });
-  const storage = new MemoryObjectStorage();
+  const storage = new MemoryObjectStorage(publicBase);
   const usage = new RecordingUsageCounter();
+  const cdn = new RecordingCdnPurger();
+  const clock = new ManualClock(new Date("2026-12-29T00:00:00Z"));
   const releases = createReleases({
     db,
     storage,
     uploads: { uploadUrl: (key, ttl) => `https://upload.test/${key}?ttl=${ttl}` },
     artifact: "numen",
     usage,
+    cdn,
+    clock,
   });
   /** 像发版工作流一样：申请上传地址，把文件放进去，再登记 */
   async function ship(input: Omit<PublishInput, "files" | "source">, jars: Record<string, Uint8Array>) {
@@ -35,7 +39,7 @@ async function setup() {
       SYSTEM_ACTOR,
     );
   }
-  return { db, storage, releases, ship, usage };
+  return { db, storage, releases, ship, usage, cdn, clock };
 }
 
 const target = {
@@ -128,12 +132,12 @@ describe("releases", () => {
     ]);
 
     const before = storage.objects.size;
-    const { removedUrls } = await releases.withdraw(
+    const { removedFiles } = await releases.withdraw(
       { mc: "1.20.1", version: "0.1.8", channel: "beta" },
       "崩溃",
       SYSTEM_ACTOR,
     );
-    expect(removedUrls).toEqual([]); // 测试的存储没有公开地址
+    expect(removedFiles).toBe(1);
     expect(storage.objects.size).toBe(before - 1);
     expect((await releases.list()).some((r) => r.mc === "1.20.1")).toBe(false);
     expect(await releases.download("mod/1.20.1/0.1.8-beta/numen-forge-1.20.1-0.1.8-beta.jar", "v")).toBeNull();
@@ -204,6 +208,71 @@ describe("releases", () => {
     );
     await releases.withdraw(target, "测试", SYSTEM_ACTOR);
     expect(await code(releases.editChangelog(target, "### 修复\n\n- y", SYSTEM_ACTOR))).toBe("releases.withdrawn");
+  });
+
+  it("撤回后按公开地址刷新 CDN", async () => {
+    const { releases, ship, cdn } = await setup({ publicBase: "https://static.test" });
+    await ship(target, { neoforge: jar("n") });
+    await releases.withdraw(target, "崩溃", SYSTEM_ACTOR);
+    expect(cdn.purgedUrls).toEqual(["https://static.test/mod/1.21.1/0.1.8-beta/numen-neoforge-1.21.1-0.1.8-beta.jar"]);
+  });
+
+  it("实时构建：每个提交一份，版本号带提交号前 9 位，文件名里 + 换成 -；同一提交重跑什么也不变", async () => {
+    const { db, releases, ship, clock } = await setup();
+    const build = { ...target, channel: "dev" as const, commit: "f255b6ef3".padEnd(40, "0"), changelog: "修好崩溃" };
+    const { created, release } = await ship(build, { neoforge: jar("n") });
+    expect(created).toBe(true);
+    expect(release.label).toBe("0.1.8-dev+f255b6ef3");
+    expect(release.files.map((f) => [f.name, f.objectKey])).toEqual([
+      [
+        "numen-neoforge-1.21.1-0.1.8-dev-f255b6ef3.jar",
+        "mod/1.21.1/0.1.8-dev-f255b6ef3/numen-neoforge-1.21.1-0.1.8-dev-f255b6ef3.jar",
+      ],
+    ]);
+    // 提交标题末尾带换行：去掉首尾空白再存、再比，重跑不算更正
+    expect(await ship({ ...build, changelog: "修好崩溃\n" }, { neoforge: jar("n") })).toMatchObject({
+      created: false,
+      release: { changelog: "修好崩溃" },
+    });
+    clock.advance(60);
+    // 同一个版本号的下一个提交是另一份构建；重新构建出的字节不同就拒绝
+    expect((await ship({ ...build, commit: "a".repeat(40) }, { neoforge: jar("m") })).created).toBe(true);
+    const code = await ship(build, { neoforge: jar("rebuilt") }).catch((e: AppError) => e.code);
+    expect(code).toBe("releases.file_changed");
+    expect((await releases.list()).map((r) => r.label)).toEqual(["0.1.8-dev+aaaaaaaaa", "0.1.8-dev+f255b6ef3"]);
+    expect((await db.select().from(outbox)).map((e) => e.type)).toEqual(["releases.published", "releases.published"]);
+    // 找某次构建要给提交号
+    const missing = await releases
+      .withdraw({ ...build, commit: undefined }, "x", SYSTEM_ACTOR)
+      .catch((e: AppError) => e.code);
+    expect(missing).toBe("releases.commit_invalid");
+  });
+
+  it(`实时构建只留最近 ${BUILDS_KEPT} 次（按登记时间），更早的下架、删文件、刷新 CDN；正式版不受影响`, async () => {
+    const { db, releases, ship, cdn, clock, storage } = await setup({ publicBase: "https://static.test" });
+    await ship(target, { neoforge: jar("beta") });
+    const commits = Array.from({ length: BUILDS_KEPT + 2 }, (_, i) => i.toString(16).padEnd(40, "0"));
+    for (const commit of commits) {
+      clock.advance(60);
+      await ship({ ...target, channel: "dev", commit, changelog: `提交 ${commit}` }, { neoforge: jar(commit) });
+    }
+    const listed = await releases.list();
+    expect(listed.filter((r) => r.channel === "dev").map((r) => r.commit)).toEqual(commits.slice(2).toReversed());
+    expect(listed.some((r) => r.label === "0.1.8-beta")).toBe(true);
+    expect(cdn.purgedUrls).toEqual(
+      commits.slice(0, 2).map((c) => {
+        const label = `0.1.8-dev-${c.slice(0, 9)}`;
+        return `https://static.test/mod/1.21.1/${label}/numen-neoforge-1.21.1-${label}.jar`;
+      }),
+    );
+    expect([...storage.objects.keys()].filter((k) => k.includes(commits[0]!.slice(0, 9)))).toEqual([]);
+    const withdrawn = (await db.select().from(outbox)).filter((e) => e.type === "releases.withdrawn");
+    expect(withdrawn.map((e) => (e.payload as { reason: string }).reason)).toEqual([
+      `只保留最近 ${BUILDS_KEPT} 次实时构建`,
+      `只保留最近 ${BUILDS_KEPT} 次实时构建`,
+    ]);
+    // 看板的发版概况不算实时构建
+    expect(await releases.overview()).toMatchObject({ versions: 1, releases: 1 });
   });
 
   it("16 个 MC 版本同时发布互不影响", async () => {

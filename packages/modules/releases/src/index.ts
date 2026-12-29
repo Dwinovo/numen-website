@@ -1,11 +1,21 @@
 /**
- * releases：模组发版。模组仓库的发版工作流把每个 MC 版本的 jar 直传上来、登记，下载页按发版记录列出。
+ * releases：模组发版和实时构建。模组仓库的工作流把每个 MC 版本的 jar 直传上来、登记，下载页按记录列出。
  * 这是模块唯一的公开入口。
  */
-export { CHANNELS, type Channel, outbox as releasesOutbox } from "./db/schema";
+export {
+  BUILD_CHANNELS,
+  type BuildChannel,
+  CHANNELS,
+  type Channel,
+  isBuildChannel,
+  outbox as releasesOutbox,
+  RELEASE_CHANNELS,
+  type ReleaseChannel,
+} from "./db/schema";
 export { type ReleasesEvents, releasesEventLabels } from "./events";
 export { releasesMetrics } from "./metrics";
 export {
+  BUILDS_KEPT,
   createReleases,
   type PublishInput,
   type ReleaseFileView,

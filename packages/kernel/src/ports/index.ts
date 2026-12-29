@@ -113,10 +113,14 @@ export interface DirectUpload {
 
 /**
  * 机器调用方（CI 流水线）的身份：调用方带着外部签发的短期凭证（GitHub Actions 的 OIDC 令牌），
- * 实现核对签名、受众，以及是不是允许的那个仓库的那条流水线；不认识就返回 null。
- * 业务接口只看核对出来的分支和提交，不认识具体是哪家 CI
+ * 实现核对签名、受众，以及是不是允许的那个仓库的那几条流水线之一；不认识就返回 null。
+ * 业务接口只看核对出来的流水线、触发方式、分支和提交，不认识具体是哪家 CI
  */
 export interface CiCaller {
+  /** 哪条流水线，和配置里允许的写法一样（GitHub 是「仓库/.github/workflows/文件」） */
+  workflow: string;
+  /** 这次运行是怎么触发的，如 push、workflow_dispatch、pull_request */
+  event: string;
   /** 流水线跑在哪条分支上；不是分支（tag、PR）为 null */
   branch: string | null;
   commit: string;

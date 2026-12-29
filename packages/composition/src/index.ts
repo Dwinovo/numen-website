@@ -153,12 +153,14 @@ export function createContainer(env: Env = loadEnv()) {
 
   // 模组发版：jar 放静态资源桶，公开下载；发版工作流凭 GitHub OIDC 令牌直传、登记（ADR releases 0001）
   const staticFiles = createStaticStorage(env);
+  const cdn = createCdnPurger(env);
   const releases = createReleases({
     db,
     storage: staticFiles.storage,
     uploads: staticFiles.uploads,
     artifact: "numen",
     usage: analytics.counter,
+    cdn,
   });
 
   wireEvents(bus, { catalog, moderation, engagement, identity, inbox: notification.inbox, audit, analytics, contents });
@@ -176,8 +178,8 @@ export function createContainer(env: Env = loadEnv()) {
     clientHeaders,
     /** 数据库备份的异地副本放哪里（worker 定时上传）；null 表示不传 */
     backupStorage: createBackupStorage(env),
-    /** 发布后刷新 CDN 缓存（部署脚本经 worker 的 purge-cdn 命令调用）；撤回模组版本后按网址刷新 */
-    cdn: createCdnPurger(env),
+    /** 发布后刷新 CDN 缓存（部署脚本经 worker 的 purge-cdn 命令调用）；模组版本下架时 releases 自己按网址刷新 */
+    cdn,
     /** 模组发版入口认的调用方（发版工作流） */
     releasePublisher: createReleasePublisherVerifier(env),
     database,

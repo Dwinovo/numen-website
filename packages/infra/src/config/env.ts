@@ -68,13 +68,15 @@ const schema = z
     STATIC_UPLOAD_ACCELERATE: z.stringbool().default(false),
 
     /**
-     * 模组发版入口（/api/mod-releases）认谁：none 是不开放（本地开发），github 是模组仓库发版工作流的 GitHub OIDC 令牌。
-     * 只认 RELEASE_GITHUB_REPOSITORY_ID 这个仓库（数字 ID）的 RELEASE_GITHUB_WORKFLOW 这个工作流，令牌的受众是 SITE_URL
+     * 模组发版入口（/api/mod-releases）认谁：none 是不开放（本地开发），github 是模组仓库工作流的 GitHub OIDC 令牌。
+     * 只认 RELEASE_GITHUB_REPOSITORY_ID 这个仓库（数字 ID）的下面两个工作流，令牌的受众是 SITE_URL
      */
     RELEASE_PUBLISHER: z.enum(["none", "github"]).default("none"),
     RELEASE_GITHUB_REPOSITORY_ID: optional,
-    /** 如 Dwinovo/minecraft-numen/.github/workflows/publish.yml */
+    /** 发正式渠道（release、beta、alpha）的工作流，如 Dwinovo/minecraft-numen/.github/workflows/publish.yml */
     RELEASE_GITHUB_WORKFLOW: optional,
+    /** 登记实时构建的工作流，只认 push 触发的运行，如 Dwinovo/minecraft-numen/.github/workflows/build.yml；不给就不收实时构建 */
+    RELEASE_GITHUB_BUILD_WORKFLOW: optional,
 
     /**
      * 数据库备份的异地副本：none 是只留在服务器上（本地开发），cos 是 worker 把 BACKUP_DIR 里新导出的备份传到 COS_BACKUP_BUCKET。

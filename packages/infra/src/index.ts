@@ -100,7 +100,7 @@ export function createReleasePublisherVerifier(env: Env): CiVerifier {
   return new GithubActionsVerifier({
     audience: new URL(env.SITE_URL).origin,
     repositoryId: env.RELEASE_GITHUB_REPOSITORY_ID!,
-    workflow: env.RELEASE_GITHUB_WORKFLOW!,
+    workflows: [env.RELEASE_GITHUB_WORKFLOW!, env.RELEASE_GITHUB_BUILD_WORKFLOW].filter((w): w is string => !!w),
   });
 }
 

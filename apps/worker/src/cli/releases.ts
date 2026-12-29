@@ -21,6 +21,8 @@ import { CHANNELS, type Channel, uploadKey } from "@numen/releases";
  *       不给文件就从标准输入读
  *   releases withdraw --mc 1.21.1 --version 0.1.8 --channel beta --reason "启动崩溃"
  *       撤回：下载页不再列出，文件删掉并刷新 CDN
+ *
+ * 实时构建（--channel dev）每个提交一份，changelog、withdraw 也要给 --commit（至少前 9 位）指明是哪一次（ADR releases 0004）
  */
 const [command, ...rest] = process.argv.slice(2);
 const { values, positionals } = parseArgs({
@@ -57,7 +59,7 @@ function versionAndChannel() {
 function target() {
   const mc = values.mc ?? [];
   if (mc.length !== 1) throw new Error("要给出一个 --mc");
-  return { mc: mc[0] as string, ...versionAndChannel() };
+  return { mc: mc[0] as string, ...versionAndChannel(), commit: values.commit };
 }
 
 const readChangelog = async () =>
@@ -75,7 +77,8 @@ async function stage() {
 }
 
 async function publish() {
-  if (!values.commit) throw new Error("要给出 --commit");
+  const { commit } = values;
+  if (!commit) throw new Error("要给出 --commit");
   const changelog = await readChangelog();
   const publishedAt = values["published-at"] ? new Date(values["published-at"]) : undefined;
   if (publishedAt && Number.isNaN(publishedAt.getTime())) throw new Error("--published-at 不是合法的时间");
@@ -84,7 +87,7 @@ async function publish() {
     const { created, release } = await container.releases.publish(
       {
         ...target(),
-        commit: values.commit,
+        commit,
         changelog,
         publishedAt,
         source: "命令行",
@@ -104,14 +107,15 @@ async function changelog() {
   const text = await readChangelog();
   const container = createContainer();
   try {
+    const { commit } = values;
     const mcs = values.mc?.length
       ? values.mc
       : (await container.releases.list())
-          .filter((r) => r.version === version && r.channel === channel)
+          .filter((r) => r.version === version && r.channel === channel && (!commit || r.commit.startsWith(commit)))
           .map((r) => r.mc);
     if (mcs.length === 0) throw new Error("没有这个版本");
     for (const mc of mcs) {
-      const { changed } = await container.releases.editChangelog({ mc, version, channel }, text, SYSTEM_ACTOR);
+      const { changed } = await container.releases.editChangelog({ mc, version, channel, commit }, text, SYSTEM_ACTOR);
       console.info(`${changed ? "已改" : "没有变化"}：${mc}`);
     }
   } finally {
@@ -123,9 +127,8 @@ async function withdraw() {
   if (!values.reason) throw new Error("要给出 --reason");
   const container = createContainer();
   try {
-    const { removedUrls } = await container.releases.withdraw(target(), values.reason, SYSTEM_ACTOR);
-    await container.cdn.purgeUrls(removedUrls);
-    console.info(`已撤回，删掉并刷新了 ${removedUrls.length} 个文件`);
+    const { removedFiles } = await container.releases.withdraw(target(), values.reason, SYSTEM_ACTOR);
+    console.info(`已撤回，删掉并刷新了 ${removedFiles} 个文件`);
   } finally {
     await container.close();
   }
