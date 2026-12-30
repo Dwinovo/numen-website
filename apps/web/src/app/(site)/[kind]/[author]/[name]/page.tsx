@@ -10,10 +10,10 @@ import styles from "@/components/catalog/catalog.module.css";
 import { DetailTabs, type TabPanel } from "@/components/catalog/DetailTabs";
 import { FileBrowser } from "@/components/catalog/FileBrowser";
 import { formatBytes, formatCount, formatDate, iconOf } from "@/components/catalog/format";
+import { ResourceDownload } from "@/components/catalog/ResourceDownload";
 import { Comments } from "@/components/engagement/Comments";
 import { Reactions } from "@/components/engagement/Reactions";
 import { ReportButton } from "@/components/engagement/ReportButton";
-import { Markdown } from "@/components/markdown/Markdown";
 import { profileHref } from "@/components/site/links";
 import { type Detail, findResource } from "@/server/catalog";
 import { kindBySegment } from "@/server/kinds";
@@ -68,17 +68,6 @@ export default async function ResourceDetailPage({ params }: Props) {
 
   const panels: TabPanel[] = [];
   if (kind.delivery === "package" && latest?.payload.delivery === "package") {
-    if (detail.readme !== null) {
-      panels.push({
-        key: "readme",
-        label: "说明",
-        content: (
-          <div className={styles.readme}>
-            <Markdown text={detail.readme} />
-          </div>
-        ),
-      });
-    }
     panels.push({
       key: "files",
       label: "文件",
@@ -87,8 +76,8 @@ export default async function ResourceDetailPage({ params }: Props) {
         <FileBrowser
           versionId={latest.id}
           files={detail.files}
-          initialPath={detail.readmePath}
-          initialContent={detail.readme}
+          initialPath={latest.payload.readmePath}
+          initialContent={null}
         />
       ),
     });
@@ -180,26 +169,28 @@ function GetPanel({
   if (kind.delivery === "package") {
     if (latest?.payload.delivery !== "package") return null;
     const { payload } = latest;
-    const extractTo = kind.install.extractTo(detail.author.username);
-    const root = kind.install.archiveRoot(detail.name);
+    const { install } = kind;
     return (
       <section className="panel">
-        <a className={`btn btn-primary btn-lg ${styles.download}`} href={`/api/catalog/download/${latest.id}`} download>
+        <ResourceDownload versionId={latest.id} className={`btn btn-primary btn-lg ${styles.download}`}>
           下载 v{latest.version}
-        </a>
+        </ResourceDownload>
         <p className={styles.downloadMeta}>
-          zip · {payload.fileCount} 个文件 · {formatBytes(payload.size)}
+          {install.format === "zip" ? "ZIP" : "Markdown"} · {payload.fileCount} 个文件 · {formatBytes(payload.size)}
         </p>
         <h2 className={styles.panelTitle}>安装位置</h2>
-        <CopyText text={extractTo} label="安装位置" className={styles.path} />
+        <CopyText text={install.directory} label="安装位置" className={styles.path} />
         <p className={styles.howto}>
-          把压缩包解压到游戏目录下的这个文件夹
-          {root && (
+          {install.format === "zip" ? (
             <>
-              （压缩包里已经带着 <code>{root}</code> 这一层）
+              解压到上述目录，保留包内的 <code>{install.archiveRoot(detail.name)}</code> 文件夹。
+            </>
+          ) : (
+            <>
+              把 <code>{install.fileName(detail.name)}</code> 放进上述目录。
             </>
           )}
-          。
+          遇到同名内容先备份，避免覆盖。0.1.9 可在游戏内直接安装，手动安装后请重扫资源库，再为同伴选用。
         </p>
       </section>
     );
@@ -254,9 +245,7 @@ function Versions({ versions }: { versions: readonly VersionSummary[] }) {
               <span className="mono" title={`sha256 ${v.payload.sha256}`}>
                 {formatBytes(v.payload.size)} · sha256 {v.payload.sha256.slice(0, 12)}
               </span>
-              <a href={`/api/catalog/download/${v.id}`} download>
-                下载这个版本
-              </a>
+              <ResourceDownload versionId={v.id}>下载这个版本</ResourceDownload>
             </div>
           )}
         </li>

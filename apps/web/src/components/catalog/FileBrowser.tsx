@@ -1,12 +1,23 @@
 "use client";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { openAuth } from "@/components/auth/auth-dialog";
 import { Markdown } from "@/components/markdown/Markdown";
+import { useViewer } from "@/lib/viewer";
 import styles from "./catalog.module.css";
 import { formatBytes } from "./format";
 
 interface FileEntry {
   path: string;
   size: number;
+}
+
+interface BrowserProps {
+  versionId: string;
+  files: readonly FileEntry[];
+  initialPath: string | null;
+  initialContent: string | null;
+  /** 审核页在服务端检查权限后提供全部文件，包括未公开的待审版本。 */
+  preloaded?: Readonly<Record<string, string>>;
 }
 
 interface Folder {
@@ -41,24 +52,20 @@ const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 type View = { status: "ready"; content: string } | { status: "loading" } | { status: "error" };
 
-/**
- * 文件树 + 预览。说明文档的内容页面上已经有了，其余文件点开时才去取。
- * 取过的内容记在本地，来回切换不重复请求。
- */
-export function FileBrowser({
+/** 公开页只拿清单。登录状态变化时卸载预览，清除上一位用户的本地缓存。 */
+export function FileBrowser(props: BrowserProps) {
+  const viewer = useViewer();
+  return <Browser key={`${props.versionId}:${viewer?.username}`} {...props} allowed={!!props.preloaded || !!viewer} />;
+}
+
+function Browser({
+  allowed,
   versionId,
   files,
   initialPath,
   initialContent,
   preloaded,
-}: {
-  versionId: string;
-  files: readonly FileEntry[];
-  initialPath: string | null;
-  initialContent: string | null;
-  /** 已经拿到的全部内容（审核页：版本还没公开，取文件的公开接口给不了），有了就不再去取 */
-  preloaded?: Readonly<Record<string, string>>;
-}) {
+}: BrowserProps & { allowed: boolean }) {
   const [tree] = useState(() => buildTree(files));
   const [selected, setSelected] = useState<string | null>(initialPath);
   const [cache, setCache] = useState<Record<string, View>>(() => {
@@ -81,22 +88,31 @@ export function FileBrowser({
   });
   const viewerRef = useRef<HTMLDivElement>(null);
 
-  const load = async (path: string) => {
-    setCache((c) => ({ ...c, [path]: { status: "loading" } }));
-    try {
-      const res = await fetch(`/api/catalog/versions/${versionId}/file?path=${encodeURIComponent(path)}`);
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { content: string };
-      setCache((c) => ({ ...c, [path]: { status: "ready", content: data.content } }));
-    } catch {
-      setCache((c) => ({ ...c, [path]: { status: "error" } }));
-    }
-  };
+  const load = useCallback(
+    async (path: string) => {
+      setCache((c) => ({ ...c, [path]: { status: "loading" } }));
+      try {
+        const res = await fetch(`/api/catalog/versions/${versionId}/file?path=${encodeURIComponent(path)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as { content: string };
+        setCache((c) => ({ ...c, [path]: { status: "ready", content: data.content } }));
+      } catch {
+        setCache((c) => ({ ...c, [path]: { status: "error" } }));
+      }
+    },
+    [versionId],
+  );
+
+  useEffect(() => {
+    if (allowed && initialPath && initialContent === null && !preloaded) void load(initialPath);
+  }, [allowed, initialPath, initialContent, preloaded, load]);
 
   const select = (path: string) => {
     setSelected(path);
     const view = cache[path];
-    if (!view || view.status === "error") void load(path);
+    if (allowed && (!view || view.status === "error")) void load(path);
     // 窄屏上预览在文件列表下面；宽屏上前一个文件很长、已经往下翻过时，新文件要从头看。两种情况都滚到预览顶部
     const viewer = viewerRef.current;
     if (viewer && (window.matchMedia("(max-width: 900px)").matches || viewer.getBoundingClientRect().top < 0)) {
@@ -151,7 +167,14 @@ export function FileBrowser({
               <code>{selected}</code>
             </div>
             <div className={styles.viewerBody}>
-              {!view || view.status === "loading" ? (
+              {!allowed ? (
+                <p className={styles.viewerNote}>
+                  登录后可以查看完整文件。{" "}
+                  <button type="button" className={styles.retry} onClick={() => openAuth()}>
+                    登录社区站
+                  </button>
+                </p>
+              ) : !view || view.status === "loading" ? (
                 <p className={styles.viewerNote}>正在加载……</p>
               ) : view.status === "error" ? (
                 <p className={styles.viewerNote}>

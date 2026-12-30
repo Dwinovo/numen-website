@@ -76,8 +76,66 @@ describe("catalog", () => {
     expect((await ctx.catalog.list({ q: "100%" })).total).toBe(0);
 
     const detail = await ctx.catalog.find("skill", author, "mining");
-    expect(detail?.readme).toContain("# 挖矿");
-    expect(detail?.files).toEqual([{ path: "SKILL.md", size: 5 }]);
+    expect(detail).toEqual(await ctx.catalog.findById(page.items[0]!.id));
+    expect(detail?.latestVersionId).toBe(detail?.versions[0]?.id);
+    expect(JSON.stringify(detail)).not.toContain("# 挖矿");
+    expect(JSON.stringify(detail)).not.toContain("objectKey");
+    expect(detail?.files).toEqual([{ path: "SKILL.md", size: 5, sha256: "b".repeat(64) }]);
+  });
+
+  it("首投待审占名，拒绝、撤回释放，公开后下架仍保留", async () => {
+    const other = skill({ authorId: newId() });
+    const clash = { code: "catalog.name_taken" };
+    const first = await ctx.submit(skill({ publish: false }));
+    await expect(ctx.submit(other)).rejects.toMatchObject(clash);
+    await ctx.catalog.rejectVersion(first.versionId, "拒绝", actor);
+    const second = await ctx.submit({ ...other, publish: false });
+    await expect(ctx.submit(skill({ version: "2.0.0" }))).rejects.toMatchObject(clash);
+    await ctx.catalog.withdrawVersion({ authorId: other.authorId, versionId: second.versionId }, actor);
+    const published = await ctx.submit(skill({ version: "2.0.0" }));
+    await ctx.catalog.content.setTakenDown(published.resourceId, true);
+    await expect(ctx.submit({ ...other, version: "2.0.0" })).rejects.toMatchObject(clash);
+  });
+
+  it("技能与人设可重名，人设按实际文件交付，旧 ZIP 的哈希不外发", async () => {
+    const other = await ctx.submit(skill());
+    const input = skill({
+      kind: "persona",
+      files: [{ path: "小溪.md", size: 6, sha256: "d".repeat(64), content: "你好" }],
+    });
+    if (input.payload.delivery !== "package") throw new Error();
+    input.payload.readmePath = "小溪.md";
+    const { resourceId, versionId } = await ctx.submit(input);
+    await expect(ctx.submit({ ...input, authorId: newId() })).rejects.toMatchObject({ code: "catalog.name_taken" });
+    expect((await ctx.catalog.findById(resourceId))?.versions[0]?.payload).toMatchObject({
+      size: 6,
+      sha256: "d".repeat(64),
+    });
+    expect(await ctx.catalog.download(versionId, "a", other.resourceId)).toBeNull();
+    expect(await ctx.catalog.download(versionId, "a", resourceId)).toMatchObject({
+      type: "inline",
+      fileName: "mining.md",
+      body: new TextEncoder().encode("你好"),
+    });
+  });
+
+  it("并发投稿由唯一约束裁决，插件仍按作者区分", async () => {
+    const attempts = await Promise.allSettled([ctx.submit(skill()), ctx.submit(skill({ authorId: newId() }))]);
+    expect(attempts.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(attempts.find((result) => result.status === "rejected")?.reason).toMatchObject({
+      code: "catalog.name_taken",
+    });
+    const plugin = skill({
+      kind: "plugin",
+      payload: { delivery: "link", links: [{ platform: "github", url: "https://github.com/example/sample" }] },
+      files: [],
+    });
+    const a = await ctx.submit(plugin);
+    const b = await ctx.submit({ ...plugin, authorId: newId() });
+    expect(a.resourceId).not.toBe(b.resourceId);
+    await expect(ctx.catalog.download(a.versionId, "visitor", a.resourceId)).rejects.toMatchObject({
+      code: "catalog.not_downloadable",
+    });
   });
 
   it("点赞数只认配置的那种互动，按它排序；按 ID 取卡片只给公开的", async () => {

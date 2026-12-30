@@ -17,6 +17,7 @@ import type { Auth } from "./auth";
 import { type ContactChannel, normalizeContact, normalizeEmail } from "./contact";
 import { profile, role, user, userRole } from "./db/schema";
 import { emitIdentity } from "./emit";
+import { revokeGameGrants } from "./game";
 import { maskPhone, normalizePhone } from "./phone";
 import type { Authorization } from "./rbac/authorization";
 import { identityPermissions } from "./rbac/permissions";
@@ -324,6 +325,7 @@ export function createAccounts(deps: AccountsDeps) {
       assertPasswordShape(input.newPassword);
       const { target } = await deps.codes.verifyCode(input.channel, input.target, "reset_password", input.code);
       const userId = await registeredUser(input.channel, target);
+      await revokeGameGrants(db, userId);
       await auth.api.resetPasswordFor({ body: { userId, newPassword: input.newPassword } });
       await emitIdentity(
         db,
@@ -403,6 +405,7 @@ export function createAccounts(deps: AccountsDeps) {
           if (isAuthError(error, "INVALID_PASSWORD")) throw WRONG_PASSWORD;
           throw error;
         });
+      await revokeGameGrants(db, userId);
       await emitIdentity(db, clock, actor, { type: "identity.password_changed", payload: { userId } });
       return { headers: result.headers };
     },
@@ -619,6 +622,7 @@ export function createAccounts(deps: AccountsDeps) {
           .returning({ userId: profile.userId, kind: profile.kind });
         if (updated.length === 0) throw userNotFound();
         if (updated[0]?.kind === "system") throw new AppError("invalid", "identity.system_account", "不能封禁系统账号");
+        await revokeGameGrants(tx, input.userId);
         await emitIdentity(tx, clock, actor, {
           type: "identity.user_banned",
           payload: { userId: input.userId, reason },

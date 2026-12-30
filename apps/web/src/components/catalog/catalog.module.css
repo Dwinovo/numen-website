@@ -448,18 +448,6 @@ a.rowBy:hover {
   text-decoration: underline;
 }
 
-/* ---------- 说明文档 ---------- */
-.readme {
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--bg);
-  padding: 24px 28px;
-}
-@media (max-width: 560px) {
-  .readme {
-    padding: 18px;
-  }
-}
 /* ---------- 文件树和预览 ---------- */
 /* 左栏底色画在外框上，预览很长时左栏也一直到底；文件列表本身贴着页头停住 */
 .browser {

@@ -15,9 +15,9 @@ A persona is a piece of text describing personality, speaking style and backgrou
 
 You can choose a persona for an agent when summoning it, and change it at any time afterwards. If no persona is chosen, it uses the default persona.
 
-Each persona is a Markdown file in `config/numen/persona/` under your game directory. The file name is the persona's name, and the content has no format requirements, so you can also edit it directly in any editor.
+In 0.1.9, your personas live in `config/numen/client/library/persona/` under the game directory. Sign in to install one in game or put the downloaded Markdown file here, for example `river-guide.md`. No extraction or author folder is needed. After manual installation, rescan the library and select the persona for your companion.
 
-The built-in personas are copied into this directory on first launch, and after that you can modify or delete them freely. To restore deleted built-in personas, delete the `.init` file in the directory and restart the game (files with the same name are not overwritten).
+Bundled personas are read directly from the mod or plugin jar. To edit one, copy it to your own library first.
 
 ## Skin Library
 

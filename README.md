@@ -10,6 +10,12 @@
 
 代码采用 [AGPL-3.0](LICENSE)，文档采用 CC BY 4.0。用户上传的资源由作者自选许可证。
 
+## 0.1.9 社区分发
+
+[API v1 draft.2](docs/api/numen-api-v1.openapi.json) · [短名](docs/adr/catalog/0003-installable-names.md) · [交付与预览](docs/adr/catalog/0004-community-distribution-v1.md) · [游戏授权](docs/adr/identity/0009-game-oauth.md)
+
+`setup-db` 会按当前 `SITE_URL` 登记游戏客户端和 API 受众。首次切换请先读[发布检查](docs/api/README.md)。
+
 ## 本地开发
 
 需要 Node.js 24 以上（生产用 26）和 pnpm 10（`corepack pnpm`）。

@@ -52,7 +52,7 @@ const schema = z
     COS_REGION: z.string().default("ap-shanghai"),
     /** 文件对外的地址前缀（CDN），如 https://files.numenai.cn；不填就由应用转发 */
     STORAGE_PUBLIC_BASE_URL: z.url().optional(),
-    /** CDN 鉴权密钥（EdgeOne 鉴权方式 A）：填了就给公开地址加有时效的签名，下架的内容过了时效就下载不到 */
+    /** 社区文件使用 CDN 时必须签名（EdgeOne 鉴权方式 A）。模组本体使用独立的静态存储。 */
     STORAGE_URL_SIGN_KEY: optional,
 
     /**
@@ -133,6 +133,7 @@ const schema = z
       ],
       [env.STORAGE_PROVIDER === "local" || env.STATIC_STORAGE_PROVIDER === "local", ["STORAGE_LOCAL_DIR"]],
       [env.STORAGE_PROVIDER === "cos", ["COS_BUCKET"]],
+      [env.STORAGE_PROVIDER === "cos" && !!env.STORAGE_PUBLIC_BASE_URL, ["STORAGE_URL_SIGN_KEY"]],
       [env.STATIC_STORAGE_PROVIDER === "cos", ["STATIC_COS_BUCKET"]],
       [env.RELEASE_PUBLISHER === "github", ["RELEASE_GITHUB_REPOSITORY_ID", "RELEASE_GITHUB_WORKFLOW"]],
       [env.BACKUP_UPLOAD_PROVIDER === "cos", ["COS_BACKUP_BUCKET"]],
@@ -143,6 +144,13 @@ const schema = z
         ["ALIYUN_ACCESS_KEY_ID", "ALIYUN_ACCESS_KEY_SECRET", "ALIYUN_CAPTCHA_SCENE_ID", "ALIYUN_CAPTCHA_PREFIX"],
       ],
     ];
+    if (
+      env.STORAGE_PROVIDER === "cos" &&
+      env.STORAGE_PUBLIC_BASE_URL &&
+      !env.STORAGE_PUBLIC_BASE_URL.startsWith("https://")
+    ) {
+      ctx.addIssue({ code: "custom", path: ["STORAGE_PUBLIC_BASE_URL"], message: "社区资源下载地址必须使用 HTTPS" });
+    }
     if (env.STORAGE_LOCAL_DIR && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
       ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "必须是绝对路径" });
     }

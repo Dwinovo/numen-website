@@ -28,6 +28,7 @@ const MIGRATIONS: readonly ModuleMigrations[] = [
  */
 export async function setupDatabase(container: Container) {
   await runMigrations(container.database, MIGRATIONS);
+  await container.identity.game.register();
   const rbac = await container.identity.authorization.syncCatalog(PERMISSIONS, BUILTIN_ROLES);
   await container.identity.accounts.ensureSystemAccount(OFFICIAL_ACCOUNT);
   return rbac;

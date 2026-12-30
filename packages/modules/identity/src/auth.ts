@@ -6,6 +6,7 @@ import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { authTables, profile } from "./db/schema";
 import { emitIdentity } from "./emit";
+import { gameOAuth } from "./game";
 import { identityServerEndpoints } from "./server-endpoints";
 
 /** 邮件里的一次性链接：完整网址，以及其中的令牌（服务商模板只填令牌） */
@@ -37,6 +38,7 @@ const DAY = 86400;
  * 用例核实身份后经 identityServerEndpoints 插件（只在服务端能调）让 Better Auth 签发会话；找回密码（手机号或邮箱的验证码）同样经它写入新密码。
  */
 export function createAuth(deps: AuthDeps) {
+  const game = gameOAuth(deps.siteUrl);
   return betterAuth({
     appName: "言出法随 Numen",
     baseURL: deps.siteUrl,
@@ -44,7 +46,8 @@ export function createAuth(deps: AuthDeps) {
     secret: deps.secret,
     trustedOrigins: [deps.siteUrl],
     telemetry: { enabled: false },
-    plugins: [identityServerEndpoints()],
+    plugins: [identityServerEndpoints(), ...game.plugins],
+    hooks: { before: game.before },
     database: drizzleAdapter(deps.db, { provider: "pg", schema: authTables, transaction: true }),
     secondaryStorage: {
       get: (key) => deps.store.get(`auth:${key}`),
@@ -56,10 +59,12 @@ export function createAuth(deps: AuthDeps) {
     // 不对外开放的接口：注册走手机号验证；用户名和昵称由 identity 自己管；
     // 找回密码走 identity 的验证码（手机号或邮箱），不用 Better Auth 发邮件链接的那一套
     disabledPaths: [
+      ...game.disabledPaths,
       "/sign-up/email",
       "/update-user",
       "/delete-user",
       "/change-email",
+      "/change-password", // 由 identity 同时撤销游戏授权
       "/request-password-reset",
       "/reset-password",
     ],

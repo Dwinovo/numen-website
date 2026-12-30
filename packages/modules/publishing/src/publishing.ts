@@ -93,7 +93,7 @@ export function createPublishing(deps: PublishingDeps) {
 
   return {
     /**
-     * 发布文件包类资源（技能、人设）：检查（和发布表单在浏览器里跑的是同一个函数）→ 打包存进对象存储 → 记录版本。
+     * 发布文件包类资源（技能、人设）：检查（和发布表单在浏览器里跑的是同一个函数）→ 按交付格式准备文件 → 记录版本。
      */
     async publishPackage(
       common: CommonInput & { files: readonly PackageFile[] },
@@ -107,23 +107,27 @@ export function createPublishing(deps: PublishingDeps) {
       if (checked.problems.length > 0 || !checked.meta) throw rejected(checked.problems);
       const { readmePath, ...meta } = checked.meta;
 
+      const files = checked.files.map((f) => {
+        const bytes = encoder.encode(f.text);
+        return { path: f.path, size: bytes.byteLength, sha256: sha256(bytes), content: f.text };
+      });
+      if (kind.install.format === "markdown") {
+        if (files.length !== 1) throw new Error("单文件交付必须且只能有一个文件");
+        return submit(common, meta, { delivery: "package", readmePath }, files, actor);
+      }
+
       const archive = buildArchive(checked.files, kind.install.archiveRoot(meta.name));
       const digest = sha256(archive);
       const objectKey = catalog.packageObjectKey(
         { kind: kind.key, authorId: common.authorId, name: meta.name },
         digest,
       );
-      // 按内容寻址：同一个压缩包重复上传只会覆盖成同样的内容
       await deps.storage.put(objectKey, archive, {
         contentType: "application/zip",
         immutable: true,
         downloadName: `${meta.name}-${common.version.trim()}.zip`,
       });
 
-      const files = checked.files.map((f) => {
-        const bytes = encoder.encode(f.text);
-        return { path: f.path, size: bytes.byteLength, sha256: sha256(bytes), content: f.text };
-      });
       return submit(
         common,
         meta,

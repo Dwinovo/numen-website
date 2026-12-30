@@ -19,8 +19,8 @@ export const TERMS: LegalDoc = {
   href: "/terms",
   label: "用户协议",
   icon: HeartHandshake,
-  updated: "2026 年 12 月 10 日",
-  effective: "2026 年 12 月 10 日",
+  updated: "2026 年 12 月 30 日",
+  effective: "Numen 0.1.9 正式上线之日",
 };
 export const GUIDELINES: LegalDoc = {
   href: "/guidelines",
@@ -40,8 +40,8 @@ export const PRIVACY: LegalDoc = {
   href: "/privacy",
   label: "隐私政策",
   icon: Lock,
-  updated: "2026 年 12 月 28 日",
-  effective: "2026 年 12 月 28 日",
+  updated: "2026 年 12 月 30 日",
+  effective: "Numen 0.1.9 正式上线之日",
 };
 
 /** 侧栏目录的分组 */

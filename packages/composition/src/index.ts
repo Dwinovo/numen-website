@@ -175,6 +175,7 @@ export function createContainer(env: Env = loadEnv()) {
 
   return {
     env,
+    rateLimiter,
     clientHeaders,
     /** 数据库备份的异地副本放哪里（worker 定时上传）；null 表示不传 */
     backupStorage: createBackupStorage(env),

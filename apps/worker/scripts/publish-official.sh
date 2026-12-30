@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 publish() { node_modules/.bin/tsx --env-file-if-exists=.env.local src/cli/publish.ts "$@" --author numen --version "$VERSION" --license "$LICENSE"; }
 
 # 技能：短名取自 SKILL.md；这里补中文显示名和简介
-skill() { publish skill "$SRC/skills/minecraft/$1" --title "$2" --summary "$3"; }
+skill() { publish skill "$SRC/skills/$1" --title "$2" --summary "$3"; }
 skill survival-basics "生存基础" "生命和饥饿、回血、食物数值、各种环境伤害，以及鞘翅滑翔"
 skill game-progression "游戏进程" "从空背包到击败末影龙：每个阶段解锁什么、需要什么、材料从哪来"
 skill mining-and-ores "挖矿与矿石" "哪种镐挖哪种方块、每种矿石生成的高度、时运和精准采集"
@@ -28,7 +28,7 @@ skill world-atlas "世界图鉴" "1.21.1 全部 34 种结构和 64 种群系的�
 skill building-design "建筑设计" "建筑如何融入地形和群系、尺寸与层高、朝向、屋顶、材质搭配，附 40 种建筑风格参考"
 
 # 人设：文件里没有元信息，短名和简介在这里给，显示名取文件名
-persona() { publish persona "$SRC/persona/minecraft/$1.md" --name "$2" --summary "$3"; }
+persona() { publish persona "$SRC/persona/$1.md" --name "$2" --summary "$3"; }
 persona 团子 tuanzi "好奇又粘人的猫娘，句尾带喵，怕水也怕苦力怕"
 persona 小焰 xiaoyan "嘴硬心软的傲娇小恶魔，事情办得妥妥帖帖然后死不认账"
 persona 暖暖 nuannuan "温柔可靠的守护者姐姐，让每天的冒险都安心一点"

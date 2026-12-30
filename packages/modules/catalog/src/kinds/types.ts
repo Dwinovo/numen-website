@@ -3,7 +3,7 @@
  * 不按具体类型写分支；加一种新资源，只要再写一个实现并在组装入口注册。
  *
  * 按「交付方式」分两大类，通用代码只在这一层区分：
- * - package：一组文本文件，打成压缩包下载（技能、人设）
+ * - package：一组文本文件，按类型交付压缩包或单文件（技能、人设）
  * - link：只有外链，不托管文件（插件，指向 Modrinth / CurseForge 等）
  */
 
@@ -99,12 +99,11 @@ export interface PackageKind extends KindBase {
     files: readonly TextFile[],
     input: PublishInput,
   ): { ok: true; meta: PackageInspection } | { ok: false; problems: Problem[] };
-  install: {
-    /** 压缩包里文件放在哪个目录下（空字符串表示根目录），如技能是 `短名/` */
-    archiveRoot(name: string): string;
-    /** 把压缩包解压到游戏目录下的哪个文件夹（展示安装说明用） */
-    extractTo(author: string): string;
-  };
+  /** 相对于游戏目录的安装位置，ZIP 自带根目录。 */
+  install: { directory: string } & (
+    | { format: "zip"; archiveRoot(name: string): string }
+    | { format: "markdown"; fileName(name: string): string }
+  );
 }
 
 export interface LinkPlatform {

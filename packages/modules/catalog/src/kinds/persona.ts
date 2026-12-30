@@ -39,7 +39,8 @@ export const personaKind: PackageKind = {
   },
 
   install: {
-    archiveRoot: () => "",
-    extractTo: (author) => `config/numen/server/persona/${author}/`,
+    format: "markdown",
+    directory: "config/numen/client/library/persona/",
+    fileName: (name) => `${name}.md`,
   },
 };

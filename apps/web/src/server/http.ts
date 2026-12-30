@@ -14,7 +14,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { container } from "./container";
 
-const STATUS: Record<ErrorKind, number> = {
+export const STATUS: Record<ErrorKind, number> = {
   invalid: 400,
   unauthorized: 401,
   forbidden: 403,

@@ -27,8 +27,8 @@ const FIELD_OF: Record<string, Field> = {
 
 const fieldOf = (error: ApiError | null) => (error ? FIELD_OF[error.code] : undefined);
 
-/** 注册表单，成功后去新账号的主页；onDone 给了（弹窗里）先关掉弹窗 */
-export function RegisterForm({ onDone }: { onDone?: () => void }) {
+/** 独立注册成功后去个人主页，其他场景由调用方决定后续动作 */
+export function RegisterForm({ onDone }: { onDone?: (username: string) => void }) {
   const router = useRouter();
   const [form, setForm] = useState({ username: "", email: "", password: "", phone: "", code: "" });
   const [agreed, setAgreed] = useState(false);
@@ -45,8 +45,8 @@ export function RegisterForm({ onDone }: { onDone?: () => void }) {
       }),
     (data) => {
       notifyViewerChanged();
-      onDone?.();
-      router.replace(profileHref(data.username));
+      if (onDone) onDone(data.username);
+      else router.replace(profileHref(data.username));
       router.refresh();
     },
   );

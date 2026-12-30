@@ -13,7 +13,7 @@ import {
   type TtlStore,
   type UsageCounter,
 } from "@numen/kernel";
-import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import {
   outbox,
   resource,
@@ -83,6 +83,7 @@ export interface ResourceCard {
   title: string;
   summary: string;
   version: string;
+  latestVersionId: string;
   downloadCount: number;
   likeCount: number;
   lastReleasedAt: Date;
@@ -93,7 +94,10 @@ export interface VersionSummary {
   version: string;
   notes: string;
   publishedAt: Date;
-  payload: VersionPayload;
+  /** 交付元数据始终对应实际下载，不能包含存储地址。 */
+  payload:
+    | { delivery: "package"; readmePath: string; sha256: string; size: number; fileCount: number }
+    | Extract<VersionPayload, { delivery: "link" }>;
 }
 
 export interface ResourceDetail extends ResourceCard {
@@ -101,10 +105,7 @@ export interface ResourceDetail extends ResourceCard {
   publishedAt: Date;
   versions: VersionSummary[];
   /** 最新版本的文件清单（外链类资源为空） */
-  files: { path: string; size: number }[];
-  /** 最新版本的说明文档路径和内容（外链类资源为空） */
-  readmePath: string | null;
-  readme: string | null;
+  files: Pick<VersionFileRecord, "path" | "size" | "sha256">[];
 }
 
 export type ResourceStatus = (typeof resourceStatus)[number];
@@ -366,6 +367,7 @@ export function createCatalog(deps: CatalogDeps) {
     title: resource.title,
     summary: resource.summary,
     version: resourceVersion.version,
+    latestVersionId: resourceVersion.id,
     downloadCount: resource.downloadCount,
     likeCount: resource.likeCount,
     lastReleasedAt: resource.lastReleasedAt,
@@ -375,6 +377,83 @@ export function createCatalog(deps: CatalogDeps) {
 
   /** 列出来的都是公开过的资源，一定有最后发布时间 */
   const toCards = (rows: CardRow[]): ResourceCard[] => rows.map((r) => ({ ...r, lastReleasedAt: r.lastReleasedAt! }));
+
+  async function releaseUnpublishedName(tx: Tx, id: string) {
+    await tx
+      .update(resource)
+      .set({ nameClaimedAt: null })
+      .where(and(eq(resource.id, id), isNull(resource.publishedAt)));
+  }
+
+  /** 先固定最新版本及其序号，期间即使有新版公开，卡片、清单和历史也属于同一快照。 */
+  async function detail(...conditions: SQL[]): Promise<ResourceDetail | null> {
+    const [row] = await db
+      .select({
+        ...cardColumns,
+        license: resource.license,
+        publishedAt: resource.publishedAt,
+        seq: resourceVersion.seq,
+      })
+      .from(resource)
+      .innerJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
+      .where(listed(...conditions));
+    if (!row) return null;
+    const { seq, license, publishedAt, ...card } = row;
+    const kind = kinds.get(row.kind);
+    const single = kind.delivery === "package" && kind.install.format === "markdown";
+    const [versions, files] = await Promise.all([
+      db
+        .select({
+          id: resourceVersion.id,
+          version: resourceVersion.version,
+          notes: resourceVersion.notes,
+          publishedAt: resourceVersion.publishedAt,
+          payload: resourceVersion.payload,
+          size: versionFile.size,
+          sha256: versionFile.sha256,
+        })
+        .from(resourceVersion)
+        .leftJoin(
+          versionFile,
+          and(
+            eq(versionFile.versionId, resourceVersion.id),
+            eq(versionFile.path, sql`${resourceVersion.payload}->>'readmePath'`),
+          ),
+        )
+        .where(
+          and(
+            eq(resourceVersion.resourceId, row.id),
+            eq(resourceVersion.status, "published"),
+            lte(resourceVersion.seq, seq),
+          ),
+        )
+        .orderBy(desc(resourceVersion.seq)),
+      db
+        .select({ path: versionFile.path, size: versionFile.size, sha256: versionFile.sha256 })
+        .from(versionFile)
+        .where(eq(versionFile.versionId, row.latestVersionId))
+        .orderBy(asc(versionFile.path)),
+    ]);
+    return {
+      ...toCards([card])[0]!,
+      license,
+      publishedAt: publishedAt!,
+      files,
+      versions: versions.map(({ payload, size, sha256, publishedAt, ...v }): VersionSummary => {
+        const version = { ...v, publishedAt: publishedAt! };
+        if (payload.delivery === "link") return { ...version, payload };
+        const { delivery, readmePath } = payload;
+        // 历史版本可能仍有 ZIP，单文件交付只认主文件。
+        if (single) {
+          if (size === null || !sha256) throw new Error("单文件版本缺少文件");
+          return { ...version, payload: { delivery, readmePath, size, sha256, fileCount: 1 } };
+        }
+        if (!("objectKey" in payload)) throw new Error("压缩包缺少存储地址");
+        const { objectKey: _, ...metadata } = payload;
+        return { ...version, payload: metadata };
+      }),
+    };
+  }
 
   return {
     kinds,
@@ -415,6 +494,12 @@ export function createCatalog(deps: CatalogDeps) {
           }
           const resourceId = r!.id;
 
+          if (input.payload.delivery === "package") {
+            await tx
+              .update(resource)
+              .set({ nameClaimedAt: clock.now() })
+              .where(and(eq(resource.id, resourceId), isNull(resource.nameClaimedAt)));
+          }
           const existing = await tx
             .select({ version: resourceVersion.version, seq: resourceVersion.seq, status: resourceVersion.status })
             .from(resourceVersion)
@@ -464,8 +549,10 @@ export function createCatalog(deps: CatalogDeps) {
         });
       } catch (error) {
         // 两个请求同时建同一个资源或同一个版本号
-        if (uniqueViolation(error))
-          throw new AppError("conflict", "catalog.conflict", "同名资源或版本刚刚被创建，请刷新后重试");
+        const constraint = uniqueViolation(error);
+        if (constraint === "resource_install_name_key")
+          throw new AppError("conflict", "catalog.name_taken", "这个短名已被同类资源占用，请换一个短名");
+        if (constraint) throw new AppError("conflict", "catalog.conflict", "同名资源或版本刚刚被创建，请刷新后重试");
         throw error;
       }
     },
@@ -480,6 +567,7 @@ export function createCatalog(deps: CatalogDeps) {
       await db.transaction(async (tx) => {
         const v = await lockPending(tx, versionId, "rejected");
         if (!v) return;
+        await releaseUnpublishedName(tx, v.resourceId);
         await tx
           .update(resourceVersion)
           .set({ status: "rejected", statusReason: reason })
@@ -503,6 +591,7 @@ export function createCatalog(deps: CatalogDeps) {
         if (owner?.authorId !== input.authorId) throw versionNotFound();
         const v = await lockPending(tx, input.versionId, "withdrawn");
         if (!v) return;
+        await releaseUnpublishedName(tx, v.resourceId);
         await tx.update(resourceVersion).set({ status: "withdrawn" }).where(eq(resourceVersion.id, input.versionId));
         await emit(tx, actor, {
           type: "catalog.version_withdrawn",
@@ -603,56 +692,12 @@ export function createCatalog(deps: CatalogDeps) {
       return { items: toCards(rows), total: totalRow?.total ?? 0, page, pageSize };
     },
 
-    /** 公开资源的详情；不存在、未公开、被下架、作者被封禁都返回 null。 */
-    async find(kindKey: string, authorId: string, name: string): Promise<ResourceDetail | null> {
-      const [row] = await db
-        .select({ ...cardColumns, license: resource.license, publishedAt: resource.publishedAt })
-        .from(resource)
-        .innerJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
-        .where(listed(eq(resource.kind, kindKey), eq(resource.authorId, authorId), eq(resource.name, name)));
-      if (!row) return null;
+    find(kindKey: string, authorId: string, name: string) {
+      return detail(eq(resource.kind, kindKey), eq(resource.authorId, authorId), eq(resource.name, name));
+    },
 
-      const versions = await db
-        .select({
-          id: resourceVersion.id,
-          version: resourceVersion.version,
-          notes: resourceVersion.notes,
-          publishedAt: resourceVersion.publishedAt,
-          payload: resourceVersion.payload,
-        })
-        .from(resourceVersion)
-        .where(and(eq(resourceVersion.resourceId, row.id), eq(resourceVersion.status, "published")))
-        .orderBy(desc(resourceVersion.seq));
-      const latest = versions[0];
-
-      let files: { path: string; size: number }[] = [];
-      let readme: string | null = null;
-      let readmePath: string | null = null;
-      if (latest?.payload.delivery === "package") {
-        readmePath = latest.payload.readmePath;
-        const rows = await db
-          .select({ path: versionFile.path, size: versionFile.size })
-          .from(versionFile)
-          .where(eq(versionFile.versionId, latest.id))
-          .orderBy(asc(versionFile.path));
-        files = rows;
-        const [doc] = await db
-          .select({ content: versionFile.content })
-          .from(versionFile)
-          .where(and(eq(versionFile.versionId, latest.id), eq(versionFile.path, latest.payload.readmePath)));
-        readme = doc?.content ?? null;
-      }
-
-      const [card] = toCards([row]);
-      return {
-        ...card!,
-        license: row.license,
-        publishedAt: row.publishedAt!,
-        versions: versions.map((v) => ({ ...v, publishedAt: v.publishedAt! })),
-        files,
-        readmePath,
-        readme,
-      };
+    async findById(id: string) {
+      return isId(id) ? detail(eq(resource.id, id)) : null;
     },
 
     /** 公开版本里的一个文件，详情页预览用。 */
@@ -675,11 +720,11 @@ export function createCatalog(deps: CatalogDeps) {
     },
 
     /**
-     * 下载一个公开版本的压缩包并计数。同一个访客（fingerprint，如 IP 的摘要）一天内重复下载只算一次。
+     * 下载一个公开版本并计数。同一个访客（fingerprint，如 IP 的摘要）一天内重复下载只算一次。
      * 有 CDN 地址就跳转过去，没有就由应用转发内容。
      */
-    async download(versionId: string, fingerprint: string): Promise<DownloadTarget | null> {
-      if (!isId(versionId)) return null;
+    async download(versionId: string, fingerprint: string, resourceId?: string): Promise<DownloadTarget | null> {
+      if (!isId(versionId) || (resourceId !== undefined && !isId(resourceId))) return null;
       const [row] = await db
         .select({
           resourceId: resource.id,
@@ -690,8 +735,46 @@ export function createCatalog(deps: CatalogDeps) {
         })
         .from(resourceVersion)
         .innerJoin(resource, eq(resource.id, resourceVersion.resourceId))
-        .where(and(eq(resourceVersion.id, versionId), eq(resourceVersion.status, "published"), visible));
-      if (row?.payload.delivery !== "package") return null;
+        .where(
+          listed(
+            eq(resourceVersion.id, versionId),
+            eq(resourceVersion.status, "published"),
+            resourceId ? eq(resource.id, resourceId) : undefined,
+          ),
+        );
+      if (!row) return null;
+      const kind = kinds.get(row.kind);
+      if (row.payload.delivery !== "package" || kind.delivery !== "package")
+        throw new AppError("forbidden", "catalog.not_downloadable", "外链资源请前往发布页下载");
+      let target: DownloadTarget;
+      if (kind.install.format === "markdown") {
+        const [file] = await db
+          .select({ content: versionFile.content })
+          .from(versionFile)
+          .where(and(eq(versionFile.versionId, versionId), eq(versionFile.path, row.payload.readmePath)));
+        if (!file) throw new Error("单文件版本缺少文件");
+        target = {
+          type: "inline",
+          body: new TextEncoder().encode(file.content),
+          contentType: "text/markdown; charset=utf-8",
+          fileName: kind.install.fileName(row.name),
+        };
+      } else {
+        if (!("objectKey" in row.payload)) throw new Error("压缩包缺少存储地址");
+        const { objectKey } = row.payload;
+        const url = deps.storage.publicUrl(objectKey);
+        if (url) target = { type: "redirect", url };
+        else {
+          const object = await deps.storage.get(objectKey);
+          if (!object) throw new AppError("unavailable", "catalog.file_unavailable", "资源文件暂时不可用");
+          target = {
+            type: "inline",
+            body: object.body,
+            contentType: object.contentType,
+            fileName: `${row.name}-${row.version}.zip`,
+          };
+        }
+      }
 
       const first =
         (await deps.store.increment(`catalog:dl:${versionId}:${fingerprint}`, DOWNLOAD_DEDUPE_SECONDS)) === 1;
@@ -703,17 +786,7 @@ export function createCatalog(deps: CatalogDeps) {
         await deps.usage.count(catalogMetrics.downloads.key, { dimensions: { kind: row.kind } });
       }
 
-      const { objectKey } = row.payload;
-      const url = deps.storage.publicUrl(objectKey);
-      if (url) return { type: "redirect", url };
-      const object = await deps.storage.get(objectKey);
-      if (!object) throw new Error(`对象存储里找不到 ${objectKey}`);
-      return {
-        type: "inline",
-        body: object.body,
-        contentType: object.contentType,
-        fileName: `${row.name}-${row.version}.zip`,
-      };
+      return target;
     },
 
     /** 审核用：一个版本的全部内容，不论状态。不存在返回 null。 */

@@ -15,7 +15,11 @@ Numen comes with some built-in skills, and plugins bring their own skills too; t
 
 ![Skills](/docs/images/abilities-skills.webp)
 
-To add your own skills, open the `config/numen/client/library/skills/my/` folder under your game directory, put your skill folders in it, then click "Rescan the folder" on the Skills page. A skill with the same name as a built-in skill overrides the built-in one. For writing skills, see [Skills](../develop/skills).
+Starting in 0.1.9, you can browse and search the community for skills, personas and plugins in game without an account. To install your first skill or persona, sign up or sign in through your system browser. Approve only requests you started. The game reloads your library after installation. Plugin links open the author's release page.
+
+For manual installation, extract the ZIP to `config/numen/client/library/skills/` under the game directory. Check for a single folder level, as in `skills/fishing/SKILL.md`. Stop if the name is already in use. Rescan the folder on the Skills page and select the skills for your companion. See [Skills](../develop/skills) to write your own.
+
+Back up `config/numen/client/library/` before upgrading from 0.1.8. On first launch, Numen uses the old manifest to migrate your files. You no longer need a `my/` folder.
 
 ## Tool Extensions
 

@@ -1,7 +1,8 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Dialog } from "@/components/site/Dialog";
+import { profileHref } from "@/components/site/links";
 import { useViewer } from "@/lib/viewer";
 import { AuthSwitch } from "./AuthSwitch";
 import styles from "./auth.module.css";
@@ -15,6 +16,7 @@ const TITLES: Record<AuthTab, string> = { login: "登录", register: "注册", r
  */
 export function AuthDialogHost() {
   const tab = useAuthDialog();
+  const router = useRouter();
   const pathname = usePathname();
   const viewer = useViewer();
 
@@ -35,7 +37,14 @@ export function AuthDialogHost() {
       // 叉放在卡片的正反两面上，翻转时跟着一起转
       closeInContent
     >
-      <AuthSwitch tab={tab} onSwitch={openAuth} onDone={closeAuth} />
+      <AuthSwitch
+        tab={tab}
+        onSwitch={openAuth}
+        onDone={(registered) => {
+          closeAuth();
+          if (registered) router.replace(profileHref(registered));
+        }}
+      />
     </Dialog>
   );
 }

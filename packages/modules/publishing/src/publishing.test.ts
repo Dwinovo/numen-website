@@ -79,9 +79,27 @@ describe("publishing", () => {
     expect(submittedBy[0]).toBe(author);
     expect(input.meta.name).toBe("mining");
     expect(input.files.map((f) => f.path)).toEqual(["SKILL.md", "references/ores.md"]);
-    if (input.payload.delivery !== "package") throw new Error("应该是文件包");
+    if (!("objectKey" in input.payload)) throw new Error("应该是压缩包");
     const zip = unzipSync(storage.objects.get(input.payload.objectKey)!.body);
     expect(Object.keys(zip).sort()).toEqual(["mining/SKILL.md", "mining/references/ores.md"]);
+  });
+
+  it("人设只保存实际交付的 UTF-8 文件，不额外上传 ZIP", async () => {
+    const { publishing, submitted, storage } = setup("publish");
+    const content = "你好\r\n河流向导";
+    await publishing.publishPackage(
+      {
+        ...common,
+        kind: "persona",
+        input: { name: "river-guide", summary: "向导" },
+        files: [file("小溪.md", content)],
+      },
+      author,
+    );
+    const bytes = new TextEncoder().encode(content);
+    expect(submitted[0]?.files).toEqual([{ content, path: "小溪.md", size: bytes.length, sha256: sha256(bytes) }]);
+    expect(submitted[0]?.payload).toEqual({ delivery: "package", readmePath: "小溪.md" });
+    expect(storage.objects.size).toBe(0);
   });
 
   it("不合格的内容不上传、不记录，问题一起返回", async () => {

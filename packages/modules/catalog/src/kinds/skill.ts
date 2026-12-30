@@ -72,6 +72,7 @@ export const skillKind: PackageKind = {
 
   install: {
     archiveRoot: (name) => `${name}/`,
-    extractTo: (author) => `config/numen/server/skills/${author}/`,
+    format: "zip",
+    directory: "config/numen/client/library/skills/",
   },
 };

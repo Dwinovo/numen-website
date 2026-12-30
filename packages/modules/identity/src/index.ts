@@ -8,6 +8,7 @@ import type { ClientHeaderNames, ContentScanner, HumanVerifier, RateLimiter, Ttl
 import { createAccounts } from "./accounts";
 import { createAuth, type EmailLink } from "./auth";
 import type { ContactChannel } from "./contact";
+import { createGameAccess } from "./game";
 import { createAuthorization } from "./rbac/authorization";
 import { createVerificationCodes, type VerificationCodeSender } from "./verification-codes";
 
@@ -91,6 +92,7 @@ export function createIdentityModule(deps: IdentityDeps) {
 
   return {
     codes,
+    game: createGameAccess(deps.db, () => auth.api.getJwks(), deps.auth.siteUrl, deps.auth.secret),
     /** Better Auth 实例：接口层把 /api/auth/* 交给 auth.handler */
     auth,
     authorization,

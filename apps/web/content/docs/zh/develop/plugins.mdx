@@ -323,13 +323,13 @@ public static Pending<Started> start(ServerCall call, Start args) {
 
 ## 第三步 教智能体用好这些 API
 
-API 只给了智能体能力，什么时候用、怎样用得好，还需要[技能](./skills)来教。把技能放在模组资源的 `numen/skills/mymod/` 目录下，在登记插件时把整个 `numen/` 目录交给言出法随。
+API 只给了智能体能力，什么时候用、怎样用得好，还需要[技能](./skills)来教。把技能放在模组资源的 `numen/skills/` 目录下，在登记插件时把整个 `numen/` 目录交给言出法随。
 
 ```java
 NumenPlugins.register("mymod", numen -> {
     numen.api(ManaApi.class);
 
-    // 把 jar 里的 numen 目录交给言出法随，numen/skills/mymod/ 下每个子文件夹是一个技能
+    // 把 jar 里的 numen 目录交给言出法随，numen/skills/ 下每个子文件夹是一个技能
     // findResource 对不存在的路径也会返回一个 Path，所以先确认它存在
     Path content = ModList.get().getModFileById("mymod").getFile().findResource("numen");
     if (Files.isDirectory(content)) {
@@ -338,7 +338,7 @@ NumenPlugins.register("mymod", numen -> {
 });
 ```
 
-主人的客户端启动时，这些技能会同步进他电脑上的技能库（`config/numen/client/library/skills/mymod/`），此后读的都是库里的那一份。主人改过的技能不会被你的下一版覆盖，主人删掉的也不会被放回；卸载你的模组后，没改过的随之删除。玩家也可以自己写一个同名技能来覆盖你的版本。`bundleContent` 在服务端和客户端都要执行，直接写在 `register` 的块里即可，你不需要自己判断当前是哪一端。
+技能直接从插件 jar 中读取，调用名由插件 ID 和技能名组成，如 `mymod:healing`。玩家可以复制一份到自己的资源库，副本与插件原件独立。请在 `register` 中为客户端和服务端都调用 `bundleContent`。
 
 ## 进阶
 

@@ -122,6 +122,22 @@ export function PublishForm({ own, base, username, reviewed, now, initialKind }:
         )}
         <Step n={++n} state={state("meta")} title="信息">
           <MetaFields draft={draft} />
+          {kind.delivery === "package" && (
+            <p className={styles.note}>
+              {kind.label}短名在全站同类资源中唯一，首次提交审核时占用，公开后保留。
+              {draft.meta && (
+                <>
+                  安装位置{" "}
+                  <code>
+                    {kind.install.directory}
+                    {kind.install.format === "zip"
+                      ? kind.install.archiveRoot(draft.meta.name)
+                      : kind.install.fileName(draft.meta.name)}
+                  </code>
+                </>
+              )}
+            </p>
+          )}
         </Step>
         <Step n={++n} state={state("version")} title="版本">
           <VersionFields draft={draft} licenses={LICENSES} />

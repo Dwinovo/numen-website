@@ -323,13 +323,13 @@ public static Pending<Started> start(ServerCall call, Start args) {
 
 ## Step 3: Teach the Agent to Use These APIs Well
 
-APIs only give the agent abilities; when to use them and how to use them well still needs to be taught with [skills](./skills). Put the skills in the `numen/skills/mymod/` directory of your mod's resources and hand the whole `numen/` directory to Numen when registering the plugin.
+APIs only give the agent abilities; when to use them and how to use them well still needs to be taught with [skills](./skills). Put the skills in the `numen/skills/` directory of your mod's resources and hand the whole `numen/` directory to Numen when registering the plugin.
 
 ```java
 NumenPlugins.register("mymod", numen -> {
     numen.api(ManaApi.class);
 
-    // Hand the numen directory in the jar to Numen; each subfolder under numen/skills/mymod/ is one skill
+    // Hand the numen directory in the jar to Numen; each subfolder under numen/skills/ is one skill
     // findResource returns a Path even for paths that don't exist, so check that it exists first
     Path content = ModList.get().getModFileById("mymod").getFile().findResource("numen");
     if (Files.isDirectory(content)) {
@@ -338,7 +338,7 @@ NumenPlugins.register("mymod", numen -> {
 });
 ```
 
-When the owner's client starts, these skills are synced into the skill library on their computer (`config/numen/client/library/skills/mymod/`), and from then on the copy in the library is what gets read. Skills the owner has edited are not overwritten by your next version, and ones the owner deleted are not put back; when your mod is uninstalled, the unedited ones are deleted with it. Players can also write a skill with the same name to override your version. `bundleContent` must run on both the server and the client, so just write it directly in the `register` block; you don't need to check which side you are on.
+Numen reads these skills directly from the plugin jar. The command includes the plugin ID, for example `mymod:healing`. Players can copy a skill to their own library and edit the copy independently. Call `bundleContent` in `register` on both the client and server.
 
 ## Going Further
 

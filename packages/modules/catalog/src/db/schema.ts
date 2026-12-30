@@ -24,8 +24,9 @@ export const catalog = pgSchema("catalog");
 export const resourceStatus = ["draft", "listed", "taken_down"] as const;
 export const versionStatus = ["pending_review", "published", "rejected", "withdrawn"] as const;
 
-/** 版本的交付内容：压缩包，或一组外链。和资源类型的 delivery 对应。 */
+/** 数据库里的交付内容。单文件的字节数和摘要只存于 version_file。 */
 export type VersionPayload =
+  | { delivery: "package"; readmePath: string }
   | { delivery: "package"; objectKey: string; sha256: string; size: number; fileCount: number; readmePath: string }
   | { delivery: "link"; links: ResourceLink[] };
 
@@ -36,8 +37,10 @@ export const resource = catalog.table(
     /** 资源类型的 key，如 skill */
     kind: text("kind").notNull(),
     authorId: uuid("author_id").notNull(),
-    /** 短名，同一作者同一类型下唯一 */
+    /** 短名，由作者和类型定位 */
     name: text("name").notNull(),
+    /** 可安装资源首投占名，首次拒绝或撤回释放，公开后永久保留。 */
+    nameClaimedAt: timestamp("name_claimed_at", { withTimezone: true }),
     // 下面三项是最新公开版本的快照，审核中的新版本不影响线上显示
     title: text("title").notNull(),
     summary: text("summary").notNull(),
@@ -61,6 +64,7 @@ export const resource = catalog.table(
   },
   (t) => [
     uniqueIndex("resource_kind_author_name_key").on(t.kind, t.authorId, t.name),
+    uniqueIndex("resource_install_name_key").on(t.kind, t.name).where(sql`${t.nameClaimedAt} is not null`),
     index("resource_author_idx").on(t.authorId),
     index("resource_listing_idx").on(t.kind, t.status, t.lastReleasedAt),
     // 搜索：短名、标题、简介做三元组索引，中文子串也能用上
@@ -102,7 +106,7 @@ export const resourceVersion = catalog.table(
   ],
 );
 
-/** 版本里的文本文件，详情页预览和以后的全文检索用；下载走对象存储里的压缩包。 */
+/** 版本里的文本文件，用于登录后的预览及单文件交付。 */
 export const versionFile = catalog.table(
   "version_file",
   {

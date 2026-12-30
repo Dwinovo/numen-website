@@ -20,8 +20,8 @@ const PANELS: readonly { tab: SideTab; ask: string; pitch: string; to: SideTab; 
 interface Props {
   tab: AuthTab;
   onSwitch: (tab: AuthTab) => void;
-  /** 弹窗里：登录/注册成功后关掉弹窗（登录留在原页面）。不给就按独立页面的规矩跳转 */
-  onDone?: () => void;
+  /** 注册或登录完成后继续原操作，注册时额外给出新用户名 */
+  onDone?: (registeredUsername?: string) => void;
 }
 
 /**

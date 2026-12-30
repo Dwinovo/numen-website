@@ -1,0 +1,1665 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Numen 0.1.9 社区分发 API",
+    "version": "1.0.0-draft.2",
+    "description": "收敛版评审稿，取代 draft.1，尚未上线。所有域名、账号和令牌示例均为占位值。客户端只信任预置官网。资源接口在 /api/v1，授权由浏览器与 /api/auth/oauth2 完成。"
+  },
+  "servers": [
+    {
+      "url": "https://numen.example",
+      "description": "文档占位域名，不能用作联调地址"
+    }
+  ],
+  "paths": {
+    "/api/auth/oauth2/authorize": {
+      "get": {
+        "operationId": "authorizeInBrowser",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "在系统浏览器内启动社区账号授权",
+        "description": "由系统浏览器打开。登录或注册后继续同一授权请求。成功回调带 code、state 和 iss，拒绝则带 error 与 state。state、code_challenge 每次新建，示例仅说明格式。",
+        "security": [],
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "numen-minecraft"
+            },
+            "description": "预注册原生公开客户端。",
+            "example": "numen-minecraft"
+          },
+          {
+            "name": "response_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "code"
+            },
+            "description": "使用授权码。",
+            "example": "code"
+          },
+          {
+            "name": "redirect_uri",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/callback$"
+            },
+            "description": "本次临时监听的回环地址。",
+            "example": "http://127.0.0.1:49152/callback"
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "以空格分隔，最小权限。",
+            "example": "profile:read resources:download offline_access"
+          },
+          {
+            "name": "resource",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "description": "本环境唯一 API 受众。",
+            "example": "https://numen.example/api/v1"
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 22
+            },
+            "description": "一次性随机值，将回调绑定到发起的登录。",
+            "example": "EXAMPLE_RANDOM_STATE_PER_ATTEMPT"
+          },
+          {
+            "name": "code_challenge_method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "S256"
+            },
+            "description": "固定 S256。",
+            "example": "S256"
+          },
+          {
+            "name": "code_challenge",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "description": "由 PKCE 实现生成。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "浏览器交互页。",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "进入官网登录、注册、同意页或返回本机回调。",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "description": "由浏览器处理。"
+              }
+            }
+          },
+          "400": {
+            "description": "请求或重定向地址无效，不能跳转到未验证地址。"
+          },
+          "default": {
+            "description": "服务暂不可用或用户中止，不继续安装。"
+          }
+        }
+      }
+    },
+    "/api/auth/oauth2/token": {
+      "post": {
+        "operationId": "exchangeToken",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "用授权码换令牌或刷新登录",
+        "description": "公开原生客户端，使用表单编码，无 client_secret。redirect_uri 须与本次授权一致。示例 code、verifier 均为占位值。",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              },
+              "examples": {
+                "refresh": {
+                  "value": {
+                    "client_id": "numen-minecraft",
+                    "grant_type": "refresh_token",
+                    "refresh_token": "EXAMPLE_REFRESH",
+                    "resource": "https://numen.example/api/v1"
+                  }
+                },
+                "authorization": {
+                  "value": {
+                    "grant_type": "authorization_code",
+                    "client_id": "numen-minecraft",
+                    "redirect_uri": "http://127.0.0.1:49152/callback",
+                    "code": "EXAMPLE_SINGLE_USE_CODE",
+                    "code_verifier": "EXAMPLE_ONLY_DO_NOT_REUSE_GENERATE_NEW_VERIFIER_PER_LOGIN",
+                    "resource": "https://numen.example/api/v1"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                },
+                "examples": {
+                  "issued": {
+                    "value": {
+                      "access_token": "EXAMPLE_ACCESS",
+                      "refresh_token": "EXAMPLE_REFRESH",
+                      "token_type": "Bearer",
+                      "expires_in": 900,
+                      "scope": "profile:read resources:download offline_access"
+                    }
+                  },
+                  "rotated": {
+                    "value": {
+                      "access_token": "EXAMPLE_ACCESS_2",
+                      "refresh_token": "EXAMPLE_REFRESH_2",
+                      "token_type": "Bearer",
+                      "expires_in": 900,
+                      "scope": "profile:read resources:download offline_access"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "no-store"
+              }
+            }
+          },
+          "400": {
+            "description": "OAuth 协议错误。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                },
+                "examples": {
+                  "invalid_grant": {
+                    "value": {
+                      "error": "invalid_grant"
+                    }
+                  },
+                  "invalid_client": {
+                    "value": {
+                      "error": "invalid_client"
+                    }
+                  },
+                  "invalid_scope": {
+                    "value": {
+                      "error": "invalid_scope"
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "error": "invalid_request"
+                    }
+                  },
+                  "invalid_target": {
+                    "value": {
+                      "error": "invalid_target"
+                    }
+                  },
+                  "unsupported_grant_type": {
+                    "value": {
+                      "error": "unsupported_grant_type"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "客户端身份无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                },
+                "examples": {
+                  "invalid_client": {
+                    "value": {
+                      "error": "invalid_client"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "遵循 Retry-After。",
+            "headers": {
+              "Retry-After": {
+                "description": "再次发出请求前至少等待的秒数。",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                },
+                "examples": {
+                  "busy": {
+                    "value": {
+                      "error": "temporarily_unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "OAuth 错误或网关故障。网关可能没有 JSON，禁止将其视为授权成功。"
+          }
+        }
+      }
+    },
+    "/api/auth/oauth2/revoke": {
+      "post": {
+        "operationId": "gameLogout",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "游戏退出登录",
+        "description": "撤销当前游戏安装的刷新授权，随后清除本机凭据。授权失效也视为退出成功。",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeRequest"
+              },
+              "examples": {
+                "logout": {
+                  "value": {
+                    "client_id": "numen-minecraft",
+                    "token": "EXAMPLE_REFRESH",
+                    "token_type_hint": "refresh_token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "客户端忽略成功响应体。",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "no-store"
+              }
+            }
+          },
+          "400": {
+            "description": "OAuth 协议错误。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                },
+                "examples": {
+                  "invalid_client": {
+                    "value": {
+                      "error": "invalid_client"
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "error": "invalid_request"
+                    }
+                  },
+                  "unsupported_token_type": {
+                    "value": {
+                      "error": "unsupported_token_type"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "客户端身份无效。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                },
+                "examples": {
+                  "invalid_client": {
+                    "value": {
+                      "error": "invalid_client"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "遵循 Retry-After。",
+            "headers": {
+              "Retry-After": {
+                "description": "再次发出请求前至少等待的秒数。",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                },
+                "examples": {
+                  "busy": {
+                    "value": {
+                      "error": "temporarily_unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "OAuth 错误或网关故障。网关可能没有 JSON，禁止将其视为授权成功。"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getCurrentUser",
+        "tags": [
+          "账号"
+        ],
+        "summary": "当前游戏官网账号",
+        "description": "需要 profile:read，仅返回当前社区账号的标识和名称。",
+        "security": [
+          {
+            "game": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                },
+                "examples": {
+                  "player": {
+                    "value": {
+                      "userId": "00000000-0000-4000-8000-000000000017",
+                      "username": "player",
+                      "displayName": "玩家"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "no-store"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/resources": {
+      "get": {
+        "operationId": "listResources",
+        "tags": [
+          "资源"
+        ],
+        "summary": "搜索公开资源",
+        "description": "可匿名使用。按排序指标降序、最近发布时间降序、资源 ID 升序稳定分页。超过末页返回空列表。",
+        "security": [],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "省略时查询所有类型。",
+            "schema": {
+              "$ref": "#/components/schemas/Kind"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "搜索短名、标题和简介，去掉两端空白。",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "排序方式。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recent",
+                "downloads",
+                "likes"
+              ],
+              "default": "recent"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "从 1 开始。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "每页条数。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/List"
+                },
+                "examples": {
+                  "page": {
+                    "value": {
+                      "items": [
+                        {
+                          "resourceId": "00000000-0000-4000-8000-000000000001",
+                          "kind": "skill",
+                          "name": "fishing",
+                          "title": "河边钓鱼",
+                          "summary": "帮同伴挑选钓鱼地点。",
+                          "authorId": "00000000-0000-4000-8000-000000000003",
+                          "authorUsername": "alice",
+                          "authorDisplayName": "爱丽丝",
+                          "latestVersionId": "00000000-0000-4000-8000-000000000002",
+                          "version": "1.0.0",
+                          "downloadCount": 12,
+                          "likeCount": 4,
+                          "updatedAt": "2026-12-30T02:00:00Z",
+                          "webUrl": "https://numen.example/skills/alice/fishing",
+                          "delivery": "package"
+                        },
+                        {
+                          "resourceId": "00000000-0000-4000-8000-000000000004",
+                          "kind": "persona",
+                          "name": "river-guide",
+                          "title": "小溪",
+                          "summary": "熟悉河道的向导。",
+                          "authorId": "00000000-0000-4000-8000-000000000003",
+                          "authorUsername": "alice",
+                          "authorDisplayName": "爱丽丝",
+                          "latestVersionId": "00000000-0000-4000-8000-000000000005",
+                          "version": "1.0.0",
+                          "downloadCount": 12,
+                          "likeCount": 4,
+                          "updatedAt": "2026-12-30T02:00:00Z",
+                          "webUrl": "https://numen.example/personas/alice/river-guide",
+                          "delivery": "package"
+                        },
+                        {
+                          "resourceId": "00000000-0000-4000-8000-000000000006",
+                          "kind": "plugin",
+                          "name": "pond-tools",
+                          "title": "池塘工具",
+                          "summary": "提供钓鱼联动的插件。",
+                          "authorId": "00000000-0000-4000-8000-000000000003",
+                          "authorUsername": "alice",
+                          "authorDisplayName": "爱丽丝",
+                          "latestVersionId": "00000000-0000-4000-8000-000000000007",
+                          "version": "1.0.0",
+                          "downloadCount": 12,
+                          "likeCount": 4,
+                          "updatedAt": "2026-12-30T02:00:00Z",
+                          "webUrl": "https://numen.example/plugins/alice/pond-tools",
+                          "delivery": "link"
+                        }
+                      ],
+                      "page": 1,
+                      "pageSize": 24,
+                      "total": 3,
+                      "hasMore": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/resources/{resourceId}": {
+      "get": {
+        "operationId": "getResource",
+        "tags": [
+          "资源"
+        ],
+        "summary": "查看资源详情",
+        "description": "详情给出最新公开版本。技能提供 ZIP 清单，人设提供单文件摘要，插件直接返回 links。",
+        "security": [],
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "description": "不可变资源 ID。",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                },
+                "examples": {
+                  "skill": {
+                    "value": {
+                      "resourceId": "00000000-0000-4000-8000-000000000001",
+                      "kind": "skill",
+                      "name": "fishing",
+                      "title": "河边钓鱼",
+                      "summary": "帮同伴挑选钓鱼地点。",
+                      "authorId": "00000000-0000-4000-8000-000000000003",
+                      "authorUsername": "alice",
+                      "authorDisplayName": "爱丽丝",
+                      "latestVersionId": "00000000-0000-4000-8000-000000000002",
+                      "version": "1.0.0",
+                      "downloadCount": 12,
+                      "likeCount": 4,
+                      "updatedAt": "2026-12-30T02:00:00Z",
+                      "webUrl": "https://numen.example/skills/alice/fishing",
+                      "delivery": "package",
+                      "license": "CC-BY-4.0",
+                      "notes": "首次发布。",
+                      "links": [],
+                      "download": {
+                        "format": "zip",
+                        "url": "https://numen.example/api/v1/resources/00000000-0000-4000-8000-000000000001/versions/00000000-0000-4000-8000-000000000002/download",
+                        "size": 439,
+                        "sha256": "7341aabef37819315f3b223a753a26473e44bc59b8546f0e93853652fba9f1b0",
+                        "archiveRoot": "fishing/",
+                        "files": [
+                          {
+                            "path": "SKILL.md",
+                            "size": 132,
+                            "sha256": "d001f405cef017e65bb6764cdc33fc2eaf2e0b5b449f1b744689a925e977c788"
+                          },
+                          {
+                            "path": "references/pond.md",
+                            "size": 40,
+                            "sha256": "b0dd904b43657e89fa42c53756d7dd830401d08c4ae42d4044c4101b5210df3a"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "persona": {
+                    "value": {
+                      "resourceId": "00000000-0000-4000-8000-000000000004",
+                      "kind": "persona",
+                      "name": "river-guide",
+                      "title": "小溪",
+                      "summary": "熟悉河道的向导。",
+                      "authorId": "00000000-0000-4000-8000-000000000003",
+                      "authorUsername": "alice",
+                      "authorDisplayName": "爱丽丝",
+                      "latestVersionId": "00000000-0000-4000-8000-000000000005",
+                      "version": "1.0.0",
+                      "downloadCount": 12,
+                      "likeCount": 4,
+                      "updatedAt": "2026-12-30T02:00:00Z",
+                      "webUrl": "https://numen.example/personas/alice/river-guide",
+                      "delivery": "package",
+                      "license": "CC-BY-4.0",
+                      "notes": "首次发布。",
+                      "links": [],
+                      "download": {
+                        "format": "markdown",
+                        "url": "https://numen.example/api/v1/resources/00000000-0000-4000-8000-000000000004/versions/00000000-0000-4000-8000-000000000005/download",
+                        "size": 59,
+                        "sha256": "71ffcc68e2dec56191911f29001a2bf64a893fbb6cd3b6fd56decfcac26d304a"
+                      }
+                    }
+                  },
+                  "plugin": {
+                    "value": {
+                      "resourceId": "00000000-0000-4000-8000-000000000006",
+                      "kind": "plugin",
+                      "name": "pond-tools",
+                      "title": "池塘工具",
+                      "summary": "提供钓鱼联动的插件。",
+                      "authorId": "00000000-0000-4000-8000-000000000003",
+                      "authorUsername": "alice",
+                      "authorDisplayName": "爱丽丝",
+                      "latestVersionId": "00000000-0000-4000-8000-000000000007",
+                      "version": "1.0.0",
+                      "downloadCount": 12,
+                      "likeCount": 4,
+                      "updatedAt": "2026-12-30T02:00:00Z",
+                      "webUrl": "https://numen.example/plugins/alice/pond-tools",
+                      "delivery": "link",
+                      "license": "CC-BY-4.0",
+                      "notes": "首次发布。",
+                      "links": [
+                        {
+                          "platform": "github",
+                          "url": "https://github.com/example/pond-tools"
+                        }
+                      ],
+                      "download": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/resources/{resourceId}/versions/{versionId}/download": {
+      "get": {
+        "operationId": "downloadResourceVersion",
+        "tags": [
+          "资源"
+        ],
+        "summary": "下载指定版本的技能 ZIP 或人设文件",
+        "description": "游戏使用 resources:download，网页可使用同源登录会话。服务端联合核对资源与版本归属、公开状态、交付类型。技能可 302 到允许的签名文件域或 200 直出 ZIP，人设 200 直出 UTF-8 Markdown。重定向到文件域时不得转发站内凭据。",
+        "security": [
+          {
+            "game": []
+          },
+          {
+            "web": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "description": "不可变资源 ID。",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "description": "必须属于路径中的资源。",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "技能为 ZIP，人设为 UTF-8 Markdown。按详情中同一版本的字节数和 SHA-256 校验。",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store"
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "attachment。人设建议文件名为 <name>.md。"
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string",
+                  "description": "以响应字节核验，禁止重新编码或转换换行。"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "仅技能包。短期签名 HTTPS 下载地址。",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://"
+                },
+                "description": "短期签名 URL"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "game": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "仅接受本站授权给游戏的访问令牌。各操作在说明中列出所需 scope。"
+      },
+      "web": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "numen.session_token",
+        "description": "仅同源官网。安全环境实际 Cookie 名由 Better Auth 配置决定，使用浏览器自动附带的会话，不提供给游戏。"
+      }
+    },
+    "schemas": {
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "skill",
+          "persona",
+          "plugin"
+        ]
+      },
+      "Card": {
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,62}[a-z0-9]$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorUsername": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authorDisplayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latestVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "downloadCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "likeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "最新公开版本的发布时间，对应 lastReleasedAt。"
+          },
+          "webUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "package",
+              "link"
+            ],
+            "description": "沿用站内交付分类。package 是自托管资源，下载格式见详情的 download.format。link 只提供外部发布页。"
+          }
+        },
+        "required": [
+          "resourceId",
+          "kind",
+          "name",
+          "title",
+          "summary",
+          "authorId",
+          "authorUsername",
+          "authorDisplayName",
+          "latestVersionId",
+          "version",
+          "downloadCount",
+          "likeCount",
+          "updatedAt",
+          "webUrl",
+          "delivery"
+        ]
+      },
+      "List": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "minItems": 0,
+            "maxItems": 48
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 48
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "username",
+          "displayName"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string",
+                "description": "只作诊断。客户端按 code 本地化。"
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "OAuthError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1
+          },
+          "error_description": {
+            "type": "string"
+          },
+          "error_uri": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Token": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "token_type": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[Bb]earer$"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token"
+        ],
+        "description": "首版要求 offline_access。成功后保存轮换的 refresh_token，按 expires_in（秒）刷新。"
+      },
+      "RevokeRequest": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "const": "numen-minecraft"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "token_type_hint": {
+            "type": "string",
+            "enum": [
+              "refresh_token",
+              "access_token"
+            ]
+          }
+        },
+        "required": [
+          "client_id",
+          "token"
+        ]
+      },
+      "Link": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        },
+        "required": [
+          "platform",
+          "url"
+        ]
+      },
+      "File": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "相对于技能 ZIP 内的短名根目录，正斜杠分隔。"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "sha256"
+        ]
+      },
+      "SkillDownload": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "zip"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "archiveRoot": {
+            "type": "string",
+            "minLength": 1
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "minItems": 1,
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "format",
+          "url",
+          "size",
+          "sha256",
+          "archiveRoot",
+          "files"
+        ],
+        "description": "url 是需要登录的站内入口，ZIP 内路径为 archiveRoot 拼接 files[].path。"
+      },
+      "PersonaDownload": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "markdown"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32768
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "format",
+          "url",
+          "size",
+          "sha256"
+        ],
+        "description": "直接交付一份 UTF-8 Markdown，摘要和长度均按该文件原始响应字节。最终文件名由资源短名加 .md 得出。"
+      },
+      "Detail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Card"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "license": {
+                "type": "string",
+                "minLength": 1
+              },
+              "notes": {
+                "type": "string",
+                "description": "最新已公开版本说明，按不可信 Markdown 渲染。"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Link"
+                },
+                "minItems": 0,
+                "maxItems": 5
+              },
+              "download": {
+                "anyOf": [
+                  {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/SkillDownload"
+                      },
+                      {
+                        "$ref": "#/components/schemas/PersonaDownload"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "license",
+              "notes",
+              "links",
+              "download"
+            ]
+          },
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "skill"
+                  },
+                  "delivery": {
+                    "type": "string",
+                    "const": "package"
+                  },
+                  "links": {
+                    "maxItems": 0
+                  },
+                  "download": {
+                    "$ref": "#/components/schemas/SkillDownload"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "persona"
+                  },
+                  "delivery": {
+                    "type": "string",
+                    "const": "package"
+                  },
+                  "links": {
+                    "maxItems": 0
+                  },
+                  "download": {
+                    "$ref": "#/components/schemas/PersonaDownload"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "plugin"
+                  },
+                  "delivery": {
+                    "type": "string",
+                    "const": "link"
+                  },
+                  "links": {
+                    "minItems": 1
+                  },
+                  "download": {
+                    "type": "null"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "description": "公开详情仅展示作者简介及发版资料。latestVersionId 锁定本次展示的版本，不能用短名或版本号作下载凭据。"
+      },
+      "TokenRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "grant_type": {
+                "type": "string",
+                "const": "authorization_code"
+              },
+              "client_id": {
+                "type": "string",
+                "const": "numen-minecraft"
+              },
+              "redirect_uri": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/callback$"
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "code_verifier": {
+                "type": "string",
+                "minLength": 43,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._~-]+$"
+              },
+              "resource": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            },
+            "required": [
+              "grant_type",
+              "client_id",
+              "redirect_uri",
+              "code",
+              "code_verifier",
+              "resource"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "grant_type": {
+                "type": "string",
+                "const": "refresh_token"
+              },
+              "client_id": {
+                "type": "string",
+                "const": "numen-minecraft"
+              },
+              "refresh_token": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resource": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            },
+            "required": [
+              "grant_type",
+              "client_id",
+              "refresh_token",
+              "resource"
+            ]
+          }
+        ]
+      }
+    },
+    "responses": {
+      "E400": {
+        "description": "参数无效",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "value": {
+                  "error": {
+                    "code": "invalid_request",
+                    "message": "参数无效",
+                    "requestId": "req-example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "E401": {
+        "description": "login_required 或 invalid_token",
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bearer 挑战。"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "value": {
+                  "error": {
+                    "code": "login_required",
+                    "message": "缺少凭据或凭据无效、过期、已撤销",
+                    "requestId": "req-example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "insufficient_scope、account_restricted 或 not_downloadable",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "value": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "授权范围不足、账号受限或当前资源不可独立下载",
+                    "requestId": "req-example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "resource_unavailable 或 version_unavailable",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "value": {
+                  "error": {
+                    "code": "resource_unavailable",
+                    "message": "资源或版本不存在、不可见或不属于该资源",
+                    "requestId": "req-example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "E429": {
+        "description": "请求频率过高",
+        "headers": {
+          "Retry-After": {
+            "description": "再次发出请求前至少等待的秒数。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "value": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "请求频率过高",
+                    "requestId": "req-example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "E500": {
+        "description": "内部错误",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "value": {
+                  "error": {
+                    "code": "internal_error",
+                    "message": "内部错误",
+                    "requestId": "req-example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "服务暂不可用",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "value": {
+                  "error": {
+                    "code": "temporarily_unavailable",
+                    "message": "服务暂不可用",
+                    "requestId": "req-example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -14,6 +14,21 @@ describe("loadEnv", () => {
     expect(loadEnv(base).CDN_PROVIDER).toBe("none");
   });
 
+  it("社区资源启用 CDN 时只允许 HTTPS 签名分发", () => {
+    const cos = {
+      ...base,
+      STORAGE_PROVIDER: "cos",
+      COS_BUCKET: "test",
+      TENCENT_SECRET_ID: "id",
+      TENCENT_SECRET_KEY: "key",
+      STORAGE_PUBLIC_BASE_URL: "https://files.example",
+    };
+    expect(() => loadEnv(cos)).toThrow(/STORAGE_URL_SIGN_KEY/);
+    const signed = { ...cos, STORAGE_URL_SIGN_KEY: "test" };
+    expect(() => loadEnv(signed)).not.toThrow();
+    expect(() => loadEnv({ ...signed, STORAGE_PUBLIC_BASE_URL: "http://files.example" })).toThrow(/HTTPS/);
+  });
+
   it("requires the zone, hosts and keys when EdgeOne is chosen", () => {
     expect(() => loadEnv({ ...base, CDN_PROVIDER: "edgeone" })).toThrow(/EDGEONE_ZONE_ID[\s\S]*CDN_PURGE_HOSTS/);
     const env = loadEnv({

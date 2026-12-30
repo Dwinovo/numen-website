@@ -12,3 +12,4 @@
 | [0006](0006-sms-templates-per-purpose.md) | 12-13 | 验证码短信按用途分模板，文案写明网站名和用途 | 已接受，已落地 |
 | [0007](0007-new-password-entered-once.md) | 12-15 | 设新密码只输一遍，用「显示密码」代替「再输一次」 | 已接受，已落地 |
 | [0008](0008-login-devices-from-better-auth.md) | 12-15 | 登录设备列表和退出设备用 Better Auth 自带的会话接口 | 已接受，已落地 |
+| [0009](0009-game-oauth.md) | 12-30 | 游戏使用系统浏览器授权码和 PKCE | 已接受，已落地 |

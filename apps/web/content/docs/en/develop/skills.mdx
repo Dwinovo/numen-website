@@ -81,7 +81,7 @@ The metadata has just two fields.
 
 | Field | Description |
 |---|---|
-| `name` | The skill's name, which is also the name the model uses to load it. Numen identifies skills by this name, regardless of what the folder is called, but keeping the two the same is recommended. |
+| `name` | The name used to load the skill. For community distribution, this must match the folder name and the listing's short name. |
 | `description` | One sentence on what the skill covers and when to use it. **A skill without a description does not appear in the index**: the model cannot see it, so it will never use it. |
 
 The metadata only supports single-line `key: value` pairs, not multi-line or nested YAML.
@@ -100,8 +100,10 @@ The metadata only supports single-line `key: value` pairs, not multi-line or nes
 
 ## Installing Skills
 
-Put the skill folder into `config/numen/client/library/skills/my/` under your game directory, then click "Rescan the folder" on the Skills page of the settings panel, and the new skill shows up in the skill library. The same goes for editing the files of an existing skill. A newly summoned agent carries every skill in the library by default; for an existing agent, choose which ones it carries on its edit page.
+Place the skill folder in `config/numen/client/library/skills/` under the game directory and rescan after adding or editing files. Select the skill on an existing companion's edit page.
+
+Use the same name for the folder, the `name` field in `SKILL.md` and the community listing. Skill names are unique across the site. The first submission reserves a name until rejection or withdrawal. Publication reserves it permanently. Submit updates with a higher version from your published resources.
 
 Mods can also ship their own skills through plugins. See [Plugins](./plugins).
 
-**Override rule**. If one of the player's own skills (under `my/`) has the same name (`name`) as a mod's skill, the player's version wins. Players can use this to rewrite the skills a mod ships with to suit their own needs.
+Call a plugin skill by its full name, for example `minecraft:building-design`. Your own `building-design` can coexist with it.
