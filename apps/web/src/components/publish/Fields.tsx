@@ -79,7 +79,7 @@ export function MetaFields({ draft }: { draft: Draft }) {
           value,
           maxLength: max ?? 64,
           // 空着时显示实际会用的值
-          placeholder: (value === "" && meta?.[field]) || "",
+          placeholder: meta?.[field] ?? (field === "title" ? draft.defaultTitle : ""),
           "aria-invalid": problem ? true : undefined,
           required: rule.use === "required",
           onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>

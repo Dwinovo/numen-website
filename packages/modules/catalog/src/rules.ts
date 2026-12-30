@@ -7,7 +7,7 @@
 export { checkLinkDraft, checkPackageDraft, type LinkDraftCheck, type PackageDraftCheck } from "./kinds/draft";
 export { checkLinks } from "./kinds/links";
 export { metaFromInput } from "./kinds/meta";
-export { checkManifest, checkPackageFiles, type FileEntry } from "./kinds/package";
+export { checkManifest, checkPackageFiles, type FileEntry, markdownStem } from "./kinds/package";
 export { personaKind } from "./kinds/persona";
 export { pluginKind } from "./kinds/plugin";
 export { createKindRegistry, type KindRegistry } from "./kinds/registry";

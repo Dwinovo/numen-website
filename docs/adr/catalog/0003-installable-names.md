@@ -1,6 +1,6 @@
 # 0003 技能和人设各自在全站占用短名
 
-- 状态：已接受，已落地
+- 状态：被 [0005](0005-persona-original-file.md) 修订（人设短名与本地身份的关系）
 - 日期：2026-12-30（项目负责人确认）
 - 参见 [0002](0002-publish-rules-shared-with-browser.md)、模组 runtime 0016
 

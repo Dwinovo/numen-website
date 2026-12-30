@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkLinkDraft, checkPackageDraft } from "./draft";
 import { checkManifest, checkPackageFiles } from "./package";
@@ -11,12 +12,12 @@ const skill = (name = "mining") => `---\nname: ${name}\ndescription: Find ores\n
 
 describe("checkPackageFiles", () => {
   const problems = (files: { path: string; bytes: Uint8Array }[]) => {
-    const r = checkPackageFiles(skillKind.limits, files);
+    const r = checkPackageFiles(skillKind, files);
     return r.ok ? [] : r.problems;
   };
 
   it("统一路径分隔符，去掉开头的 ./ 和 BOM", () => {
-    const r = checkPackageFiles(skillKind.limits, [file(".\\references\\a.md", "\uFEFFx")]);
+    const r = checkPackageFiles(skillKind, [file(".\\references\\a.md", "\uFEFFx")]);
     expect(r.ok && r.files[0]).toEqual({ path: "references/a.md", text: "x" });
   });
 
@@ -36,9 +37,40 @@ describe("checkPackageFiles", () => {
 
   it("只看路径和大小就能先查数量和总大小，不用读内容", () => {
     const many = Array.from({ length: 65 }, (_, i) => ({ path: `f${i}.md`, size: 1 }));
-    const r = checkManifest(skillKind.limits, many);
+    const r = checkManifest(skillKind, many);
     expect(r.problems.map((p) => [p.field, p.key])).toEqual([["files", undefined]]);
     expect(r.paths).toHaveLength(65);
+  });
+});
+
+describe("人设原始文件", () => {
+  const names: { valid: string[]; invalid: string[] } = JSON.parse(
+    readFileSync(new URL("../../../../../docs/api/examples/persona-file-names.json", import.meta.url), "utf8"),
+  );
+  const input = { name: "river-guide", summary: "向导" };
+  const draft = (path: string, text = "文本") =>
+    checkPackageDraft(personaKind, { input: { ...input, title: "独立标题" }, files: [file(path, text)] });
+
+  it("逐项核对契约的原名正反例，保留空格、组合字符和大小写", () => {
+    for (const path of names.valid) {
+      expect(draft(path).meta, path).toMatchObject({ readmePath: path, title: "独立标题" });
+    }
+    for (const path of [...names.invalid, "x\uD800.md"]) {
+      expect(draft(path).problems, path).toContainEqual(expect.objectContaining({ field: "files", key: path }));
+    }
+  });
+
+  it("判空不改写正文，按原始 UTF-8 字节限制大小", () => {
+    for (const text of ["", "\uFEFF \r\n", "\u0085", "x\u0000", "x".repeat(32769)]) {
+      expect(draft("小溪.md", text).meta).toBeNull();
+    }
+    expect(draft("小溪.md", "x".repeat(32768)).problems).toEqual([]);
+    const text = "\uFEFF---\r\nname: 标题\r\n---\r\n 正文 \r\n";
+    expect(draft("小溪.md", text).files).toEqual([{ path: "小溪.md", text }]);
+    expect(checkPackageDraft(personaKind, { input, files: [file("小溪.md", "x"), file("2.md", "x")] }).meta).toBeNull();
+    expect(
+      checkPackageDraft(personaKind, { input, files: [{ path: "小溪.md", bytes: new Uint8Array([0xff]) }] }).meta,
+    ).toBeNull();
   });
 });
 

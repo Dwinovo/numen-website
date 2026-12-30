@@ -1,4 +1,12 @@
-import type { Problem, ProblemField, PublishInput, ResourceKind, ResourceMeta } from "@numen/catalog/rules";
+import {
+  isValidResourceName,
+  markdownStem,
+  type Problem,
+  type ProblemField,
+  type PublishInput,
+  type ResourceKind,
+  type ResourceMeta,
+} from "@numen/catalog/rules";
 
 /**
  * 发布表单分成几步，每一步的状态和「提交前检查」里的一行都从同一份检查结果算出来（见 useDraft），
@@ -8,6 +16,20 @@ import type { Problem, ProblemField, PublishInput, ResourceKind, ResourceMeta } 
 export type MetaField = "name" | "title" | "summary";
 export const META_FIELDS: readonly MetaField[] = ["name", "title", "summary"];
 export const META_LABELS: Record<MetaField, string> = { name: "短名", title: "显示名", summary: "简介" };
+
+/** 只建议网址短名。不能让默认值把首发变成自己已有资源的更新。 */
+export function suggestName(fileName: string, taken: ReadonlySet<string>) {
+  const name = markdownStem(fileName)
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "");
+  if (isValidResourceName(name) && !taken.has(name)) return name;
+  let candidate: string;
+  do {
+    candidate = `persona-${crypto.randomUUID().slice(0, 8)}`;
+  } while (taken.has(candidate));
+  return candidate;
+}
 
 /** 接上一个名词短语，开头是英文时中间空一格：「取自文件名」「取自 SKILL.md 的 name」 */
 export const phrase = (prefix: string, noun: string) => `${prefix}${/^[\x21-\x7e]/.test(noun) ? " " : ""}${noun}`;
@@ -44,7 +66,7 @@ export interface SummaryInput {
 export function isPending(field: ProblemField, input: Pick<SummaryInput, "kind" | "values" | "lockedName">) {
   if (!(META_FIELDS as readonly string[]).includes(field)) return false;
   const f = field as MetaField;
-  if (input.kind.fields[f].use === "derived" || (f === "name" && input.lockedName)) return false;
+  if (input.kind.fields[f].use !== "required" || (f === "name" && input.lockedName)) return false;
   return input.values[f].trim() === "";
 }
 

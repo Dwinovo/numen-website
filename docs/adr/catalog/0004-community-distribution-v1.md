@@ -1,6 +1,6 @@
 # 0004 网页与游戏共用资源分发，登录后才能读取源文件和下载
 
-- 状态：已接受，已落地
+- 状态：被 [0005](0005-persona-original-file.md) 修订（人设文件名及原文交付）
 - 日期：2026-12-30
 - 参见 [0003](0003-installable-names.md)、[identity 0009](../identity/0009-game-oauth.md)、[API v1 draft.2](../../api/numen-api-v1.openapi.json)
 

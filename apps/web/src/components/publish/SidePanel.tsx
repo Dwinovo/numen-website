@@ -30,7 +30,7 @@ export function SidePanel({
   error: ApiError | null;
 }) {
   const { kind, meta, values } = draft;
-  const title = meta?.title ?? values.title.trim();
+  const title = meta?.title ?? (values.title.trim() || draft.defaultTitle);
   const summary = meta?.summary ?? values.summary.trim();
   const live = base?.liveVersion ?? null;
   const verb = reviewed ? "提交" : "发布";

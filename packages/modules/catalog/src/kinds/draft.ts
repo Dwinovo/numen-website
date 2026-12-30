@@ -29,7 +29,7 @@ export function checkPackageDraft(
   kind: PackageKind,
   draft: { input: PublishInput; files: readonly PackageFile[] },
 ): PackageDraftCheck {
-  const checked = checkPackageFiles(kind.limits, draft.files);
+  const checked = checkPackageFiles(kind, draft.files);
   // 文件本身不合格时不再看内容，免得同一个原因报两遍
   if (!checked.ok) return { problems: checked.problems, files: [], meta: null };
   const inspected = kind.inspect(checked.files, draft.input);

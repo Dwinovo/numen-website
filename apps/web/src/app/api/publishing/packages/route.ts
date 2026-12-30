@@ -2,6 +2,7 @@ import { AppError } from "@numen/kernel";
 import { z } from "zod";
 import { container } from "@/server/container";
 import { mutation } from "@/server/http";
+import { uploadedFiles } from "@/server/package-upload";
 
 /** 整个请求的上限：文件包最大的类型（技能）2MB，加上表单字段和编码开销 */
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
@@ -38,18 +39,11 @@ export const POST = mutation(async ({ request, viewer, actor }) => {
     version: text("version"),
     notes: text("notes"),
   });
-  const uploads = form.getAll("files");
-  const paths = form.getAll("paths");
-  if (uploads.length !== paths.length || uploads.some((f) => typeof f === "string")) {
-    throw new AppError("invalid", "request.invalid", "文件和路径对不上");
-  }
-  const files = await Promise.all(
-    (uploads as File[]).map(async (file, i) => ({
-      path: String(paths[i]),
-      bytes: new Uint8Array(await file.arrayBuffer()),
-    })),
-  );
-  return container().publishing.publishPackage(
+  const { catalog, publishing } = container();
+  const kind = catalog.kinds.get(input.kind);
+  if (kind.delivery !== "package") throw new AppError("invalid", "request.invalid", "该资源类型不接收文件");
+  const files = await uploadedFiles(form, kind);
+  return publishing.publishPackage(
     {
       kind: input.kind,
       authorId: viewer.userId,

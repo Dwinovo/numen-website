@@ -37,8 +37,9 @@ if (!kindKey || !values.author) {
 }
 
 /** 读文件夹（递归）或单个文件，路径相对于文件夹 */
-async function readSource(path: string) {
+async function readSource(path: string, single: boolean) {
   if ((await stat(path)).isFile()) return [{ path: basename(path), bytes: new Uint8Array(await readFile(path)) }];
+  if (single) throw new Error("请指定单个 Markdown 文件");
   const entries = await readdir(path, { recursive: true, withFileTypes: true });
   return Promise.all(
     entries
@@ -68,7 +69,8 @@ try {
     kind.delivery === "package"
       ? await (async () => {
           if (!source) throw new Error("文件包类资源要给出文件夹或文件路径");
-          return container.publishing.publishPackage({ ...common, files: await readSource(source) }, SYSTEM_ACTOR);
+          const files = await readSource(source, kind.install.format === "markdown");
+          return container.publishing.publishPackage({ ...common, files }, SYSTEM_ACTOR);
         })()
       : await container.publishing.publishLinks(
           {

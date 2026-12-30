@@ -123,19 +123,34 @@ export function PublishForm({ own, base, username, reviewed, now, initialKind }:
         <Step n={++n} state={state("meta")} title="信息">
           <MetaFields draft={draft} />
           {kind.delivery === "package" && (
-            <p className={styles.note}>
+            <p className={styles.install}>
               {kind.label}短名在全站同类资源中唯一，首次提交审核时占用，公开后保留。
-              {draft.meta && (
-                <>
+              {kind.install.format === "markdown" && "下载保留原名。只改显示名不会改变本地人设名。"}
+              {kind.install.format === "zip" && draft.meta && (
+                <span>
                   安装位置{" "}
                   <code>
                     {kind.install.directory}
-                    {kind.install.format === "zip"
-                      ? kind.install.archiveRoot(draft.meta.name)
-                      : kind.install.fileName(draft.meta.name)}
+                    {kind.install.archiveRoot(draft.meta.name)}
                   </code>
-                </>
+                </span>
               )}
+              {kind.install.format === "markdown" && draft.readmePath && (
+                <span>
+                  安装位置{" "}
+                  <code>
+                    {kind.install.directory}
+                    {draft.readmePath}
+                  </code>
+                </span>
+              )}
+            </p>
+          )}
+          {draft.liveFileName && draft.readmePath && draft.liveFileName !== draft.readmePath && (
+            <p role="status" className={styles.rename}>
+              人设文件名将从「{draft.liveFileName}」变为「{draft.readmePath}
+              」。玩家安装新版会新增一个人设，旧文件和同伴绑定不会自动迁移。要沿用原名，请重新选择名为「
+              {draft.liveFileName}」的文件。
             </p>
           )}
         </Step>

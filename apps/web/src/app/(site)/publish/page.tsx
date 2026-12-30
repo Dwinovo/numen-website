@@ -43,7 +43,17 @@ export default async function PublishPage({ searchParams }: Props) {
     moderation.review.policy({ authorId: viewer.userId }),
   ]);
   const own: OwnSummary[] = resources.flatMap((r) =>
-    r.versions[0] ? [{ kind: r.kind, name: r.name, version: r.versions[0].version, blocked: r.blocked }] : [],
+    r.versions[0]
+      ? [
+          {
+            kind: r.kind,
+            name: r.name,
+            liveFileName: r.liveFileName,
+            version: r.versions[0].version,
+            blocked: r.blocked,
+          },
+        ]
+      : [],
   );
 
   return (

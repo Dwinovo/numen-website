@@ -1,6 +1,13 @@
 import { personaKind, pluginKind, problem, skillKind } from "@numen/catalog/rules";
 import { describe, expect, it } from "vitest";
-import { publishInput, summarize } from "./sections";
+import { publishInput, suggestName, summarize } from "./sections";
+
+it("网站短名仅供首发时编辑，避开作者已有资源", () => {
+  expect(suggestName("River Guide.md", new Set())).toBe("river-guide");
+  for (const name of ["团子.md", "River Guide.md"]) {
+    expect(suggestName(name, new Set(["river-guide"]))).toMatch(/^persona-[a-f0-9]{8}$/);
+  }
+});
 
 const empty = { name: "", title: "", summary: "" };
 const states = (r: ReturnType<typeof summarize>) => r.sections.map((s) => s.state);

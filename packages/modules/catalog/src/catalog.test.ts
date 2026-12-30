@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { type Actor, isAppError, newId } from "@numen/kernel";
@@ -114,9 +115,71 @@ describe("catalog", () => {
     expect(await ctx.catalog.download(versionId, "a", other.resourceId)).toBeNull();
     expect(await ctx.catalog.download(versionId, "a", resourceId)).toMatchObject({
       type: "inline",
-      fileName: "mining.md",
+      fileName: "小溪.md",
       body: new TextEncoder().encode("你好"),
     });
+  });
+
+  it("人设按公开版本显示原名，审核、更新和历史下载互不串版", async () => {
+    const persona = (version: string, path: string, content: string) =>
+      skill({
+        kind: "persona",
+        version,
+        meta: { name: "river-guide", title: "河畔向导", summary: "向导" },
+        payload: { delivery: "package", readmePath: path },
+        files: [
+          {
+            path,
+            content,
+            size: Buffer.byteLength(content),
+            sha256: createHash("sha256").update(content).digest("hex"),
+          },
+        ],
+        publish: false,
+      });
+    const a = persona("1.0.0", "小溪.md", "\uFEFF---\r\nname: 原文\r\n---\r\n你好 \r\n");
+    const b = persona("2.0.0", "小溪 夏日.md", "夏日\n");
+    const { resourceId, versionId } = await ctx.submit({ ...a, publish: true });
+    const check = async (id: string, fileName: string) => {
+      const expected = { fileName, latestVersionId: id, name: "river-guide" };
+      expect((await ctx.catalog.list({ kind: "persona" })).items[0]).toMatchObject(expected);
+      expect((await ctx.catalog.cardsByIds([resourceId])).get(resourceId)).toMatchObject(expected);
+      expect(await ctx.catalog.findById(resourceId)).toMatchObject(expected);
+      expect((await ctx.catalog.resourcesOfAuthor(author))[0]?.liveFileName).toBe(fileName);
+    };
+    const pending = await ctx.submit(b);
+    await check(versionId, "小溪.md");
+    await ctx.catalog.rejectVersion(pending.versionId, "修改说明", actor);
+    await check(versionId, "小溪.md");
+    const withdrawn = await ctx.submit({ ...b, version: "2.0.1" });
+    await ctx.catalog.withdrawVersion({ authorId: author, versionId: withdrawn.versionId }, actor);
+    await check(versionId, "小溪.md");
+    const published = await ctx.submit({ ...b, version: "2.0.2" });
+    await ctx.catalog.publishVersion(published.versionId, actor);
+    await check(published.versionId, "小溪 夏日.md");
+    const detail = await ctx.catalog.findById(resourceId);
+    for (const [id, input] of [
+      [versionId, a],
+      [published.versionId, b],
+    ] as const) {
+      const { path, content, size, sha256 } = input.files[0]!;
+      expect(await ctx.catalog.file(id, path)).toEqual({ path, content });
+      expect(detail?.versions.find((v) => v.id === id)?.payload).toMatchObject({ readmePath: path, size, sha256 });
+      for (const owner of [undefined, resourceId]) {
+        expect(await ctx.catalog.download(id, "visit", owner)).toMatchObject({
+          type: "inline",
+          fileName: path,
+          body: new TextEncoder().encode(content),
+        });
+      }
+    }
+    const renamed = await ctx.submit({ ...b, version: "2.1.0", meta: { ...b.meta, title: "夏日向导" }, publish: true });
+    await check(renamed.versionId, "小溪 夏日.md");
+    await ctx.submit({ ...b, authorId: newId(), meta: { ...b.meta, name: "another" }, publish: true });
+    expect((await ctx.catalog.list({ kind: "persona" })).items.map((c) => c.fileName)).toEqual([
+      "小溪 夏日.md",
+      "小溪 夏日.md",
+    ]);
   });
 
   it("并发投稿由唯一约束裁决，插件仍按作者区分", async () => {

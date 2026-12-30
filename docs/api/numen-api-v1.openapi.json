@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Numen 0.1.9 社区分发 API",
-    "version": "1.0.0-draft.2",
-    "description": "收敛版评审稿，取代 draft.1，尚未上线。所有域名、账号和令牌示例均为占位值。客户端只信任预置官网。资源接口在 /api/v1，授权由浏览器与 /api/auth/oauth2 完成。"
+    "version": "1.0.0-draft.3",
+    "description": "双方确认的 0.1.9 分发契约。示例域名、账号、令牌和资源均为占位值。只信任预置官网。资源接口在 /api/v1，授权由系统浏览器与 /api/auth/oauth2 完成。"
   },
   "servers": [
     {
@@ -583,7 +583,7 @@
                           "version": "1.0.0",
                           "downloadCount": 12,
                           "likeCount": 4,
-                          "updatedAt": "2026-12-30T02:00:00Z",
+                          "updatedAt": "2026-12-30T02:00:00.000Z",
                           "webUrl": "https://numen.example/skills/alice/fishing",
                           "delivery": "package"
                         },
@@ -591,7 +591,7 @@
                           "resourceId": "00000000-0000-4000-8000-000000000004",
                           "kind": "persona",
                           "name": "river-guide",
-                          "title": "小溪",
+                          "title": "河畔向导",
                           "summary": "熟悉河道的向导。",
                           "authorId": "00000000-0000-4000-8000-000000000003",
                           "authorUsername": "alice",
@@ -600,9 +600,10 @@
                           "version": "1.0.0",
                           "downloadCount": 12,
                           "likeCount": 4,
-                          "updatedAt": "2026-12-30T02:00:00Z",
+                          "updatedAt": "2026-12-30T02:00:00.000Z",
                           "webUrl": "https://numen.example/personas/alice/river-guide",
-                          "delivery": "package"
+                          "delivery": "package",
+                          "fileName": "小溪.md"
                         },
                         {
                           "resourceId": "00000000-0000-4000-8000-000000000006",
@@ -617,7 +618,7 @@
                           "version": "1.0.0",
                           "downloadCount": 12,
                           "likeCount": 4,
-                          "updatedAt": "2026-12-30T02:00:00Z",
+                          "updatedAt": "2026-12-30T02:00:00.000Z",
                           "webUrl": "https://numen.example/plugins/alice/pond-tools",
                           "delivery": "link"
                         }
@@ -625,6 +626,35 @@
                       "page": 1,
                       "pageSize": 24,
                       "total": 3,
+                      "hasMore": false
+                    }
+                  },
+                  "personaOnly": {
+                    "summary": "人设搜索，示例查询 kind=persona&q=river-guide&page=1&pageSize=24",
+                    "value": {
+                      "items": [
+                        {
+                          "resourceId": "00000000-0000-4000-8000-000000000004",
+                          "kind": "persona",
+                          "name": "river-guide",
+                          "title": "河畔向导",
+                          "summary": "熟悉河道的向导。",
+                          "authorId": "00000000-0000-4000-8000-000000000003",
+                          "authorUsername": "alice",
+                          "authorDisplayName": "爱丽丝",
+                          "latestVersionId": "00000000-0000-4000-8000-000000000005",
+                          "version": "1.0.0",
+                          "downloadCount": 12,
+                          "likeCount": 4,
+                          "updatedAt": "2026-12-30T02:00:00.000Z",
+                          "webUrl": "https://numen.example/personas/alice/river-guide",
+                          "delivery": "package",
+                          "fileName": "小溪.md"
+                        }
+                      ],
+                      "page": 1,
+                      "pageSize": 24,
+                      "total": 1,
                       "hasMore": false
                     }
                   }
@@ -691,7 +721,7 @@
                       "version": "1.0.0",
                       "downloadCount": 12,
                       "likeCount": 4,
-                      "updatedAt": "2026-12-30T02:00:00Z",
+                      "updatedAt": "2026-12-30T02:00:00.000Z",
                       "webUrl": "https://numen.example/skills/alice/fishing",
                       "delivery": "package",
                       "license": "CC-BY-4.0",
@@ -723,7 +753,7 @@
                       "resourceId": "00000000-0000-4000-8000-000000000004",
                       "kind": "persona",
                       "name": "river-guide",
-                      "title": "小溪",
+                      "title": "河畔向导",
                       "summary": "熟悉河道的向导。",
                       "authorId": "00000000-0000-4000-8000-000000000003",
                       "authorUsername": "alice",
@@ -732,7 +762,7 @@
                       "version": "1.0.0",
                       "downloadCount": 12,
                       "likeCount": 4,
-                      "updatedAt": "2026-12-30T02:00:00Z",
+                      "updatedAt": "2026-12-30T02:00:00.000Z",
                       "webUrl": "https://numen.example/personas/alice/river-guide",
                       "delivery": "package",
                       "license": "CC-BY-4.0",
@@ -741,9 +771,10 @@
                       "download": {
                         "format": "markdown",
                         "url": "https://numen.example/api/v1/resources/00000000-0000-4000-8000-000000000004/versions/00000000-0000-4000-8000-000000000005/download",
-                        "size": 59,
-                        "sha256": "71ffcc68e2dec56191911f29001a2bf64a893fbb6cd3b6fd56decfcac26d304a"
-                      }
+                        "size": 37,
+                        "sha256": "e14f0f2669a9e1ee0e50b7572e1ca9d1ec11e18df079bc7ba92d446ce3123bfc"
+                      },
+                      "fileName": "小溪.md"
                     }
                   },
                   "plugin": {
@@ -760,7 +791,7 @@
                       "version": "1.0.0",
                       "downloadCount": 12,
                       "likeCount": 4,
-                      "updatedAt": "2026-12-30T02:00:00Z",
+                      "updatedAt": "2026-12-30T02:00:00.000Z",
                       "webUrl": "https://numen.example/plugins/alice/pond-tools",
                       "delivery": "link",
                       "license": "CC-BY-4.0",
@@ -848,7 +879,8 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "attachment。人设建议文件名为 <name>.md。"
+                "description": "人设 200 响应须含 attachment 与 RFC 8187 编码的 UTF-8 filename*。解码结果与请求版本的 fileName 完全相同。安装只信任已验证的详情文件名。",
+                "example": "attachment; filename*=UTF-8''%E5%B0%8F%E6%BA%AA.md"
               }
             },
             "content": {
@@ -861,8 +893,9 @@
               "text/markdown": {
                 "schema": {
                   "type": "string",
-                  "description": "以响应字节核验，禁止重新编码或转换换行。"
-                }
+                  "description": "指定版本的原始 UTF-8 字节，保留 BOM、空白和换行。不可重写正文或注入元数据。"
+                },
+                "example": "你是一位住在河边的向导。\n"
               }
             }
           },
@@ -946,7 +979,8 @@
           },
           "name": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,62}[a-z0-9]$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,62}[a-z0-9]$",
+            "description": "网站短名。技能的安装目录与此一致。人设的安装身份由 fileName 决定。"
           },
           "title": {
             "type": "string",
@@ -1006,6 +1040,9 @@
               "link"
             ],
             "description": "沿用站内交付分类。package 是自托管资源，下载格式见详情的 download.format。link 只提供外部发布页。"
+          },
+          "fileName": {
+            "$ref": "#/components/schemas/PersonaFileName"
           }
         },
         "required": [
@@ -1024,7 +1061,29 @@
           "updatedAt",
           "webUrl",
           "delivery"
-        ]
+        ],
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "persona"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        "then": {
+          "required": [
+            "fileName"
+          ]
+        },
+        "else": {
+          "not": {
+            "required": [
+              "fileName"
+            ]
+          }
+        }
       },
       "List": {
         "type": "object",
@@ -1309,7 +1368,7 @@
           "size",
           "sha256"
         ],
-        "description": "直接交付一份 UTF-8 Markdown，摘要和长度均按该文件原始响应字节。最终文件名由资源短名加 .md 得出。"
+        "description": "单个 UTF-8 Markdown 文件，原始字节与上传一致。人设安装使用同一详情顶层的 fileName，不能根据 name、title 或下载网址推断。不要解析或写入 Front Matter。"
       },
       "Detail": {
         "allOf": [
@@ -1419,7 +1478,7 @@
             ]
           }
         ],
-        "description": "公开详情仅展示作者简介及发版资料。latestVersionId 锁定本次展示的版本，不能用短名或版本号作下载凭据。"
+        "description": "公开详情仅展示作者简介及发版资料。latestVersionId 锁定本次展示的版本，不能用短名或版本号作下载凭据。 人设安装锁定同一份详情的 resourceId、latestVersionId、fileName、download.url、size 与 sha256。"
       },
       "TokenRequest": {
         "oneOf": [
@@ -1493,6 +1552,13 @@
             ]
           }
         ]
+      },
+      "PersonaFileName": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 200,
+        "pattern": "^(?![. \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff])(?!(?:[Cc][Oo][Nn]|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|(?:[Cc][Oo][Mm]|[Ll][Pp][Tt])[1-9¹²³]) *\\.)[^\\\\/:*?\"<>|\\u0000-\\u001f\\u007f-\\u009f]*[^\\\\/:*?\"<>|\\u0000-\\u001f\\u007f-\\u009f. \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]\\.md(?![\\s\\S])",
+        "description": "该发布版本唯一的原始文件名，原样保留。仅一个合法 Unicode 文件名，不是路径。以小写 .md 结束，去掉最后一个 .md 后是本地名称。名称非空，首尾不含点、Unicode White_Space 或 U+FEFF。禁止路径分隔符、Windows 非法字符、C0/C1 与 DEL、Windows 保留设备名（含多重扩展名）。完整文件名含扩展名最多 200 个 UTF-8 字节，必须另验字节数和 Unicode 有效性，不能只看 maxLength。不得清洗或改名。仅代表该版本的安装文件名，不唯一。"
       }
     },
     "responses": {

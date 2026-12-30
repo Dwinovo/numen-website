@@ -4,6 +4,7 @@ import type { OwnResourceDetail } from "@numen/catalog";
 export interface OwnSummary {
   kind: string;
   name: string;
+  liveFileName: string | null;
   /** 最近一次提交的版本号，新版本要比它大 */
   version: string;
   /** 现在不能提交新版本的原因 */

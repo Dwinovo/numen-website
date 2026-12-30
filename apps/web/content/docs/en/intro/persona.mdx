@@ -15,7 +15,11 @@ A persona is a piece of text describing personality, speaking style and backgrou
 
 You can choose a persona for an agent when summoning it, and change it at any time afterwards. If no persona is chosen, it uses the default persona.
 
-In 0.1.9, your personas live in `config/numen/client/library/persona/` under the game directory. Sign in to install one in game or put the downloaded Markdown file here, for example `river-guide.md`. No extraction or author folder is needed. After manual installation, rescan the library and select the persona for your companion.
+In 0.1.9, your personas live in `config/numen/client/library/persona/` under the game directory. Sign in to install one in game or put the downloaded Markdown file here. No extraction or author folder is needed. After manual installation, rescan the library and select the persona for your companion.
+
+For example, a persona listed as “Riverside Guide” with the slug `river-guide` can have the original filename `小溪.md`. The download keeps that filename and the local library shows `小溪`. Check for an existing file with the same name to protect your edits. If the author changes the filename, installing the new version adds a separate persona. Your companion keeps its existing assignment.
+
+To publish, upload one nonempty UTF-8 Markdown file up to 32 KiB. The entire text is the prompt. Describe the character in the text. No front matter is needed. Unicode names and internal spaces are welcome. The filename including lowercase `.md` must fit in 200 UTF-8 bytes. Avoid leading or trailing spaces and dots in the name, paths, Windows device names and invalid characters. You can edit the suggested slug before publishing. Changing the display title leaves the file untouched.
 
 Bundled personas are read directly from the mod or plugin jar. To edit one, copy it to your own library first.
 

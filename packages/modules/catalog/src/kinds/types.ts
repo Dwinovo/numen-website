@@ -100,10 +100,7 @@ export interface PackageKind extends KindBase {
     input: PublishInput,
   ): { ok: true; meta: PackageInspection } | { ok: false; problems: Problem[] };
   /** 相对于游戏目录的安装位置，ZIP 自带根目录。 */
-  install: { directory: string } & (
-    | { format: "zip"; archiveRoot(name: string): string }
-    | { format: "markdown"; fileName(name: string): string }
-  );
+  install: { directory: string } & ({ format: "zip"; archiveRoot(name: string): string } | { format: "markdown" });
 }
 
 export interface LinkPlatform {

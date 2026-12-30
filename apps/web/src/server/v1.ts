@@ -94,6 +94,7 @@ function card(c: Card) {
     resourceId: c.id,
     kind: c.kind,
     name: c.name,
+    ...(c.fileName ? { fileName: c.fileName } : {}),
     title: c.title,
     summary: c.summary,
     authorId: c.authorId,

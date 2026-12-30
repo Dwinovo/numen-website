@@ -5,6 +5,7 @@ import {
   checkPackageDraft,
   checkVersion,
   type License,
+  markdownStem,
   nextVersions,
   type PackageFile,
   type Problem,
@@ -16,11 +17,12 @@ import {
 } from "@numen/catalog/rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { digestFiles, isHidden, type PickedFile, readContents, stripCommonRoot } from "./files";
-import { type MetaField, publishInput, summarize } from "./sections";
+import { type MetaField, publishInput, suggestName, summarize } from "./sections";
 import { diffFiles, type FileDiff } from "./tree";
 import type { Base, OwnSummary } from "./types";
 
 interface Picked {
+  suggestedName?: string;
   files: PickedFile[];
   /** 没上传的隐藏文件（.DS_Store、.git/……） */
   ignored: number;
@@ -65,12 +67,15 @@ export function useDraft({
   const kind = kinds.find((k) => k.key === kindKey)!;
   const lockedName = base?.name ?? null;
 
-  const [values, setValues] = useState<Record<MetaField, string>>({
-    name: "",
+  const [entered, setEntered] = useState<{ name?: string; title: string; summary: string }>({
     title: base?.latest.title ?? "",
     summary: base?.latest.summary ?? "",
   });
   const [picked, setPicked] = useState<Picked>(NO_FILES);
+  const values = useMemo(
+    () => ({ ...entered, name: entered.name ?? picked.suggestedName ?? "" }),
+    [entered, picked.suggestedName],
+  );
   const [links, setLinks] = useState<Record<string, string>>(
     Object.fromEntries((base?.latest.links ?? []).map((l) => [l.platform, l.url])),
   );
@@ -84,15 +89,21 @@ export function useDraft({
   async function pick(list: PickedFile[]) {
     if (kind.delivery !== "package") return;
     const seq = ++pickSeq.current;
-    const all = stripCommonRoot(list);
-    const files = all.filter((f) => !isHidden(f.path));
+    const single = kind.install.format === "markdown";
+    const files = single ? list : stripCommonRoot(list).filter((f) => !isHidden(f.path));
     const { problems } = checkManifest(
-      kind.limits,
+      kind,
       files.map((f) => ({ path: f.path, size: f.file.size })),
     );
     // 数量、大小、扩展名已经不对就不读内容，免得把选错的大文件夹读进内存
     const contents = problems.length === 0 ? await readContents(files) : null;
-    if (seq === pickSeq.current) setPicked({ files, ignored: all.length - files.length, contents, problems });
+    if (seq !== pickSeq.current) return;
+    const next: Picked = { files, ignored: list.length - files.length, contents, problems };
+    if (single && !base && contents?.[0]) {
+      const taken = new Set(own.filter((r) => r.kind === kind.key).map((r) => r.name));
+      next.suggestedName = suggestName(contents[0].path, taken);
+    }
+    setPicked(next);
   }
 
   function switchKind(key: string) {
@@ -120,15 +131,15 @@ export function useDraft({
     if (picked.files.length === 0) return { problems: [], meta: null, files: [], readmePath: null };
     if (!picked.contents) return { problems: picked.problems, meta: null, files: [], readmePath: null };
     const { meta, ...rest } = checkPackageDraft(kind, { input, files: picked.contents });
-    return { ...rest, meta, readmePath: meta?.readmePath ?? null };
+    const readmePath = kind.install.format === "markdown" ? rest.files[0]?.path : meta?.readmePath;
+    return { ...rest, meta, readmePath: readmePath ?? null };
   }, [kind, input, picked, filledLinks]);
 
   // 短名对上了作者已有的资源：这次就是它的新版本
   const name = check.meta?.name ?? input.name ?? null;
-  const existing = base
-    ? { version: base.latest.version, blocked: base.blocked }
-    : own.find((r) => r.kind === kind.key && r.name === name);
-  const previous = existing?.version ?? null;
+  const existing = own.find((r) => r.kind === kind.key && r.name === name);
+  const previous = base?.latest.version ?? existing?.version ?? null;
+  const blocked = base ? base.blocked : existing?.blocked;
   const bumps = previous ? nextVersions(previous) : null;
   const version = bumps ? bumps[bump] : typedVersion.trim();
 
@@ -137,9 +148,9 @@ export function useDraft({
     return [
       ...check.problems,
       ...(versionProblem ? [versionProblem] : []),
-      ...(existing?.blocked ? [problem("version", existing.blocked)] : []),
+      ...(blocked ? [problem("version", blocked)] : []),
     ];
-  }, [check.problems, version, previous, existing?.blocked]);
+  }, [check.problems, version, previous, blocked]);
 
   const summary = summarize({
     kind,
@@ -173,7 +184,7 @@ export function useDraft({
     switchKind,
     lockedName,
     values,
-    setValue: (field: MetaField, value: string) => setValues((v) => ({ ...v, [field]: value })),
+    setValue: (field: MetaField, value: string) => setEntered((v) => ({ ...v, [field]: value })),
     picked,
     pick,
     clearFiles: () => {
@@ -197,6 +208,11 @@ export function useDraft({
     input,
     meta: check.meta,
     readmePath: check.readmePath,
+    defaultTitle:
+      kind.delivery === "package" && kind.install.format === "markdown" && check.readmePath
+        ? markdownStem(check.readmePath)
+        : "",
+    liveFileName: existing?.liveFileName,
     diff,
     ...summary,
   };

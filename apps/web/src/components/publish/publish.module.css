@@ -414,6 +414,25 @@
   color: var(--muted);
 }
 
+.install,
+.rename {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.install span {
+  display: block;
+}
+
+.rename {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--warning) 14%, var(--bg));
+  color: var(--warning-ink);
+}
+
 .problems {
   display: grid;
   gap: 4px;

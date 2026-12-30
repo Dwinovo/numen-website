@@ -86,7 +86,7 @@ describe("publishing", () => {
 
   it("人设只保存实际交付的 UTF-8 文件，不额外上传 ZIP", async () => {
     const { publishing, submitted, storage } = setup("publish");
-    const content = "你好\r\n河流向导";
+    const content = "\uFEFF---\r\nname: 这也是正文\r\n---\r\n 你好\r\n河流向导 \r\n";
     await publishing.publishPackage(
       {
         ...common,

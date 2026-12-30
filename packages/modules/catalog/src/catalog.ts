@@ -24,6 +24,7 @@ import {
   type versionStatus,
 } from "./db/schema";
 import type { CatalogEvents } from "./events";
+import { markdownNameProblem, originalText } from "./kinds/package";
 import type { KindRegistry } from "./kinds/registry";
 import type { ResourceLink, ResourceMeta } from "./kinds/types";
 import { catalogMetrics } from "./metrics";
@@ -84,6 +85,8 @@ export interface ResourceCard {
   summary: string;
   version: string;
   latestVersionId: string;
+  /** 只有 Markdown 单文件交付使用原始文件名。 */
+  fileName: string | null;
   downloadCount: number;
   likeCount: number;
   lastReleasedAt: Date;
@@ -137,6 +140,8 @@ export interface OwnResource {
   kind: string;
   name: string;
   title: string;
+  /** 当前公开版本的安装文件名。最近一次提交可能尚未通过审核。 */
+  liveFileName: string | null;
   status: ResourceStatus;
   createdAt: Date;
   downloadCount: number;
@@ -311,6 +316,10 @@ export function createCatalog(deps: CatalogDeps) {
   function assertSubmittable(input: SubmitVersionInput) {
     const kind = kinds.get(input.kind);
     if (kind.delivery !== input.payload.delivery) throw new Error(`${kind.key} 的交付方式是 ${kind.delivery}`);
+    if (input.payload.delivery === "package" && isSingleFile(input.kind)) {
+      const name = originalName(input.payload.readmePath);
+      if (input.files.length !== 1 || input.files[0]?.path !== name) throw new Error("单文件版本的主文件和清单不一致");
+    }
     if (!deps.licenses.some((l) => l.key === input.license)) throw invalid("不支持这个许可证");
     const version = checkVersion(input.version, null);
     if (version) throw invalid(version.message, { problems: [version] });
@@ -359,6 +368,20 @@ export function createCatalog(deps: CatalogDeps) {
   const visible = and(eq(resource.status, "listed"), eq(resource.authorHidden, false));
   const listed = (...conditions: (SQL | undefined)[]) => and(visible, ...conditions);
 
+  function isSingleFile(key: string) {
+    const kind = kinds.get(key);
+    return kind.delivery === "package" && kind.install.format === "markdown";
+  }
+
+  function originalName(path: string | null): string {
+    if (!path || markdownNameProblem(path)) throw new Error("单文件版本缺少合法的原始文件名");
+    return path;
+  }
+
+  const mainPath = sql<string | null>`${resourceVersion.payload}->>'readmePath'`;
+  // 驱动解码 text 列时可能丢掉开头的 BOM。以 UTF-8 字节读取，只有预览和审核需要解码。
+  const fileBytes = sql<Uint8Array>`convert_to(${versionFile.content}, 'UTF8')`;
+  const fileText = sql`${fileBytes}`.mapWith(originalText);
   const cardColumns = {
     id: resource.id,
     kind: resource.kind,
@@ -368,15 +391,24 @@ export function createCatalog(deps: CatalogDeps) {
     summary: resource.summary,
     version: resourceVersion.version,
     latestVersionId: resourceVersion.id,
+    mainPath,
     downloadCount: resource.downloadCount,
     likeCount: resource.likeCount,
     lastReleasedAt: resource.lastReleasedAt,
   };
 
-  type CardRow = Omit<ResourceCard, "lastReleasedAt"> & { lastReleasedAt: Date | null };
+  type CardRow = Omit<ResourceCard, "lastReleasedAt" | "fileName"> & {
+    lastReleasedAt: Date | null;
+    mainPath: string | null;
+  };
 
   /** 列出来的都是公开过的资源，一定有最后发布时间 */
-  const toCards = (rows: CardRow[]): ResourceCard[] => rows.map((r) => ({ ...r, lastReleasedAt: r.lastReleasedAt! }));
+  const toCards = (rows: CardRow[]): ResourceCard[] =>
+    rows.map(({ mainPath, ...r }) => ({
+      ...r,
+      lastReleasedAt: r.lastReleasedAt!,
+      fileName: isSingleFile(r.kind) ? originalName(mainPath) : null,
+    }));
 
   async function releaseUnpublishedName(tx: Tx, id: string) {
     await tx
@@ -399,8 +431,7 @@ export function createCatalog(deps: CatalogDeps) {
       .where(listed(...conditions));
     if (!row) return null;
     const { seq, license, publishedAt, ...card } = row;
-    const kind = kinds.get(row.kind);
-    const single = kind.delivery === "package" && kind.install.format === "markdown";
+    const single = isSingleFile(row.kind);
     const [versions, files] = await Promise.all([
       db
         .select({
@@ -413,13 +444,7 @@ export function createCatalog(deps: CatalogDeps) {
           sha256: versionFile.sha256,
         })
         .from(resourceVersion)
-        .leftJoin(
-          versionFile,
-          and(
-            eq(versionFile.versionId, resourceVersion.id),
-            eq(versionFile.path, sql`${resourceVersion.payload}->>'readmePath'`),
-          ),
-        )
+        .leftJoin(versionFile, and(eq(versionFile.versionId, resourceVersion.id), eq(versionFile.path, mainPath)))
         .where(
           and(
             eq(resourceVersion.resourceId, row.id),
@@ -704,7 +729,7 @@ export function createCatalog(deps: CatalogDeps) {
     async file(versionId: string, path: string): Promise<{ path: string; content: string } | null> {
       if (!isId(versionId)) return null;
       const [row] = await db
-        .select({ path: versionFile.path, content: versionFile.content })
+        .select({ path: versionFile.path, content: fileText })
         .from(versionFile)
         .innerJoin(resourceVersion, eq(resourceVersion.id, versionFile.versionId))
         .innerJoin(resource, eq(resource.id, resourceVersion.resourceId))
@@ -749,15 +774,15 @@ export function createCatalog(deps: CatalogDeps) {
       let target: DownloadTarget;
       if (kind.install.format === "markdown") {
         const [file] = await db
-          .select({ content: versionFile.content })
+          .select({ body: fileBytes })
           .from(versionFile)
           .where(and(eq(versionFile.versionId, versionId), eq(versionFile.path, row.payload.readmePath)));
         if (!file) throw new Error("单文件版本缺少文件");
         target = {
           type: "inline",
-          body: new TextEncoder().encode(file.content),
+          body: file.body,
           contentType: "text/markdown; charset=utf-8",
-          fileName: kind.install.fileName(row.name),
+          fileName: originalName(row.payload.readmePath),
         };
       } else {
         if (!("objectKey" in row.payload)) throw new Error("压缩包缺少存储地址");
@@ -815,7 +840,7 @@ export function createCatalog(deps: CatalogDeps) {
         .where(eq(resourceVersion.id, versionId));
       if (!row) return null;
       const files = await db
-        .select({ path: versionFile.path, size: versionFile.size, content: versionFile.content })
+        .select({ path: versionFile.path, size: versionFile.size, content: fileText })
         .from(versionFile)
         .where(eq(versionFile.versionId, versionId))
         .orderBy(asc(versionFile.path));
@@ -830,12 +855,15 @@ export function createCatalog(deps: CatalogDeps) {
           kind: resource.kind,
           name: resource.name,
           title: resource.title,
+          mainPath,
+          latestVersionId: resource.latestVersionId,
           status: resource.status,
           createdAt: resource.createdAt,
           downloadCount: resource.downloadCount,
           likeCount: resource.likeCount,
         })
         .from(resource)
+        .leftJoin(resourceVersion, eq(resourceVersion.id, resource.latestVersionId))
         .where(eq(resource.authorId, authorId))
         .orderBy(desc(resource.updatedAt));
       if (resources.length === 0) return [];
@@ -857,9 +885,10 @@ export function createCatalog(deps: CatalogDeps) {
           ),
         )
         .orderBy(desc(resourceVersion.seq));
-      return resources.map((r) => {
+      return resources.map(({ mainPath, latestVersionId, ...r }) => {
         const own = versions.filter((v) => v.resourceId === r.id).map(({ resourceId: _owner, ...v }) => v);
-        return { ...r, versions: own, blocked: submissionBlock(r.status, own)?.message ?? null };
+        const liveFileName = latestVersionId && isSingleFile(r.kind) ? originalName(mainPath) : null;
+        return { ...r, liveFileName, versions: own, blocked: submissionBlock(r.status, own)?.message ?? null };
       });
     },
 

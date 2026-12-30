@@ -12,7 +12,7 @@
 
 ## 0.1.9 社区分发
 
-[API v1 draft.2](docs/api/numen-api-v1.openapi.json) · [短名](docs/adr/catalog/0003-installable-names.md) · [交付与预览](docs/adr/catalog/0004-community-distribution-v1.md) · [游戏授权](docs/adr/identity/0009-game-oauth.md)
+[API v1 draft.3](docs/api/numen-api-v1.openapi.json) · [短名](docs/adr/catalog/0003-installable-names.md) · [交付与预览](docs/adr/catalog/0004-community-distribution-v1.md) · [人设原件](docs/adr/catalog/0005-persona-original-file.md) · [游戏授权](docs/adr/identity/0009-game-oauth.md)
 
 `setup-db` 会按当前 `SITE_URL` 登记游戏客户端和 API 受众。首次切换请先读[发布检查](docs/api/README.md)。
 

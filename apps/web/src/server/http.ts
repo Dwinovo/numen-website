@@ -73,10 +73,15 @@ export function downloadResponse(
 ): Response {
   if (!target) return NextResponse.json({ error: { code: "not_found", message: "没有这个文件" } }, { status: 404 });
   if (target.type === "redirect") return NextResponse.redirect(target.url, 302);
+  // RFC 8187 的 attr-char 不包含 encodeURIComponent 会留下的单引号、星号和括号。
+  const encoded = encodeURIComponent(target.fileName).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
   return new Response(Buffer.from(target.body), {
     headers: {
       "Content-Type": target.contentType,
-      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(target.fileName)}`,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encoded}`,
       "Cache-Control": "private, no-store",
     },
   });

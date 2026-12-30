@@ -187,7 +187,7 @@ function GetPanel({
             </>
           ) : (
             <>
-              把 <code>{install.fileName(detail.name)}</code> 放进上述目录。
+              把 <code>{payload.readmePath}</code> 放进上述目录。文件名去掉 .md 就是本地人设名。
             </>
           )}
           遇到同名内容先备份，避免覆盖。0.1.9 可在游戏内直接安装，手动安装后请重扫资源库，再为同伴选用。
