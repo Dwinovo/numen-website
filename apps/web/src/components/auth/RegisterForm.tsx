@@ -98,7 +98,7 @@ export function RegisterForm({ onDone }: { onDone?: (username: string) => void }
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         <span>
           我已阅读并同意
-          <DocLink doc={TERMS} />、<DocLink doc={PRIVACY} />和<DocLink doc={GUIDELINES} />
+          <DocLink doc={TERMS} newTab />、<DocLink doc={PRIVACY} newTab />和<DocLink doc={GUIDELINES} newTab />
         </span>
       </label>
 

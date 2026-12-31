@@ -1,9 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { GameAuthorization } from "@/components/auth/GameAuthorization";
 import { container } from "@/server/container";
-
-export const metadata = { title: "游戏授权 · 言出法随", referrer: "no-referrer" as const };
+import { AuthorizationNotice, GameAuthorization } from "../GameAuthorization";
 
 export default async function Page({
   params,
@@ -23,14 +21,14 @@ export default async function Page({
   const { identity } = container();
   const signed = query.toString();
   const scopes = await identity.game.authorization(signed);
-  if (!scopes) return <p>授权请求无效或已过期，请回到游戏重新登录。</p>;
+  if (!scopes) return <AuthorizationNotice invalid />;
   const viewer = await identity.accounts.viewer(await headers());
   return (
     <GameAuthorization
       query={signed}
       consent={step === "consent" && !!viewer}
       scopes={scopes}
-      username={viewer?.username ?? null}
+      account={viewer && { username: viewer.username, displayName: viewer.displayName }}
     />
   );
 }

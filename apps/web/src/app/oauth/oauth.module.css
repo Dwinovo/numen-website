@@ -1,0 +1,218 @@
+.shell {
+  --tint: color-mix(in oklab, var(--accent) 10%, var(--bg));
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 0%, var(--tint), transparent 65%);
+}
+
+.frame {
+  width: min(100%, 480px);
+  min-width: 0;
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--bg);
+  box-shadow:
+    0 16px 56px -22px #153e2426,
+    0 4px 12px -6px #10221512;
+}
+
+.banner {
+  --cloud: color-mix(in oklab, var(--fg) 4%, var(--bg));
+  --hills: color-mix(in oklab, var(--accent) 20%, var(--bg));
+  --grass: color-mix(in oklab, var(--accent) 30%, var(--bg));
+  --trees: color-mix(in oklab, var(--accent) 48%, var(--bg));
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(92px, 24vw, 112px);
+  background: linear-gradient(var(--tint), color-mix(in oklab, var(--accent) 5%, var(--bg)));
+}
+
+.landscape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tile {
+  position: relative;
+  width: clamp(50px, 13vw, 60px);
+  aspect-ratio: 1;
+  background: var(--bg);
+  border-radius: 24%;
+  box-shadow:
+    0 4px 12px #1f501824,
+    0 1px 3px #1f50181a;
+}
+
+.game {
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px;
+  color: var(--accent-ink);
+}
+
+.connection::before,
+.connection::after {
+  content: "";
+  width: clamp(12px, 5vw, 24px);
+  border-top: 3px dotted var(--trees);
+}
+
+.body,
+.notice {
+  padding: 24px clamp(20px, 7vw, 40px) 30px;
+  font-size: 14px;
+}
+
+.heading,
+.notice,
+.switchTab {
+  text-align: center;
+  color: var(--muted);
+}
+
+.heading {
+  margin-bottom: 22px;
+}
+
+.heading h1,
+.notice h1 {
+  color: var(--fg);
+  font-size: clamp(20px, 5vw, 24px);
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+
+.notice {
+  padding-block: 44px;
+}
+
+.notice svg {
+  color: var(--warning-ink);
+  margin: 0 auto 12px;
+}
+
+.switchTab {
+  margin-top: 16px;
+}
+
+.switchTab button {
+  padding: 4px;
+  cursor: pointer;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.account,
+.permissions li,
+.actions,
+.privacy,
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.account {
+  padding: 12px 16px;
+  background: var(--raised);
+  border-radius: 14px;
+}
+
+.account div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account span,
+.permissions p,
+.privacy,
+.footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.account div span {
+  display: block;
+}
+
+.permissions {
+  margin-block: 22px;
+}
+
+.permissions h2 {
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.permissions li + li {
+  margin-top: 14px;
+}
+
+.permissions li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--tint);
+  color: var(--accent-ink);
+  border-radius: 11px;
+}
+
+.privacy {
+  justify-content: center;
+  gap: 6px;
+  margin-block: 20px 16px;
+}
+
+.privacy svg {
+  flex: none;
+  color: var(--accent-ink);
+}
+
+.actions button {
+  flex: 1;
+  height: 44px;
+}
+
+.actions button:last-child {
+  flex: 2;
+}
+
+.pending {
+  text-align: center;
+  color: var(--muted);
+  line-height: 44px;
+}
+
+.footer {
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+  font-size: 12px;
+}
+
+.footer a:hover,
+.switchTab button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

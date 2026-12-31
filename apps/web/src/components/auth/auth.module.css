@@ -1,4 +1,4 @@
-/* 登录、注册、找回密码的独立页面，以及站内弹窗共用的样式：都是同一张卡片（AuthSwitch） */
+/* 独立页面和站内弹窗共用 AuthSwitch，游戏授权页复用其中的表单。 */
 .shell {
   display: grid;
   place-items: start center;
@@ -291,6 +291,7 @@
 /* 背面：标题和这一步的表单居中；左下角一个小方块从卡片边缘探出脑袋看着表单（装饰，不占位置）。
  * 左下角垫一团很淡的主题色光晕，和正面的绿色呼应 */
 .reset {
+  container-type: inline-size;
   position: relative;
   display: grid;
   place-items: center;
@@ -322,6 +323,14 @@
   transform: rotate(-12deg);
   filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.22));
   pointer-events: none;
+}
+
+/* 游戏授权卡片即使在桌面上也很窄，按表单可用宽度决定是否显示两角的装饰。 */
+@container (max-width: 720px) {
+  .resetArt,
+  .resetCompass {
+    display: none;
+  }
 }
 
 .resetBack {
@@ -530,14 +539,9 @@
   .switchDialog:has(.flip[data-face="back"]) :global(.dialog-close) {
     color: var(--muted);
   }
-  /* 窄屏上表单会排到底部，和探头的方块挤在一起，只留表单 */
   .reset {
     padding: 64px 0 32px;
     background: none;
-  }
-  .resetArt,
-  .resetCompass {
-    display: none;
   }
   .resetBody {
     width: calc(100% - 40px);
@@ -592,6 +596,8 @@
 
 .input input {
   flex: 1;
+  /* 让输入框分配按钮剩下的空间，避免浏览器默认字符宽度撑开窄屏验证码表单。 */
+  width: 0;
   min-width: 0;
   height: 100%;
   border: 0;
@@ -688,32 +694,4 @@
 .formError {
   color: var(--danger);
   font-size: 14px;
-}
-
-.gameTitle {
-  text-align: center;
-  font-size: 1.25rem;
-  margin: 0 0 24px;
-}
-.consent {
-  width: min(460px, 100%);
-  padding: clamp(20px, 5vw, 36px);
-  line-height: 1.7;
-  display: grid;
-  gap: 20px;
-}
-.consent h1 {
-  font-size: 1.45rem;
-}
-.consent ul {
-  list-style: disc;
-  padding-left: 1.4em;
-}
-.consent p {
-  color: var(--muted);
-}
-.consent > div {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
 }
